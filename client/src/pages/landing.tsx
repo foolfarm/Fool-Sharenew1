@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Upload, Check, X, Share2, Shield, Eye, ArrowRight } from "lucide-react";
+import { FileText, Upload, Check, X, ArrowRight, Zap, Lock, BarChart3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 
@@ -62,7 +62,6 @@ export default function LandingPage() {
     setProgress(10);
 
     try {
-      // Request upload URL
       const urlResponse = await fetch("/api/uploads/request-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -74,7 +73,6 @@ export default function LandingPage() {
       });
 
       if (!urlResponse.ok) {
-        // User not logged in, redirect to login
         window.location.href = "/api/login";
         return;
       }
@@ -82,7 +80,6 @@ export default function LandingPage() {
       const { uploadURL, objectPath } = await urlResponse.json();
       setProgress(30);
 
-      // Upload file
       await fetch(uploadURL, {
         method: "PUT",
         body: uploadFile,
@@ -91,7 +88,6 @@ export default function LandingPage() {
 
       setProgress(70);
 
-      // Save document
       const title = uploadFile.name.replace(/\.pdf$/i, "");
       const saveResponse = await fetch("/api/documents", {
         method: "POST",
@@ -116,7 +112,6 @@ export default function LandingPage() {
 
       toast({ title: "Documento caricato!" });
 
-      // Redirect to document view
       setTimeout(() => {
         navigate(`/d/${doc.shareId}`);
       }, 800);
@@ -134,43 +129,44 @@ export default function LandingPage() {
   };
 
   const freeFeatures = [
-    { text: "Upload PDF illimitati", included: true },
-    { text: "Link condivisibili", included: true },
-    { text: "Visualizzatore integrato", included: true },
-    { text: "Statistiche visualizzazioni", included: true },
-    { text: "Download conteggio", included: true },
-    { text: "Max 4 firme NDA/mese", included: true },
-    { text: "Analytics avanzate", included: false },
-    { text: "Dominio personalizzato", included: false },
-    { text: "Rimozione branding", included: false },
+    "Upload PDF illimitati",
+    "Link condivisibili",
+    "Visualizzatore integrato",
+    "Statistiche visualizzazioni",
+    "Max 4 firme NDA/mese",
   ];
 
   const premiumFeatures = [
-    { text: "Upload PDF illimitati", included: true },
-    { text: "Link condivisibili", included: true },
-    { text: "Visualizzatore integrato", included: true },
-    { text: "Statistiche visualizzazioni", included: true },
-    { text: "Download conteggio", included: true },
-    { text: "Firme NDA illimitate", included: true },
-    { text: "Analytics avanzate", included: true },
-    { text: "Dominio personalizzato", included: true },
-    { text: "Rimozione branding", included: true },
+    "Tutto del piano Free",
+    "Firme NDA illimitate",
+    "Analytics avanzate",
+    "Dominio personalizzato",
+    "Rimozione branding",
   ];
 
   return (
     <div className="min-h-screen bg-background">
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b bg-background/95 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="flex items-center justify-between h-14 gap-4">
-            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <FileText className="w-5 h-5" />
-              <span className="font-medium">FoolShare</span>
+      {/* Navbar */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex items-center justify-between h-16">
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
+                <FileText className="w-4 h-4 text-background" />
+              </div>
+              <span className="font-semibold text-lg tracking-tight">FoolShare</span>
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <ThemeToggle />
               <a href="/api/login">
                 <Button variant="ghost" size="sm" data-testid="button-login">
                   Accedi
+                </Button>
+              </a>
+              <a href="/api/login">
+                <Button size="sm" data-testid="button-signup">
+                  Inizia gratis
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </a>
             </div>
@@ -178,218 +174,252 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <main className="pt-14">
-        <section className="py-16 px-6">
-          <div className="max-w-2xl mx-auto text-center mb-8">
-            <h1 className="text-3xl sm:text-4xl font-medium tracking-tight mb-4">
-              Condividi PDF online
+      <main>
+        {/* Hero */}
+        <section className="pt-32 pb-20 px-6">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-6">
+              <Zap className="w-3 h-3" />
+              Condividi PDF in pochi secondi
+            </div>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.1] mb-5">
+              Condividi documenti
+              <br />
+              <span className="text-muted-foreground">in modo professionale</span>
             </h1>
-            <p className="text-muted-foreground">
-              Carica, condividi e visualizza documenti PDF. Gratis.
+            <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-10">
+              Carica PDF, ottieni un link e condividi. 
+              Traccia le visualizzazioni e proteggi i tuoi documenti con firma NDA.
             </p>
-          </div>
 
-          <div className="max-w-xl mx-auto">
-            <div
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleDrop}
-              className={`
-                relative border-2 border-dashed rounded-lg p-12 text-center transition-all
-                ${dragActive 
-                  ? "border-foreground bg-muted/50" 
-                  : "border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/30"
-                }
-                ${uploadState !== "idle" ? "pointer-events-none" : "cursor-pointer"}
-              `}
-            >
-              {uploadState === "idle" && (
-                <>
-                  <input
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={handleFileSelect}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    data-testid="input-file-upload-hero"
-                  />
-                  <div className="w-16 h-16 rounded-full border-2 border-dashed flex items-center justify-center mx-auto mb-4">
-                    <Upload className="w-7 h-7 text-muted-foreground" />
-                  </div>
-                  <p className="text-lg font-medium mb-2">
-                    Trascina qui il tuo PDF
-                  </p>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    oppure clicca per selezionare
-                  </p>
-                  <Button variant="outline" size="sm" className="pointer-events-none">
-                    Seleziona file
-                  </Button>
-                </>
-              )}
+            {/* Upload Area */}
+            <div className="max-w-lg mx-auto">
+              <div
+                onDragEnter={handleDrag}
+                onDragLeave={handleDrag}
+                onDragOver={handleDrag}
+                onDrop={handleDrop}
+                className={`
+                  relative rounded-2xl transition-all duration-200
+                  ${dragActive 
+                    ? "bg-muted ring-2 ring-foreground ring-offset-2 ring-offset-background" 
+                    : "bg-muted/40 hover:bg-muted/60"
+                  }
+                  ${uploadState !== "idle" ? "pointer-events-none" : "cursor-pointer"}
+                `}
+              >
+                <div className="p-10">
+                  {uploadState === "idle" && (
+                    <>
+                      <input
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        onChange={handleFileSelect}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        data-testid="input-file-upload-hero"
+                      />
+                      <div className="w-14 h-14 rounded-xl bg-background border flex items-center justify-center mx-auto mb-5">
+                        <Upload className="w-6 h-6" />
+                      </div>
+                      <p className="text-base font-medium mb-1.5">
+                        Trascina qui il tuo PDF
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        oppure clicca per selezionare un file
+                      </p>
+                    </>
+                  )}
 
-              {uploadState === "uploading" && file && (
-                <div className="space-y-4">
-                  <div className="w-12 h-12 rounded-full border flex items-center justify-center mx-auto">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm truncate max-w-xs mx-auto">{file.name}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Caricamento in corso...</p>
-                  </div>
-                  <div className="max-w-xs mx-auto">
-                    <Progress value={progress} className="h-1" />
-                  </div>
+                  {uploadState === "uploading" && file && (
+                    <div className="space-y-5">
+                      <div className="w-14 h-14 rounded-xl bg-background border flex items-center justify-center mx-auto animate-pulse">
+                        <FileText className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm truncate max-w-xs mx-auto">{file.name}</p>
+                        <p className="text-xs text-muted-foreground mt-1.5">Caricamento in corso...</p>
+                      </div>
+                      <div className="max-w-xs mx-auto">
+                        <Progress value={progress} className="h-1.5" />
+                      </div>
+                    </div>
+                  )}
+
+                  {uploadState === "complete" && file && (
+                    <div className="space-y-4">
+                      <div className="w-14 h-14 rounded-xl bg-foreground flex items-center justify-center mx-auto">
+                        <Check className="w-6 h-6 text-background" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">Caricato con successo!</p>
+                        <p className="text-xs text-muted-foreground mt-1">Reindirizzamento...</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-
-              {uploadState === "complete" && file && (
-                <div className="space-y-4">
-                  <div className="w-12 h-12 rounded-full bg-foreground flex items-center justify-center mx-auto">
-                    <Check className="w-5 h-5 text-background" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">Caricato!</p>
-                    <p className="text-xs text-muted-foreground mt-1">Reindirizzamento...</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <p className="text-center text-xs text-muted-foreground mt-4">
-              Supporta file PDF fino a 50MB
-            </p>
-          </div>
-        </section>
-
-        <section className="py-16 px-6 border-t">
-          <div className="max-w-4xl mx-auto">
-            <div className="grid md:grid-cols-4 gap-8">
-              <div className="text-center">
-                <div className="w-10 h-10 rounded-full border flex items-center justify-center mx-auto mb-3">
-                  <Upload className="w-4 h-4" />
-                </div>
-                <h3 className="font-medium text-sm mb-1">Carica</h3>
-                <p className="text-xs text-muted-foreground">
-                  Trascina il PDF
-                </p>
               </div>
-              <div className="text-center">
-                <div className="w-10 h-10 rounded-full border flex items-center justify-center mx-auto mb-3">
-                  <Share2 className="w-4 h-4" />
-                </div>
-                <h3 className="font-medium text-sm mb-1">Condividi</h3>
-                <p className="text-xs text-muted-foreground">
-                  Ottieni il link
-                </p>
-              </div>
-              <div className="text-center">
-                <div className="w-10 h-10 rounded-full border flex items-center justify-center mx-auto mb-3">
-                  <Shield className="w-4 h-4" />
-                </div>
-                <h3 className="font-medium text-sm mb-1">Firma NDA</h3>
-                <p className="text-xs text-muted-foreground">
-                  Proteggi i documenti
-                </p>
-              </div>
-              <div className="text-center">
-                <div className="w-10 h-10 rounded-full border flex items-center justify-center mx-auto mb-3">
-                  <Eye className="w-4 h-4" />
-                </div>
-                <h3 className="font-medium text-sm mb-1">Visualizza</h3>
-                <p className="text-xs text-muted-foreground">
-                  Senza registrazione
-                </p>
-              </div>
+              <p className="text-center text-xs text-muted-foreground mt-4">
+                PDF fino a 50MB • Nessuna registrazione per visualizzare
+              </p>
             </div>
           </div>
         </section>
 
-        <section className="py-16 px-6 border-t bg-muted/30">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-10">
-              <h2 className="text-xl font-medium mb-2">Piani e Prezzi</h2>
-              <p className="text-sm text-muted-foreground">
-                Scegli il piano adatto alle tue esigenze
+        {/* Features */}
+        <section className="py-20 px-6 border-t">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-14">
+              <h2 className="text-2xl font-semibold mb-3">Come funziona</h2>
+              <p className="text-muted-foreground">
+                Tre semplici passaggi per condividere i tuoi documenti
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-              <div className="border rounded-lg p-6 bg-background">
-                <div className="mb-5">
-                  <h3 className="font-medium">Free</h3>
-                  <div className="mt-1">
-                    <span className="text-2xl font-medium">€0</span>
-                    <span className="text-sm text-muted-foreground">/mese</span>
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="text-center p-6">
+                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
+                  <Upload className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">01</div>
+                <h3 className="font-medium mb-2">Carica</h3>
+                <p className="text-sm text-muted-foreground">
+                  Trascina il tuo PDF o selezionalo dal dispositivo
+                </p>
+              </div>
+              
+              <div className="text-center p-6">
+                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">02</div>
+                <h3 className="font-medium mb-2">Configura</h3>
+                <p className="text-sm text-muted-foreground">
+                  Imposta visibilità, permessi e richiedi firma NDA
+                </p>
+              </div>
+              
+              <div className="text-center p-6">
+                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">03</div>
+                <h3 className="font-medium mb-2">Condividi</h3>
+                <p className="text-sm text-muted-foreground">
+                  Ottieni il link e monitora visualizzazioni e download
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section className="py-20 px-6 bg-muted/30">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-2xl font-semibold mb-3">Prezzi semplici</h2>
+              <p className="text-muted-foreground">
+                Inizia gratis, passa a Premium quando ne hai bisogno
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+              {/* Free */}
+              <div className="rounded-2xl border bg-background p-7">
+                <div className="mb-6">
+                  <h3 className="font-medium text-lg">Free</h3>
+                  <div className="mt-2 flex items-baseline gap-1">
+                    <span className="text-3xl font-semibold">€0</span>
+                    <span className="text-muted-foreground">/mese</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Per uso personale
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Perfetto per iniziare
                   </p>
                 </div>
-                <ul className="space-y-2 mb-5">
+                <ul className="space-y-3 mb-7">
                   {freeFeatures.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2 text-xs">
-                      {feature.included ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <X className="w-3.5 h-3.5 text-muted-foreground/40" />
-                      )}
-                      <span className={feature.included ? "" : "text-muted-foreground/40"}>
-                        {feature.text}
-                      </span>
+                    <li key={i} className="flex items-center gap-2.5 text-sm">
+                      <Check className="w-4 h-4 text-muted-foreground" />
+                      <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
-                <a href="/api/login">
-                  <Button variant="outline" size="sm" className="w-full" data-testid="button-plan-free">
+                <a href="/api/login" className="block">
+                  <Button variant="outline" className="w-full" data-testid="button-plan-free">
                     Inizia gratis
                   </Button>
                 </a>
               </div>
 
-              <div className="border rounded-lg p-6 bg-background relative">
-                <div className="absolute -top-2.5 left-1/2 -translate-x-1/2">
-                  <span className="bg-foreground text-background text-[10px] px-2.5 py-0.5 rounded-full">
+              {/* Premium */}
+              <div className="rounded-2xl bg-foreground text-background p-7 relative">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <span className="bg-background text-foreground text-xs font-medium px-3 py-1 rounded-full">
                     Consigliato
                   </span>
                 </div>
-                <div className="mb-5">
-                  <h3 className="font-medium">Premium</h3>
-                  <div className="mt-1">
-                    <span className="text-2xl font-medium">€19,90</span>
-                    <span className="text-sm text-muted-foreground">/mese</span>
+                <div className="mb-6">
+                  <h3 className="font-medium text-lg">Premium</h3>
+                  <div className="mt-2 flex items-baseline gap-1">
+                    <span className="text-3xl font-semibold">€19,90</span>
+                    <span className="opacity-70">/mese</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Per professionisti
+                  <p className="text-sm opacity-70 mt-2">
+                    Per professionisti e team
                   </p>
                 </div>
-                <ul className="space-y-2 mb-5">
+                <ul className="space-y-3 mb-7">
                   {premiumFeatures.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2 text-xs">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{feature.text}</span>
+                    <li key={i} className="flex items-center gap-2.5 text-sm">
+                      <Check className="w-4 h-4 opacity-70" />
+                      <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
-                <a href="/api/login">
-                  <Button size="sm" className="w-full" data-testid="button-plan-premium">
+                <a href="/api/login" className="block">
+                  <Button 
+                    variant="secondary" 
+                    className="w-full bg-background text-foreground hover:bg-background/90" 
+                    data-testid="button-plan-premium"
+                  >
                     Prova Premium
+                    <ArrowRight className="w-4 h-4 ml-1" />
                   </Button>
                 </a>
               </div>
             </div>
           </div>
         </section>
+
+        {/* CTA */}
+        <section className="py-20 px-6 border-t">
+          <div className="max-w-2xl mx-auto text-center">
+            <h2 className="text-2xl font-semibold mb-3">
+              Pronto a condividere?
+            </h2>
+            <p className="text-muted-foreground mb-8">
+              Inizia subito, è gratuito. Nessuna carta di credito richiesta.
+            </p>
+            <a href="/api/login">
+              <Button size="lg" data-testid="button-cta-bottom">
+                Inizia gratis
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </a>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t py-6 px-6">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <FileText className="w-4 h-4" />
-            <span>FoolShare</span>
+      {/* Footer */}
+      <footer className="border-t py-8 px-6">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-foreground flex items-center justify-center">
+              <FileText className="w-3.5 h-3.5 text-background" />
+            </div>
+            <span className="font-medium">FoolShare</span>
           </div>
-          <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()}
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} FoolShare. Tutti i diritti riservati.
           </p>
         </div>
       </footer>
