@@ -15,6 +15,8 @@ export const documents = pgTable("documents", {
   mimeType: text("mime_type").notNull().default("application/pdf"),
   shareId: varchar("share_id").notNull().unique(),
   isPublic: boolean("is_public").notNull().default(true),
+  requiresNda: boolean("requires_nda").notNull().default(false),
+  ndaText: text("nda_text"),
   viewCount: integer("view_count").notNull().default(0),
   downloadCount: integer("download_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
