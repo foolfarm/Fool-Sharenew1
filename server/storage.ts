@@ -24,6 +24,8 @@ export interface IStorage {
   // User management
   getAllUsers(): Promise<User[]>;
   getUserById(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(data: Partial<User>): Promise<User>;
   updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
 }
 
@@ -185,6 +187,16 @@ class DatabaseStorage implements IStorage {
   async getUserById(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(data: Partial<User>): Promise<User> {
+    const [newUser] = await db.insert(users).values(data as any).returning();
+    return newUser;
   }
 
   async updateUser(id: string, data: Partial<User>): Promise<User | undefined> {
