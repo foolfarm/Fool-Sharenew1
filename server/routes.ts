@@ -51,6 +51,29 @@ function verifyNdaToken(token: string | undefined, shareId: string): boolean {
   return true;
 }
 
+// Access tokens for private/limited visibility
+const accessTokens = new Map<string, { shareId: string; type: string; email?: string; expiresAt: number }>();
+
+function generateAccessToken(shareId: string, type: "private" | "limited", email?: string): string {
+  const token = crypto.randomBytes(32).toString("hex");
+  // Token valid for 24 hours
+  accessTokens.set(token, { shareId, type, email, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+  return token;
+}
+
+function verifyAccessToken(token: string | undefined, shareId: string, type: string): boolean {
+  if (!token) return false;
+  const access = accessTokens.get(token);
+  if (!access) return false;
+  if (access.shareId !== shareId) return false;
+  if (access.type !== type) return false;
+  if (access.expiresAt < Date.now()) {
+    accessTokens.delete(token);
+    return false;
+  }
+  return true;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -96,7 +119,7 @@ export async function registerRoutes(
         objectPath: normalizedPath,
         userId,
         shareId: "",
-        isPublic: true,
+        visibility: "public",
       });
 
       res.status(201).json(doc);
@@ -142,10 +165,13 @@ export async function registerRoutes(
       const updateSchema = z.object({
         title: z.string().min(1).optional(),
         originalFilename: z.string().min(1).optional(),
-        isPublic: z.boolean().optional(),
+        visibility: z.enum(["public", "private", "limited"]).optional(),
+        accessPassword: z.string().nullable().optional(),
+        allowedEmails: z.array(z.string().email()).nullable().optional(),
         requiresNda: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
         allowDownload: z.boolean().optional(),
+        allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
         allowCopying: z.boolean().optional(),
         allowEmbedding: z.enum(["any", "none"]).optional(),
@@ -217,10 +243,8 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (!doc.isPublic) {
-        return res.status(403).json({ error: "Document is not public" });
-      }
-
+      // For public visibility, return document info
+      // For private/limited, we still return metadata but access to view/download is restricted
       res.json(doc);
     } catch (error) {
       console.error("Error fetching shared document:", error);
@@ -261,8 +285,19 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (!doc.isPublic) {
-        return res.status(403).json({ error: "Document is not public" });
+      // Check access based on visibility
+      const accessToken = req.query.accessToken as string | undefined;
+      
+      if (doc.visibility === "private") {
+        // For private docs, check password token
+        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "private")) {
+          return res.status(403).json({ error: "Password required", visibility: "private" });
+        }
+      } else if (doc.visibility === "limited") {
+        // For limited docs, check email access token
+        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "limited")) {
+          return res.status(403).json({ error: "Access restricted", visibility: "limited" });
+        }
       }
 
       // Check NDA token if required
@@ -295,8 +330,22 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (!doc.isPublic) {
-        return res.status(403).json({ error: "Document is not public" });
+      // Check if download is allowed
+      if (!doc.allowDownload) {
+        return res.status(403).json({ error: "Download not allowed for this document" });
+      }
+
+      // Check access based on visibility
+      const accessToken = req.query.accessToken as string | undefined;
+      
+      if (doc.visibility === "private") {
+        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "private")) {
+          return res.status(403).json({ error: "Password required", visibility: "private" });
+        }
+      } else if (doc.visibility === "limited") {
+        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "limited")) {
+          return res.status(403).json({ error: "Access restricted", visibility: "limited" });
+        }
       }
 
       // Check NDA token if required
@@ -535,7 +584,7 @@ export async function registerRoutes(
         for (const doc of docs) {
           const docUpdate: any = {};
           if (settings.defaultVisibility) {
-            docUpdate.isPublic = settings.defaultVisibility === "public";
+            docUpdate.visibility = settings.defaultVisibility;
           }
           if (settings.defaultAllowDownload) {
             docUpdate.allowDownload = settings.defaultAllowDownload === "true";
