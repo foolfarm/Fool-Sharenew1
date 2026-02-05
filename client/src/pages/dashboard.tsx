@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/table";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadModal } from "@/components/UploadModal";
-import { RenameDialog } from "@/components/RenameDialog";
+import { ShareDropdown } from "@/components/ShareDropdown";
+import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDocumentModal";
 import {
   FileText,
   Plus,
@@ -53,10 +54,9 @@ export default function DashboardPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [renameState, setRenameState] = useState<{ open: boolean; id: string; title: string }>({
+  const [editState, setEditState] = useState<{ open: boolean; document: Document | null }>({
     open: false,
-    id: "",
-    title: "",
+    document: null,
   });
 
   const { data: documents, isLoading } = useQuery<Document[]>({
@@ -76,25 +76,27 @@ export default function DashboardPage() {
     },
   });
 
-  const renameMutation = useMutation({
-    mutationFn: async ({ id, title }: { id: string; title: string }) => {
-      await apiRequest("PATCH", `/api/documents/${id}`, { title });
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: UpdateDocumentData }) => {
+      const updateData = {
+        originalFilename: data.originalFilename + ".pdf",
+        isPublic: data.isPublic,
+        allowDownload: data.allowDownload,
+        allowIndexing: data.allowIndexing,
+        allowCopying: data.allowCopying,
+        allowEmbedding: data.allowEmbedding,
+      };
+      await apiRequest("PATCH", `/api/documents/${id}`, updateData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
-      setRenameState({ open: false, id: "", title: "" });
-      toast({ title: "Documento rinominato" });
+      setEditState({ open: false, document: null });
+      toast({ title: "Documento aggiornato" });
     },
     onError: () => {
-      toast({ title: "Errore", description: "Impossibile rinominare il documento", variant: "destructive" });
+      toast({ title: "Errore", description: "Impossibile aggiornare il documento", variant: "destructive" });
     },
   });
-
-  const handleCopyLink = (shareId: string) => {
-    const url = `${window.location.origin}/d/${shareId}`;
-    navigator.clipboard.writeText(url);
-    toast({ title: "Link copiato" });
-  };
 
   const handleDelete = (id: string) => {
     if (confirm("Eliminare questo documento?")) {
@@ -102,8 +104,8 @@ export default function DashboardPage() {
     }
   };
 
-  const handleRename = (id: string, currentTitle: string) => {
-    setRenameState({ open: true, id, title: currentTitle });
+  const handleEdit = (doc: Document) => {
+    setEditState({ open: true, document: doc });
   };
 
   const handleView = (shareId: string) => {
@@ -277,15 +279,16 @@ export default function DashboardPage() {
                           >
                             <ExternalLink className="h-4 w-4" />
                           </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleCopyLink(doc.shareId)}
-                            title="Condividi"
-                            data-testid={`button-share-${doc.id}`}
-                          >
-                            <Share2 className="h-4 w-4" />
-                          </Button>
+                          <ShareDropdown shareId={doc.shareId} documentTitle={doc.title}>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="Condividi"
+                              data-testid={`button-share-${doc.id}`}
+                            >
+                              <Share2 className="h-4 w-4" />
+                            </Button>
+                          </ShareDropdown>
                           <Button
                             size="icon"
                             variant="ghost"
@@ -297,7 +300,7 @@ export default function DashboardPage() {
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => handleRename(doc.id, doc.title)}
+                            onClick={() => handleEdit(doc)}
                             title="Modifica"
                             data-testid={`button-edit-${doc.id}`}
                           >
@@ -371,12 +374,22 @@ export default function DashboardPage() {
         onUploadComplete={() => queryClient.invalidateQueries({ queryKey: ["/api/documents"] })}
       />
 
-      <RenameDialog
-        open={renameState.open}
-        onOpenChange={(open) => setRenameState((s) => ({ ...s, open }))}
-        currentTitle={renameState.title}
-        onRename={(newTitle) => renameMutation.mutate({ id: renameState.id, title: newTitle })}
-        isPending={renameMutation.isPending}
+      <EditDocumentModal
+        open={editState.open}
+        onOpenChange={(open) => setEditState((s) => ({ ...s, open }))}
+        document={editState.document}
+        onSave={(data) => {
+          if (editState.document) {
+            updateMutation.mutate({ id: editState.document.id, data });
+          }
+        }}
+        onDelete={() => {
+          if (editState.document) {
+            handleDelete(editState.document.id);
+            setEditState({ open: false, document: null });
+          }
+        }}
+        isPending={updateMutation.isPending}
       />
     </div>
   );
