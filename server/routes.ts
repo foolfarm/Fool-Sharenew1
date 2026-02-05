@@ -401,6 +401,9 @@ export async function registerRoutes(
         cancel_url: `${req.headers.origin}/dashboard?canceled=true`,
         customer_email: user.email || undefined,
         metadata: { userId: user.id },
+        subscription_data: {
+          trial_period_days: 3,
+        },
       });
 
       res.json({ url: session.url });
