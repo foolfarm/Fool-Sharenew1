@@ -33,8 +33,13 @@ export async function comparePasswords(supplied: string, stored: string) {
 export function setupAuth(app: Express) {
   const PostgresSessionStore = connectPg(session);
   
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret && process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET environment variable is required in production");
+  }
+  
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.SESSION_SECRET || "foolshare-secret-key",
+    secret: sessionSecret || "foolshare-dev-secret-key",
     resave: false,
     saveUninitialized: false,
     store: new PostgresSessionStore({ pool, tableName: "sessions", createTableIfMissing: false }),
