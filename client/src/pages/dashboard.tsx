@@ -40,7 +40,7 @@ import {
   ChevronsRight,
 } from "lucide-react";
 import type { Document } from "@shared/schema";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { format } from "date-fns";
 
 function formatDate(date: Date | string | null): string {
@@ -154,10 +154,10 @@ export default function DashboardPage() {
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex items-center justify-between h-14 gap-4">
-            <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <FileText className="w-5 h-5" />
               <span className="font-medium hidden sm:inline">FoolShare</span>
-            </div>
+            </Link>
 
             <div className="flex-1 max-w-sm">
               <div className="relative">

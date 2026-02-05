@@ -4,7 +4,7 @@ import { Progress } from "@/components/ui/progress";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FileText, Upload, Check, X, Share2, Shield, Eye, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 
 export default function LandingPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -162,10 +162,10 @@ export default function LandingPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b bg-background/95 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex items-center justify-between h-14 gap-4">
-            <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <FileText className="w-5 h-5" />
               <span className="font-medium">FoolShare</span>
-            </div>
+            </Link>
             <div className="flex items-center gap-3">
               <ThemeToggle />
               <a href="/api/login">
