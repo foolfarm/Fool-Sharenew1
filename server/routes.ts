@@ -83,7 +83,7 @@ export async function registerRoutes(
         fileSize: z.number().positive(),
         mimeType: z.string().default("application/pdf"),
         requiresNda: z.boolean().optional().default(false),
-        ndaText: z.string().optional(),
+        ndaText: z.string().nullable().optional(),
       });
 
       const parsed = createDocSchema.safeParse(req.body);
