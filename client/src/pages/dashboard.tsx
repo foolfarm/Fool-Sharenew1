@@ -87,8 +87,13 @@ export default function DashboardPage() {
     mutationFn: async ({ id, data }: { id: string; data: UpdateDocumentData }) => {
       const updateData = {
         originalFilename: data.originalFilename + ".pdf",
-        isPublic: data.isPublic,
+        visibility: data.visibility,
+        accessPassword: data.accessPassword,
+        allowedEmails: data.allowedEmails,
+        requiresNda: data.requiresNda,
+        ndaText: data.ndaText,
         allowDownload: data.allowDownload,
+        allowPrint: data.allowPrint,
         allowIndexing: data.allowIndexing,
         allowCopying: data.allowCopying,
         allowEmbedding: data.allowEmbedding,
@@ -98,10 +103,10 @@ export default function DashboardPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
       setEditState({ open: false, document: null });
-      toast({ title: "Documento aggiornato" });
+      toast({ title: "Document updated" });
     },
     onError: () => {
-      toast({ title: "Errore", description: "Impossibile aggiornare il documento", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to update document", variant: "destructive" });
     },
   });
 
@@ -264,13 +269,21 @@ export default function DashboardPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {doc.isPublic ? (
+                        {doc.visibility === "public" ? (
                           <Badge variant="secondary" className="bg-teal-500/15 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20">
                             Public
                           </Badge>
+                        ) : doc.visibility === "private" ? (
+                          <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20">
+                            Private
+                          </Badge>
+                        ) : doc.visibility === "limited" ? (
+                          <Badge variant="secondary" className="bg-blue-500/15 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20">
+                            Limited
+                          </Badge>
                         ) : (
                           <Badge variant="secondary" className="bg-muted text-muted-foreground">
-                            Private
+                            Unknown
                           </Badge>
                         )}
                       </TableCell>

@@ -13,6 +13,7 @@ type UserWithoutPassword = Omit<User, "password">;
 type AuthContextType = {
   user: UserWithoutPassword | null;
   isLoading: boolean;
+  isAuthenticated: boolean;
   error: Error | null;
   loginMutation: UseMutationResult<UserWithoutPassword, Error, LoginData>;
   logoutMutation: UseMutationResult<void, Error, void>;
@@ -100,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user: user ?? null,
         isLoading,
+        isAuthenticated: !!user,
         error,
         loginMutation,
         logoutMutation,
@@ -111,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error("useAuth must be used within an AuthProvider");

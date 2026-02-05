@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useMutation } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -16,10 +17,13 @@ import {
   FormItem,
   FormLabel,
   FormControl,
+  FormDescription,
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -28,13 +32,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Upload } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { Trash2, Upload, Send, X, Plus } from "lucide-react";
 import type { Document } from "@shared/schema";
 
 const updateDocumentSchema = z.object({
   originalFilename: z.string().min(1, "Filename is required"),
-  isPublic: z.boolean(),
+  visibility: z.enum(["public", "private", "limited"]),
+  accessPassword: z.string().nullable().optional(),
+  allowedEmails: z.array(z.string().email()).nullable().optional(),
+  requiresNda: z.boolean(),
+  ndaText: z.string().nullable().optional(),
   allowDownload: z.boolean(),
+  allowPrint: z.boolean(),
   allowIndexing: z.boolean(),
   allowCopying: z.boolean(),
   allowEmbedding: z.enum(["any", "none"]),
@@ -60,29 +70,63 @@ export function EditDocumentModal({
   isPending = false,
 }: EditDocumentModalProps) {
   const { toast } = useToast();
+  const [emailInput, setEmailInput] = useState("");
 
   const form = useForm<UpdateDocumentData>({
     resolver: zodResolver(updateDocumentSchema),
     defaultValues: {
       originalFilename: "",
-      isPublic: true,
+      visibility: "public",
+      accessPassword: null,
+      allowedEmails: [],
+      requiresNda: false,
+      ndaText: null,
       allowDownload: true,
+      allowPrint: true,
       allowIndexing: true,
       allowCopying: true,
       allowEmbedding: "any",
     },
   });
 
-  // Initialize form with document values when document changes
+  const visibility = form.watch("visibility");
+  const requiresNda = form.watch("requiresNda");
+  const allowedEmails = form.watch("allowedEmails") || [];
+
+  const sendInvitationsMutation = useMutation({
+    mutationFn: async () => {
+      if (!document) throw new Error("No document");
+      const res = await apiRequest("POST", `/api/documents/${document.id}/send-invitations`);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Invitations sent",
+        description: `${data.sent} of ${data.total} emails sent successfully`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to send invitations",
+        variant: "destructive",
+      });
+    },
+  });
+
   useEffect(() => {
     if (document && open) {
-      // Remove file extension from filename
       const filenameWithoutExt = document.originalFilename.replace(/\.[^.]+$/, "");
       
       form.reset({
         originalFilename: filenameWithoutExt,
-        isPublic: document.isPublic,
+        visibility: (document.visibility as "public" | "private" | "limited") || "public",
+        accessPassword: document.accessPassword || null,
+        allowedEmails: document.allowedEmails || [],
+        requiresNda: document.requiresNda,
+        ndaText: document.ndaText || null,
         allowDownload: document.allowDownload,
+        allowPrint: document.allowPrint,
         allowIndexing: document.allowIndexing,
         allowCopying: document.allowCopying,
         allowEmbedding: document.allowEmbedding as "any" | "none",
@@ -104,9 +148,25 @@ export function EditDocumentModal({
     toast({ title: "Coming soon" });
   };
 
+  const addEmail = () => {
+    const email = emailInput.trim().toLowerCase();
+    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      const current = form.getValues("allowedEmails") || [];
+      if (!current.includes(email)) {
+        form.setValue("allowedEmails", [...current, email]);
+      }
+      setEmailInput("");
+    }
+  };
+
+  const removeEmail = (email: string) => {
+    const current = form.getValues("allowedEmails") || [];
+    form.setValue("allowedEmails", current.filter(e => e !== email));
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogDescription className="sr-only">
           Edit document settings
         </DialogDescription>
@@ -116,7 +176,6 @@ export function EditDocumentModal({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            {/* Filename Field */}
             <FormField
               control={form.control}
               name="originalFilename"
@@ -137,26 +196,21 @@ export function EditDocumentModal({
               )}
             />
 
-            {/* Visibility Field */}
             <FormField
               control={form.control}
-              name="isPublic"
+              name="visibility"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Visibility</FormLabel>
                   <FormControl>
-                    <Select
-                      value={field.value ? "public" : "private"}
-                      onValueChange={(value) =>
-                        field.onChange(value === "public")
-                      }
-                    >
+                    <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger data-testid="select-visibility">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="public">Public</SelectItem>
-                        <SelectItem value="private">Private</SelectItem>
+                        <SelectItem value="public">Public - Anyone with link</SelectItem>
+                        <SelectItem value="private">Private - Password protected</SelectItem>
+                        <SelectItem value="limited">Limited - Specific emails only</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>
@@ -164,7 +218,132 @@ export function EditDocumentModal({
               )}
             />
 
-            {/* Allow Download Toggle */}
+            {visibility === "private" && (
+              <FormField
+                control={form.control}
+                name="accessPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Access Password</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        value={field.value || ""}
+                        type="password"
+                        placeholder="Enter password"
+                        data-testid="input-access-password"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {visibility === "limited" && (
+              <FormItem>
+                <FormLabel>Allowed Emails</FormLabel>
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      type="email"
+                      placeholder="Add email address"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addEmail();
+                        }
+                      }}
+                      data-testid="input-add-email"
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      onClick={addEmail}
+                      data-testid="button-add-email"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {allowedEmails.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {allowedEmails.map((email) => (
+                        <Badge key={email} variant="secondary" className="gap-1">
+                          {email}
+                          <button
+                            type="button"
+                            onClick={() => removeEmail(email)}
+                            className="hover:bg-muted rounded-full"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  {document && document.visibility === "limited" && allowedEmails.length > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => sendInvitationsMutation.mutate()}
+                      disabled={sendInvitationsMutation.isPending}
+                      className="w-full"
+                      data-testid="button-send-invitations"
+                    >
+                      <Send className="w-4 h-4 mr-2" />
+                      {sendInvitationsMutation.isPending ? "Sending..." : "Send Invitations"}
+                    </Button>
+                  )}
+                </div>
+              </FormItem>
+            )}
+
+            <FormField
+              control={form.control}
+              name="requiresNda"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <FormLabel className="text-base">Require NDA</FormLabel>
+                    <FormDescription className="text-xs">
+                      Viewers must accept terms before viewing
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      data-testid="switch-requires-nda"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            {requiresNda && (
+              <FormField
+                control={form.control}
+                name="ndaText"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>NDA Text</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value || ""}
+                        placeholder="Enter the terms viewers must accept..."
+                        className="min-h-[100px]"
+                        data-testid="textarea-nda-text"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            )}
+
             <FormField
               control={form.control}
               name="allowDownload"
@@ -184,7 +363,25 @@ export function EditDocumentModal({
               )}
             />
 
-            {/* Allow Indexing Toggle */}
+            <FormField
+              control={form.control}
+              name="allowPrint"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <FormLabel className="text-base">Allow printing</FormLabel>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      data-testid="switch-allow-print"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
             <FormField
               control={form.control}
               name="allowIndexing"
@@ -206,7 +403,6 @@ export function EditDocumentModal({
               )}
             />
 
-            {/* Allow Copying Toggle */}
             <FormField
               control={form.control}
               name="allowCopying"
@@ -226,7 +422,6 @@ export function EditDocumentModal({
               )}
             />
 
-            {/* Allow Embedding Field */}
             <FormField
               control={form.control}
               name="allowEmbedding"
@@ -239,7 +434,7 @@ export function EditDocumentModal({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="any">Any</SelectItem>
+                        <SelectItem value="any">Any website</SelectItem>
                         <SelectItem value="none">None</SelectItem>
                       </SelectContent>
                     </Select>
@@ -248,7 +443,6 @@ export function EditDocumentModal({
               )}
             />
 
-            {/* Footer Buttons */}
             <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2 pt-6">
               <Button
                 type="button"

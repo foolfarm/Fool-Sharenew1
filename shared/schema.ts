@@ -62,6 +62,7 @@ export const documentViews = pgTable("document_views", {
 
 export const insertFolderSchema = createInsertSchema(folders).omit({
   id: true,
+  shareId: true,
   createdAt: true,
   updatedAt: true,
 }).extend({

@@ -383,7 +383,7 @@ export async function registerRoutes(
 
       const results = await Promise.all(
         doc.allowedEmails.map(email => 
-          sendDocumentInvitation(email, doc.title, shareUrl, senderName)
+          sendDocumentInvitation(email, doc.title, shareUrl, senderName || undefined)
         )
       );
 
@@ -424,7 +424,7 @@ export async function registerRoutes(
 
       const results = await Promise.all(
         folder.allowedEmails.map(email => 
-          sendFolderInvitation(email, folder.name, shareUrl, senderName)
+          sendFolderInvitation(email, folder.name, shareUrl, senderName || undefined)
         )
       );
 

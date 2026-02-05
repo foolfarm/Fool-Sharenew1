@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield } from "lucide-react";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Document } from "@shared/schema";
@@ -15,6 +16,9 @@ export default function DocumentViewPage() {
   const { toast } = useToast();
   const [ndaAccepted, setNdaAccepted] = useState(false);
   const [ndaToken, setNdaToken] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
 
   const { data: document, isLoading, error } = useQuery<Document>({
     queryKey: ["/api/documents/share", shareId],
@@ -38,8 +42,44 @@ export default function DocumentViewPage() {
     },
     onError: () => {
       toast({
-        title: "Errore",
-        description: "Impossibile accettare i termini",
+        title: "Error",
+        description: "Unable to accept terms",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyPasswordMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/documents/verify-password/${shareId}`, { password });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setAccessToken(data.accessToken);
+      toast({ title: "Access granted" });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Invalid password",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyEmailMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/documents/verify-email/${shareId}`, { email });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setAccessToken(data.accessToken);
+      toast({ title: "Access granted" });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Your email is not authorized to view this document",
         variant: "destructive",
       });
     },
@@ -47,15 +87,23 @@ export default function DocumentViewPage() {
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
-    toast({ title: "Link copiato" });
+    toast({ title: "Link copied" });
   };
 
   const handleDownload = () => {
-    if (document) {
-      const url = document.requiresNda && ndaToken
-        ? `/api/documents/download/${shareId}?token=${ndaToken}`
-        : `/api/documents/download/${shareId}`;
+    if (document && document.allowDownload) {
+      let url = `/api/documents/download/${shareId}`;
+      const params = new URLSearchParams();
+      if (accessToken) params.set("accessToken", accessToken);
+      if (ndaToken) params.set("token", ndaToken);
+      if (params.toString()) url += `?${params.toString()}`;
       window.open(url, "_blank");
+    }
+  };
+
+  const handlePrint = () => {
+    if (document && document.allowPrint) {
+      window.print();
     }
   };
 
@@ -94,17 +142,135 @@ export default function DocumentViewPage() {
           <div className="w-12 h-12 rounded-full border flex items-center justify-center mx-auto mb-4">
             <FileText className="w-5 h-5 text-muted-foreground" />
           </div>
-          <h1 className="text-lg font-medium mb-2">Documento non trovato</h1>
+          <h1 className="text-lg font-medium mb-2">Document not found</h1>
           <p className="text-sm text-muted-foreground mb-6">
-            Il documento potrebbe essere stato rimosso
+            The document may have been removed or the link is invalid
           </p>
           <Link href="/">
             <Button size="sm">
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Torna alla home
+              Back to home
             </Button>
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  // Show password entry screen for private visibility
+  if (document.visibility === "private" && !accessToken) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur-sm">
+          <div className="max-w-5xl mx-auto px-6">
+            <div className="flex items-center justify-between h-14 gap-4">
+              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <FileText className="w-5 h-5" />
+                <span className="font-medium">FoolShare</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-8">
+              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h1 className="text-xl font-medium mb-2">{document.title}</h1>
+              <p className="text-sm text-muted-foreground">
+                This document is password protected
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <Input
+                type="password"
+                placeholder="Enter password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && verifyPasswordMutation.mutate()}
+                data-testid="input-password"
+              />
+              <div className="flex gap-3">
+                <Link href="/" className="flex-1">
+                  <Button variant="outline" className="w-full" size="sm">
+                    Cancel
+                  </Button>
+                </Link>
+                <Button
+                  onClick={() => verifyPasswordMutation.mutate()}
+                  disabled={!password || verifyPasswordMutation.isPending}
+                  className="flex-1"
+                  size="sm"
+                  data-testid="button-verify-password"
+                >
+                  {verifyPasswordMutation.isPending ? "Verifying..." : "Access"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Show email verification screen for limited visibility
+  if (document.visibility === "limited" && !accessToken) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur-sm">
+          <div className="max-w-5xl mx-auto px-6">
+            <div className="flex items-center justify-between h-14 gap-4">
+              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <FileText className="w-5 h-5" />
+                <span className="font-medium">FoolShare</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-8">
+              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+                <Mail className="w-6 h-6" />
+              </div>
+              <h1 className="text-xl font-medium mb-2">{document.title}</h1>
+              <p className="text-sm text-muted-foreground">
+                This document is shared with specific people
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <Input
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && verifyEmailMutation.mutate()}
+                data-testid="input-email"
+              />
+              <div className="flex gap-3">
+                <Link href="/" className="flex-1">
+                  <Button variant="outline" className="w-full" size="sm">
+                    Cancel
+                  </Button>
+                </Link>
+                <Button
+                  onClick={() => verifyEmailMutation.mutate()}
+                  disabled={!email || verifyEmailMutation.isPending}
+                  className="flex-1"
+                  size="sm"
+                  data-testid="button-verify-email"
+                >
+                  {verifyEmailMutation.isPending ? "Verifying..." : "Access"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
@@ -132,14 +298,14 @@ export default function DocumentViewPage() {
               </div>
               <h1 className="text-xl font-medium mb-2">{document.title}</h1>
               <p className="text-sm text-muted-foreground">
-                Per visualizzare questo documento devi accettare i seguenti termini
+                To view this document you must accept the following terms
               </p>
             </div>
 
             <div className="border rounded-lg p-4 mb-6">
-              <h3 className="font-medium text-sm mb-3">Accordo di riservatezza (NDA)</h3>
+              <h3 className="font-medium text-sm mb-3">Non-Disclosure Agreement (NDA)</h3>
               <div className="text-xs text-muted-foreground whitespace-pre-wrap max-h-48 overflow-y-auto">
-                {document.ndaText || "Questo documento è confidenziale. Accettando, ti impegni a non divulgare, copiare o distribuire il suo contenuto."}
+                {document.ndaText || "This document is confidential. By accepting, you agree not to disclose, copy, or distribute its content."}
               </div>
             </div>
 
@@ -151,14 +317,14 @@ export default function DocumentViewPage() {
                 data-testid="checkbox-accept-nda"
               />
               <label htmlFor="accept-nda" className="text-sm cursor-pointer">
-                Ho letto e accetto i termini dell'accordo di riservatezza
+                I have read and accept the terms of the non-disclosure agreement
               </label>
             </div>
 
             <div className="flex gap-3">
               <Link href="/" className="flex-1">
                 <Button variant="outline" className="w-full" size="sm">
-                  Annulla
+                  Cancel
                 </Button>
               </Link>
               <Button
@@ -168,7 +334,7 @@ export default function DocumentViewPage() {
                 size="sm"
                 data-testid="button-accept-nda"
               >
-                {acceptNdaMutation.isPending ? "Accettando..." : "Accetta e visualizza"}
+                {acceptNdaMutation.isPending ? "Accepting..." : "Accept and view"}
               </Button>
             </div>
           </div>
@@ -177,10 +343,35 @@ export default function DocumentViewPage() {
     );
   }
 
-  // Build PDF URL with token if NDA was accepted
-  const pdfUrl = document.requiresNda && ndaToken
-    ? `/api/documents/view/${shareId}?token=${ndaToken}`
-    : `/api/documents/view/${shareId}`;
+  // Build PDF URL with tokens
+  const buildPdfUrl = () => {
+    let url = `/api/documents/view/${shareId}`;
+    const params = new URLSearchParams();
+    if (accessToken) params.set("accessToken", accessToken);
+    if (ndaToken) params.set("token", ndaToken);
+    if (params.toString()) url += `?${params.toString()}`;
+    return url;
+  };
+
+  const pdfUrl = buildPdfUrl();
+
+  // Disable context menu and keyboard shortcuts if copying not allowed
+  useEffect(() => {
+    if (!document?.allowCopying) {
+      const handleContextMenu = (e: MouseEvent) => e.preventDefault();
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "p")) {
+          e.preventDefault();
+        }
+      };
+      window.addEventListener("contextmenu", handleContextMenu);
+      window.addEventListener("keydown", handleKeyDown);
+      return () => {
+        window.removeEventListener("contextmenu", handleContextMenu);
+        window.removeEventListener("keydown", handleKeyDown);
+      };
+    }
+  }, [document?.allowCopying]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -208,6 +399,18 @@ export default function DocumentViewPage() {
                       NDA
                     </span>
                   )}
+                  {document.visibility === "private" && (
+                    <span className="flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      Private
+                    </span>
+                  )}
+                  {document.visibility === "limited" && (
+                    <span className="flex items-center gap-1">
+                      <Mail className="w-3 h-3" />
+                      Limited
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -221,10 +424,12 @@ export default function DocumentViewPage() {
               >
                 <Copy className="w-4 h-4" />
               </Button>
-              <Button size="sm" onClick={handleDownload} data-testid="button-download">
-                <Download className="w-4 h-4 mr-1" />
-                <span className="hidden sm:inline">Scarica</span>
-              </Button>
+              {document.allowDownload && (
+                <Button size="sm" onClick={handleDownload} data-testid="button-download">
+                  <Download className="w-4 h-4 mr-1" />
+                  <span className="hidden sm:inline">Download</span>
+                </Button>
+              )}
             </div>
           </div>
         </div>
