@@ -18,6 +18,7 @@ export const folders = pgTable("folders", {
   allowPrint: boolean("allow_print").notNull().default(true),
   allowIndexing: boolean("allow_indexing").notNull().default(true),
   allowCopying: boolean("allow_copying").notNull().default(true),
+  allowEmbedding: boolean("allow_embedding").notNull().default(false),
   requiresNda: boolean("requires_nda").notNull().default(false),
   ndaText: text("nda_text"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -45,7 +46,7 @@ export const documents = pgTable("documents", {
   allowPrint: boolean("allow_print").notNull().default(true),
   allowIndexing: boolean("allow_indexing").notNull().default(true),
   allowCopying: boolean("allow_copying").notNull().default(true),
-  allowEmbedding: text("allow_embedding").notNull().default("any"),
+  allowEmbedding: text("allow_embedding").notNull().default("none"),
   uniqueViewCount: integer("unique_view_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -85,7 +86,7 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),
-  allowEmbedding: z.enum(["any", "none"]).optional(),
+  allowEmbedding: z.boolean().optional(),
 });
 
 export const insertDocumentViewSchema = createInsertSchema(documentViews).omit({
@@ -96,6 +97,9 @@ export const insertDocumentViewSchema = createInsertSchema(documentViews).omit({
 export type InsertFolder = z.infer<typeof insertFolderSchema>;
 export type Folder = typeof folders.$inferSelect;
 export type InsertDocument = z.infer<typeof insertDocumentSchema>;
-export type Document = typeof documents.$inferSelect;
+// DB type - used internally in storage
+export type DocumentDB = typeof documents.$inferSelect;
+// API Response type - allowEmbedding is boolean (normalized from text)
+export type Document = Omit<DocumentDB, 'allowEmbedding'> & { allowEmbedding: boolean };
 export type InsertDocumentView = z.infer<typeof insertDocumentViewSchema>;
 export type DocumentView = typeof documentViews.$inferSelect;

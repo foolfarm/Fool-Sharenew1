@@ -113,6 +113,25 @@ export default function DocumentViewPage() {
     }
   };
 
+  // Disable context menu and keyboard shortcuts if copying not allowed
+  // This hook must be before any early returns to satisfy React's rules of hooks
+  useEffect(() => {
+    if (!document?.allowCopying) {
+      const handleContextMenu = (e: MouseEvent) => e.preventDefault();
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "p")) {
+          e.preventDefault();
+        }
+      };
+      window.addEventListener("contextmenu", handleContextMenu);
+      window.addEventListener("keydown", handleKeyDown);
+      return () => {
+        window.removeEventListener("contextmenu", handleContextMenu);
+        window.removeEventListener("keydown", handleKeyDown);
+      };
+    }
+  }, [document?.allowCopying]);
+
   if (!match) {
     return null;
   }
@@ -354,24 +373,6 @@ export default function DocumentViewPage() {
   };
 
   const pdfUrl = buildPdfUrl();
-
-  // Disable context menu and keyboard shortcuts if copying not allowed
-  useEffect(() => {
-    if (!document?.allowCopying) {
-      const handleContextMenu = (e: MouseEvent) => e.preventDefault();
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "p")) {
-          e.preventDefault();
-        }
-      };
-      window.addEventListener("contextmenu", handleContextMenu);
-      window.addEventListener("keydown", handleKeyDown);
-      return () => {
-        window.removeEventListener("contextmenu", handleContextMenu);
-        window.removeEventListener("keydown", handleKeyDown);
-      };
-    }
-  }, [document?.allowCopying]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

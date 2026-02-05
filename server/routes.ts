@@ -52,6 +52,15 @@ function verifyNdaToken(token: string | undefined, shareId: string): boolean {
   return true;
 }
 
+// Helper to normalize document response with boolean allowEmbedding
+function normalizeDocumentResponse(doc: any) {
+  if (!doc) return doc;
+  return {
+    ...doc,
+    allowEmbedding: doc.allowEmbedding === "any" || doc.allowEmbedding === true,
+  };
+}
+
 // Access tokens for private/limited visibility
 const accessTokens = new Map<string, { shareId: string; type: string; email?: string; expiresAt: number }>();
 
@@ -75,6 +84,59 @@ function verifyAccessToken(token: string | undefined, shareId: string, type: str
   return true;
 }
 
+// Helper to get effective settings for a document (considering folder inheritance)
+interface EffectiveSettings {
+  visibility: string;
+  accessPassword: string | null;
+  allowedEmails: string[] | null;
+  allowDownload: boolean;
+  allowPrint: boolean;
+  allowIndexing: boolean;
+  allowCopying: boolean;
+  allowEmbedding: boolean;
+  requiresNda: boolean;
+  ndaText: string | null;
+}
+
+async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
+  // If document is in a folder, use folder's settings
+  if (doc.folderId) {
+    const folder = await storage.getFolderById(doc.folderId);
+    if (folder) {
+      return {
+        visibility: folder.visibility,
+        accessPassword: folder.accessPassword,
+        allowedEmails: folder.allowedEmails,
+        allowDownload: folder.allowDownload,
+        allowPrint: folder.allowPrint,
+        allowIndexing: folder.allowIndexing,
+        allowCopying: folder.allowCopying,
+        allowEmbedding: folder.allowEmbedding,
+        requiresNda: folder.requiresNda,
+        ndaText: folder.ndaText,
+      };
+    }
+  }
+  // Use document's own settings
+  // Convert text "any"/"none" to boolean for consistency
+  const docAllowEmbedding = typeof doc.allowEmbedding === 'string' 
+    ? doc.allowEmbedding === 'any' 
+    : doc.allowEmbedding ?? false;
+  
+  return {
+    visibility: doc.visibility,
+    accessPassword: doc.accessPassword,
+    allowedEmails: doc.allowedEmails,
+    allowDownload: doc.allowDownload,
+    allowPrint: doc.allowPrint,
+    allowIndexing: doc.allowIndexing,
+    allowCopying: doc.allowCopying,
+    allowEmbedding: docAllowEmbedding,
+    requiresNda: doc.requiresNda,
+    ndaText: doc.ndaText,
+  };
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -87,7 +149,7 @@ export async function registerRoutes(
     try {
       const userId = req.user.id;
       const docs = await storage.getDocumentsByUserId(userId);
-      res.json(docs);
+      res.json(docs.map(normalizeDocumentResponse));
     } catch (error) {
       console.error("Error fetching documents:", error);
       res.status(500).json({ error: "Failed to fetch documents" });
@@ -106,11 +168,23 @@ export async function registerRoutes(
         mimeType: z.string().default("application/pdf"),
         requiresNda: z.boolean().optional().default(false),
         ndaText: z.string().nullable().optional(),
+        folderId: z.string().nullable().optional(),
       });
 
       const parsed = createDocSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      // Validate folder ownership if folderId is provided
+      if (parsed.data.folderId) {
+        const folder = await storage.getFolderById(parsed.data.folderId);
+        if (!folder) {
+          return res.status(404).json({ error: "Folder not found" });
+        }
+        if (folder.userId !== userId) {
+          return res.status(403).json({ error: "You don't have permission to add documents to this folder" });
+        }
       }
 
       const normalizedPath = objectStorageService.normalizeObjectEntityPath(parsed.data.objectPath);
@@ -121,9 +195,10 @@ export async function registerRoutes(
         userId,
         shareId: "",
         visibility: "public",
+        folderId: parsed.data.folderId || null,
       });
 
-      res.status(201).json(doc);
+      res.status(201).json(normalizeDocumentResponse(doc));
     } catch (error) {
       console.error("Error creating document:", error);
       res.status(500).json({ error: "Failed to create document" });
@@ -143,7 +218,7 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Forbidden" });
       }
 
-      res.json(doc);
+      res.json(normalizeDocumentResponse(doc));
     } catch (error) {
       console.error("Error fetching document:", error);
       res.status(500).json({ error: "Failed to fetch document" });
@@ -166,6 +241,7 @@ export async function registerRoutes(
       const updateSchema = z.object({
         title: z.string().min(1).optional(),
         originalFilename: z.string().min(1).optional(),
+        folderId: z.string().nullable().optional(),
         visibility: z.enum(["public", "private", "limited"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
@@ -175,7 +251,7 @@ export async function registerRoutes(
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
         allowCopying: z.boolean().optional(),
-        allowEmbedding: z.enum(["any", "none"]).optional(),
+        allowEmbedding: z.boolean().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -183,8 +259,25 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
       }
 
-      const updated = await storage.updateDocument(req.params.id, parsed.data);
-      res.json(updated);
+      // Validate folder ownership if folderId is being changed
+      if (parsed.data.folderId !== undefined && parsed.data.folderId !== null) {
+        const folder = await storage.getFolderById(parsed.data.folderId);
+        if (!folder) {
+          return res.status(404).json({ error: "Folder not found" });
+        }
+        if (folder.userId !== userId) {
+          return res.status(403).json({ error: "You don't have permission to move documents to this folder" });
+        }
+      }
+
+      // Convert boolean allowEmbedding to text for storage
+      const updateData: any = { ...parsed.data };
+      if (parsed.data.allowEmbedding !== undefined) {
+        updateData.allowEmbedding = parsed.data.allowEmbedding ? "any" : "none";
+      }
+
+      const updated = await storage.updateDocument(req.params.id, updateData);
+      res.json(normalizeDocumentResponse(updated));
     } catch (error) {
       console.error("Error updating document:", error);
       res.status(500).json({ error: "Failed to update document" });
@@ -260,6 +353,7 @@ export async function registerRoutes(
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
         allowCopying: z.boolean().optional(),
+        allowEmbedding: z.boolean().optional(),
         requiresNda: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
       });
@@ -291,7 +385,7 @@ export async function registerRoutes(
       }
 
       const docs = await storage.getDocumentsByFolderId(req.params.id);
-      res.json({ ...folder, documents: docs });
+      res.json({ ...folder, documents: docs.map(normalizeDocumentResponse) });
     } catch (error) {
       console.error("Error fetching folder:", error);
       res.status(500).json({ error: "Failed to fetch folder" });
@@ -320,6 +414,7 @@ export async function registerRoutes(
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
         allowCopying: z.boolean().optional(),
+        allowEmbedding: z.boolean().optional(),
         requiresNda: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
       });
@@ -448,9 +543,21 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // For public visibility, return document info
-      // For private/limited, we still return metadata but access to view/download is restricted
-      res.json(doc);
+      // Get effective settings (from folder if applicable)
+      const effectiveSettings = await getEffectiveSettings(doc);
+
+      // Return document with effective settings merged
+      res.json({
+        ...doc,
+        visibility: effectiveSettings.visibility,
+        allowDownload: effectiveSettings.allowDownload,
+        allowPrint: effectiveSettings.allowPrint,
+        allowIndexing: effectiveSettings.allowIndexing,
+        allowCopying: effectiveSettings.allowCopying,
+        allowEmbedding: effectiveSettings.allowEmbedding,
+        requiresNda: effectiveSettings.requiresNda,
+        ndaText: effectiveSettings.ndaText,
+      });
     } catch (error) {
       console.error("Error fetching shared document:", error);
       res.status(500).json({ error: "Failed to fetch document" });
@@ -466,7 +573,9 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (!doc.requiresNda) {
+      const effectiveSettings = await getEffectiveSettings(doc);
+
+      if (!effectiveSettings.requiresNda) {
         return res.status(400).json({ error: "Document does not require NDA" });
       }
 
@@ -492,11 +601,13 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (doc.visibility !== "private") {
+      const effectiveSettings = await getEffectiveSettings(doc);
+
+      if (effectiveSettings.visibility !== "private") {
         return res.status(400).json({ error: "Document does not require password" });
       }
 
-      if (doc.accessPassword !== password) {
+      if (effectiveSettings.accessPassword !== password) {
         return res.status(403).json({ error: "Invalid password" });
       }
 
@@ -518,11 +629,13 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
-      if (doc.visibility !== "limited") {
+      const effectiveSettings = await getEffectiveSettings(doc);
+
+      if (effectiveSettings.visibility !== "limited") {
         return res.status(400).json({ error: "Document is not restricted by email" });
       }
 
-      const allowedEmails = doc.allowedEmails || [];
+      const allowedEmails = effectiveSettings.allowedEmails || [];
       const normalizedEmail = email.toLowerCase().trim();
       const isAllowed = allowedEmails.some(e => e.toLowerCase().trim() === normalizedEmail);
 
@@ -546,15 +659,17 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
+      const effectiveSettings = await getEffectiveSettings(doc);
+
       // Check access based on visibility
       const accessToken = req.query.accessToken as string | undefined;
       
-      if (doc.visibility === "private") {
+      if (effectiveSettings.visibility === "private") {
         // For private docs, check password token
         if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "private")) {
           return res.status(403).json({ error: "Password required", visibility: "private" });
         }
-      } else if (doc.visibility === "limited") {
+      } else if (effectiveSettings.visibility === "limited") {
         // For limited docs, check email access token
         if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "limited")) {
           return res.status(403).json({ error: "Access restricted", visibility: "limited" });
@@ -562,7 +677,7 @@ export async function registerRoutes(
       }
 
       // Check NDA token if required
-      if (doc.requiresNda) {
+      if (effectiveSettings.requiresNda) {
         const token = req.query.token as string | undefined;
         if (!verifyNdaToken(token, req.params.shareId)) {
           return res.status(403).json({ error: "NDA acceptance required" });
@@ -591,26 +706,28 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Document not found" });
       }
 
+      const effectiveSettings = await getEffectiveSettings(doc);
+
       // Check if download is allowed
-      if (!doc.allowDownload) {
+      if (!effectiveSettings.allowDownload) {
         return res.status(403).json({ error: "Download not allowed for this document" });
       }
 
       // Check access based on visibility
       const accessToken = req.query.accessToken as string | undefined;
       
-      if (doc.visibility === "private") {
+      if (effectiveSettings.visibility === "private") {
         if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "private")) {
           return res.status(403).json({ error: "Password required", visibility: "private" });
         }
-      } else if (doc.visibility === "limited") {
+      } else if (effectiveSettings.visibility === "limited") {
         if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "limited")) {
           return res.status(403).json({ error: "Access restricted", visibility: "limited" });
         }
       }
 
       // Check NDA token if required
-      if (doc.requiresNda) {
+      if (effectiveSettings.requiresNda) {
         const token = req.query.token as string | undefined;
         if (!verifyNdaToken(token, req.params.shareId)) {
           return res.status(403).json({ error: "NDA acceptance required" });

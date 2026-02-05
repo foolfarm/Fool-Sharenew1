@@ -33,11 +33,12 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Trash2, Upload, Send, X, Plus } from "lucide-react";
-import type { Document } from "@shared/schema";
+import { Trash2, Upload, Send, X, Plus, Folder as FolderIcon } from "lucide-react";
+import type { Document, Folder } from "@shared/schema";
 
 const updateDocumentSchema = z.object({
   originalFilename: z.string().min(1, "Filename is required"),
+  folderId: z.string().nullable().optional(),
   visibility: z.enum(["public", "private", "limited"]),
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
@@ -56,6 +57,7 @@ interface EditDocumentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   document: Document | null;
+  folders?: Folder[];
   onSave: (data: UpdateDocumentData) => void;
   onDelete: () => void;
   isPending?: boolean;
@@ -65,6 +67,7 @@ export function EditDocumentModal({
   open,
   onOpenChange,
   document,
+  folders = [],
   onSave,
   onDelete,
   isPending = false,
@@ -76,6 +79,7 @@ export function EditDocumentModal({
     resolver: zodResolver(updateDocumentSchema),
     defaultValues: {
       originalFilename: "",
+      folderId: null,
       visibility: "public",
       accessPassword: null,
       allowedEmails: [],
@@ -120,6 +124,7 @@ export function EditDocumentModal({
       
       form.reset({
         originalFilename: filenameWithoutExt,
+        folderId: document.folderId || null,
         visibility: (document.visibility as "public" | "private" | "limited") || "public",
         accessPassword: document.accessPassword || null,
         allowedEmails: document.allowedEmails || [],
@@ -195,6 +200,46 @@ export function EditDocumentModal({
                 </FormItem>
               )}
             />
+
+            {folders.length > 0 && (
+              <FormField
+                control={form.control}
+                name="folderId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Folder</FormLabel>
+                    <FormControl>
+                      <Select
+                        value={field.value || "none"}
+                        onValueChange={(v) => field.onChange(v === "none" ? null : v)}
+                      >
+                        <SelectTrigger data-testid="select-folder">
+                          <SelectValue placeholder="No folder" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">
+                            <span className="flex items-center gap-2">
+                              No folder
+                            </span>
+                          </SelectItem>
+                          {folders.map((folder) => (
+                            <SelectItem key={folder.id} value={folder.id}>
+                              <span className="flex items-center gap-2">
+                                <FolderIcon className="w-3 h-3" />
+                                {folder.name}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      Documents in a folder inherit its sharing settings
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}

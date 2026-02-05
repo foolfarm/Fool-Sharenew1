@@ -1,0 +1,314 @@
+import { useState, useEffect } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { X, Folder, Trash2, Send } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Folder as FolderType } from "@shared/schema";
+
+interface EditFolderModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  folder: FolderType | null;
+  onDelete?: () => void;
+}
+
+export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFolderModalProps) {
+  const { toast } = useToast();
+  const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "private" | "limited">("public");
+  const [accessPassword, setAccessPassword] = useState("");
+  const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
+  const [emailInput, setEmailInput] = useState("");
+  const [allowDownload, setAllowDownload] = useState(true);
+  const [allowPrint, setAllowPrint] = useState(true);
+  const [allowIndexing, setAllowIndexing] = useState(true);
+  const [allowCopying, setAllowCopying] = useState(true);
+  const [allowEmbedding, setAllowEmbedding] = useState(false);
+  const [requiresNda, setRequiresNda] = useState(false);
+  const [ndaText, setNdaText] = useState("");
+
+  useEffect(() => {
+    if (folder) {
+      setName(folder.name);
+      setVisibility(folder.visibility as any || "public");
+      setAccessPassword(folder.accessPassword || "");
+      setAllowedEmails(folder.allowedEmails || []);
+      setAllowDownload(folder.allowDownload);
+      setAllowPrint(folder.allowPrint);
+      setAllowIndexing(folder.allowIndexing);
+      setAllowCopying(folder.allowCopying);
+      setAllowEmbedding(folder.allowEmbedding ?? false);
+      setRequiresNda(folder.requiresNda);
+      setNdaText(folder.ndaText || "");
+    }
+  }, [folder]);
+
+  const updateMutation = useMutation({
+    mutationFn: async () => {
+      if (!folder) return;
+      await apiRequest("PATCH", `/api/folders/${folder.id}`, {
+        name,
+        visibility,
+        accessPassword: visibility === "private" ? accessPassword : null,
+        allowedEmails: visibility === "limited" ? allowedEmails : null,
+        allowDownload,
+        allowPrint,
+        allowIndexing,
+        allowCopying,
+        allowEmbedding,
+        requiresNda,
+        ndaText: requiresNda ? ndaText : null,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
+      toast({ title: "Cartella aggiornata" });
+      onOpenChange(false);
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile aggiornare la cartella", variant: "destructive" });
+    },
+  });
+
+  const sendInvitesMutation = useMutation({
+    mutationFn: async () => {
+      if (!folder) return;
+      const res = await apiRequest("POST", `/api/folders/${folder.id}/send-invitations`);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Inviti inviati", description: `Inviati ${data.sent} su ${data.total} email` });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile inviare gli inviti", variant: "destructive" });
+    },
+  });
+
+  const addEmail = () => {
+    const trimmed = emailInput.trim().toLowerCase();
+    if (trimmed && !allowedEmails.includes(trimmed) && trimmed.includes("@")) {
+      setAllowedEmails([...allowedEmails, trimmed]);
+      setEmailInput("");
+    }
+  };
+
+  const removeEmail = (email: string) => {
+    setAllowedEmails(allowedEmails.filter((e) => e !== email));
+  };
+
+  if (!folder) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Folder className="w-5 h-5" />
+            Modifica cartella
+          </DialogTitle>
+          <DialogDescription>
+            Le modifiche si applicheranno a tutti i documenti nella cartella
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 mt-4">
+          <div className="space-y-2">
+            <Label htmlFor="folder-name">Nome cartella</Label>
+            <Input
+              id="folder-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              data-testid="input-folder-name"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Visibilità</Label>
+            <Select value={visibility} onValueChange={(v) => setVisibility(v as any)}>
+              <SelectTrigger data-testid="select-visibility">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">Pubblico - Accessibile a tutti</SelectItem>
+                <SelectItem value="private">Privato - Richiede password</SelectItem>
+                <SelectItem value="limited">Limitato - Solo email autorizzate</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {visibility === "private" && (
+            <div className="space-y-2">
+              <Label htmlFor="folder-password">Password di accesso</Label>
+              <Input
+                id="folder-password"
+                type="password"
+                value={accessPassword}
+                onChange={(e) => setAccessPassword(e.target.value)}
+                placeholder="Inserisci password"
+                data-testid="input-folder-password"
+              />
+            </div>
+          )}
+
+          {visibility === "limited" && (
+            <div className="space-y-2">
+              <Label>Email autorizzate</Label>
+              <div className="flex gap-2">
+                <Input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addEmail())}
+                  placeholder="email@esempio.com"
+                  data-testid="input-allowed-email"
+                />
+                <Button type="button" variant="outline" onClick={addEmail} data-testid="button-add-email">
+                  Aggiungi
+                </Button>
+              </div>
+              {allowedEmails.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {allowedEmails.map((email) => (
+                    <Badge key={email} variant="secondary" className="gap-1">
+                      {email}
+                      <button onClick={() => removeEmail(email)} className="hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              {allowedEmails.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => sendInvitesMutation.mutate()}
+                  disabled={sendInvitesMutation.isPending}
+                  className="mt-2"
+                  data-testid="button-send-invites"
+                >
+                  <Send className="w-4 h-4 mr-1" />
+                  {sendInvitesMutation.isPending ? "Invio..." : "Invia inviti"}
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div className="border-t pt-4 space-y-3">
+            <p className="text-sm font-medium">Permessi</p>
+            
+            <div className="flex items-center justify-between">
+              <Label htmlFor="allow-download" className="cursor-pointer">Consenti download</Label>
+              <Switch
+                id="allow-download"
+                checked={allowDownload}
+                onCheckedChange={setAllowDownload}
+                data-testid="switch-allow-download"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="allow-print" className="cursor-pointer">Consenti stampa</Label>
+              <Switch
+                id="allow-print"
+                checked={allowPrint}
+                onCheckedChange={setAllowPrint}
+                data-testid="switch-allow-print"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="allow-indexing" className="cursor-pointer">Consenti indicizzazione</Label>
+              <Switch
+                id="allow-indexing"
+                checked={allowIndexing}
+                onCheckedChange={setAllowIndexing}
+                data-testid="switch-allow-indexing"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="allow-copying" className="cursor-pointer">Consenti copia testo</Label>
+              <Switch
+                id="allow-copying"
+                checked={allowCopying}
+                onCheckedChange={setAllowCopying}
+                data-testid="switch-allow-copying"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="allow-embedding" className="cursor-pointer">Consenti incorporamento</Label>
+              <Switch
+                id="allow-embedding"
+                checked={allowEmbedding}
+                onCheckedChange={setAllowEmbedding}
+                data-testid="switch-allow-embedding"
+              />
+            </div>
+          </div>
+
+          <div className="border-t pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="requires-nda" className="cursor-pointer">Richiedi firma NDA</Label>
+              <Switch
+                id="requires-nda"
+                checked={requiresNda}
+                onCheckedChange={setRequiresNda}
+                data-testid="switch-requires-nda"
+              />
+            </div>
+
+            {requiresNda && (
+              <div className="space-y-2">
+                <Label htmlFor="nda-text">Testo NDA</Label>
+                <Textarea
+                  id="nda-text"
+                  value={ndaText}
+                  onChange={(e) => setNdaText(e.target.value)}
+                  placeholder="Inserisci il testo dell'accordo di riservatezza..."
+                  rows={4}
+                  data-testid="textarea-nda-text"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2 pt-4">
+            {onDelete && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onDelete}
+                className="text-destructive hover:text-destructive"
+                data-testid="button-delete-folder"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            )}
+            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)} data-testid="button-cancel">
+              Annulla
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={() => updateMutation.mutate()}
+              disabled={!name.trim() || updateMutation.isPending}
+              data-testid="button-save-folder"
+            >
+              {updateMutation.isPending ? "Salvataggio..." : "Salva"}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

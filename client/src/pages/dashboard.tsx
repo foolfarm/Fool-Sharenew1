@@ -22,6 +22,8 @@ import { UploadModal } from "@/components/UploadModal";
 import { ShareDropdown } from "@/components/ShareDropdown";
 import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDocumentModal";
 import { AnalyticsModal } from "@/components/AnalyticsModal";
+import { CreateFolderModal } from "@/components/CreateFolderModal";
+import { EditFolderModal } from "@/components/EditFolderModal";
 import {
   FileText,
   Plus,
@@ -38,8 +40,11 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Folder,
+  ArrowLeft,
+  FolderPlus,
 } from "lucide-react";
-import type { Document } from "@shared/schema";
+import type { Document, Folder as FolderType } from "@shared/schema";
 import { useLocation, Link } from "wouter";
 import { format } from "date-fns";
 
@@ -49,16 +54,51 @@ function formatDate(date: Date | string | null): string {
   return format(d, "MMM d, yyyy");
 }
 
+function VisibilityBadge({ visibility }: { visibility: string | null }) {
+  if (visibility === "public") {
+    return (
+      <Badge variant="secondary" className="bg-teal-500/15 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20">
+        Public
+      </Badge>
+    );
+  }
+  if (visibility === "private") {
+    return (
+      <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20">
+        Private
+      </Badge>
+    );
+  }
+  if (visibility === "limited") {
+    return (
+      <Badge variant="secondary" className="bg-blue-500/15 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20">
+        Limited
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="secondary" className="bg-muted text-muted-foreground">
+      Unknown
+    </Badge>
+  );
+}
+
 export default function DashboardPage() {
   const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [createFolderOpen, setCreateFolderOpen] = useState(false);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editState, setEditState] = useState<{ open: boolean; document: Document | null }>({
     open: false,
     document: null,
+  });
+  const [editFolderState, setEditFolderState] = useState<{ open: boolean; folder: FolderType | null }>({
+    open: false,
+    folder: null,
   });
   const [analyticsState, setAnalyticsState] = useState<{ open: boolean; documentId: string | null; title: string }>({
     open: false,
@@ -66,8 +106,12 @@ export default function DashboardPage() {
     title: "",
   });
 
-  const { data: documents, isLoading } = useQuery<Document[]>({
+  const { data: documents, isLoading: docsLoading } = useQuery<Document[]>({
     queryKey: ["/api/documents"],
+  });
+
+  const { data: folders, isLoading: foldersLoading } = useQuery<FolderType[]>({
+    queryKey: ["/api/folders"],
   });
 
   const deleteMutation = useMutation({
@@ -80,6 +124,21 @@ export default function DashboardPage() {
     },
     onError: () => {
       toast({ title: "Errore", description: "Impossibile eliminare il documento", variant: "destructive" });
+    },
+  });
+
+  const deleteFolderMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/folders/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
+      setCurrentFolderId(null);
+      setEditFolderState({ open: false, folder: null });
+      toast({ title: "Cartella eliminata" });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile eliminare la cartella", variant: "destructive" });
     },
   });
 
@@ -97,16 +156,17 @@ export default function DashboardPage() {
         allowIndexing: data.allowIndexing,
         allowCopying: data.allowCopying,
         allowEmbedding: data.allowEmbedding,
+        folderId: data.folderId,
       };
       await apiRequest("PATCH", `/api/documents/${id}`, updateData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
       setEditState({ open: false, document: null });
-      toast({ title: "Document updated" });
+      toast({ title: "Documento aggiornato" });
     },
     onError: () => {
-      toast({ title: "Error", description: "Failed to update document", variant: "destructive" });
+      toast({ title: "Errore", description: "Impossibile aggiornare il documento", variant: "destructive" });
     },
   });
 
@@ -116,8 +176,18 @@ export default function DashboardPage() {
     }
   };
 
+  const handleDeleteFolder = (id: string) => {
+    if (confirm("Eliminare questa cartella e spostare i documenti fuori?")) {
+      deleteFolderMutation.mutate(id);
+    }
+  };
+
   const handleEdit = (doc: Document) => {
     setEditState({ open: true, document: doc });
+  };
+
+  const handleEditFolder = (folder: FolderType) => {
+    setEditFolderState({ open: true, folder });
   };
 
   const handleView = (shareId: string) => {
@@ -142,10 +212,21 @@ export default function DashboardPage() {
     setSelectedIds(newSet);
   };
 
-  const filteredDocuments = documents?.filter((doc) =>
-    doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    doc.originalFilename.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const isLoading = docsLoading || foldersLoading;
+  const currentFolder = currentFolderId ? folders?.find(f => f.id === currentFolderId) : null;
+
+  // Filter documents by current folder and search
+  const filteredDocuments = documents?.filter((doc) => {
+    const matchesFolder = currentFolderId ? doc.folderId === currentFolderId : !doc.folderId;
+    const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      doc.originalFilename.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesFolder && matchesSearch;
+  });
+
+  // Filter folders by search (only show at root level)
+  const filteredFolders = !currentFolderId ? folders?.filter((f) =>
+    f.name.toLowerCase().includes(searchQuery.toLowerCase())
+  ) : [];
 
   const userInitials = user
     ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || user.email?.[0]?.toUpperCase() || "U"
@@ -206,11 +287,37 @@ export default function DashboardPage() {
 
       <main className="max-w-6xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-lg font-medium">Documenti</h1>
-          <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload">
-            <Plus className="w-4 h-4 mr-1" />
-            Carica
-          </Button>
+          <div className="flex items-center gap-2">
+            {currentFolder ? (
+              <>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setCurrentFolderId(null)}
+                  data-testid="button-back-to-root"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Folder className="w-5 h-5 text-muted-foreground" />
+                <h1 className="text-lg font-medium">{currentFolder.name}</h1>
+                <VisibilityBadge visibility={currentFolder.visibility} />
+              </>
+            ) : (
+              <h1 className="text-lg font-medium">Documenti</h1>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {!currentFolderId && (
+              <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
+                <FolderPlus className="w-4 h-4 mr-1" />
+                Cartella
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload">
+              <Plus className="w-4 h-4 mr-1" />
+              Carica
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -221,179 +328,227 @@ export default function DashboardPage() {
               ))}
             </div>
           </div>
-        ) : filteredDocuments && filteredDocuments.length > 0 ? (
-          <>
-            <div className="border rounded-lg">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={allSelected}
-                        onCheckedChange={handleSelectAll}
-                        data-testid="checkbox-select-all"
-                        {...(someSelected ? { "data-state": "indeterminate" } : {})}
-                      />
-                    </TableHead>
-                    <TableHead>Documento</TableHead>
-                    <TableHead className="w-24">Stato</TableHead>
-                    <TableHead className="w-32">Caricato</TableHead>
-                    <TableHead className="w-20 text-center">Visite</TableHead>
-                    <TableHead className="w-24 text-center">Download</TableHead>
-                    <TableHead className="w-40 text-right">Azioni</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredDocuments.map((doc) => (
-                    <TableRow key={doc.id} data-testid={`row-document-${doc.id}`}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedIds.has(doc.id)}
-                          onCheckedChange={(checked) => handleSelectOne(doc.id, !!checked)}
-                          data-testid={`checkbox-document-${doc.id}`}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded border flex items-center justify-center flex-shrink-0">
-                            <FileText className="w-4 h-4 text-muted-foreground" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-medium text-sm truncate" data-testid={`text-document-title-${doc.id}`}>
-                              {doc.title}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {doc.originalFilename}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {doc.visibility === "public" ? (
-                          <Badge variant="secondary" className="bg-teal-500/15 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20">
-                            Public
-                          </Badge>
-                        ) : doc.visibility === "private" ? (
-                          <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20">
-                            Private
-                          </Badge>
-                        ) : doc.visibility === "limited" ? (
-                          <Badge variant="secondary" className="bg-blue-500/15 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20">
-                            Limited
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="bg-muted text-muted-foreground">
-                            Unknown
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDate(doc.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-center text-sm text-muted-foreground">
-                        {doc.viewCount}
-                      </TableCell>
-                      <TableCell className="text-center text-sm text-muted-foreground">
-                        {doc.downloadCount}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleView(doc.shareId)}
-                            title="Apri"
-                            data-testid={`button-open-${doc.id}`}
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                          </Button>
-                          <ShareDropdown shareId={doc.shareId} documentTitle={doc.title}>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              title="Condividi"
-                              data-testid={`button-share-${doc.id}`}
-                            >
-                              <Share2 className="h-4 w-4" />
-                            </Button>
-                          </ShareDropdown>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            title="Analytics"
-                            onClick={() => setAnalyticsState({ open: true, documentId: doc.id, title: doc.title })}
-                            data-testid={`button-analytics-${doc.id}`}
-                          >
-                            <BarChart2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleEdit(doc)}
-                            title="Modifica"
-                            data-testid={`button-edit-${doc.id}`}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleDelete(doc.id)}
-                            title="Elimina"
-                            className="text-destructive hover:text-destructive"
-                            data-testid={`button-delete-${doc.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="flex items-center justify-between mt-4">
-              <p className="text-sm text-muted-foreground">
-                {filteredDocuments.length} documento{filteredDocuments.length !== 1 ? "i" : ""}
-              </p>
-              <div className="flex items-center gap-1">
-                <Button size="icon" variant="ghost" disabled title="Prima pagina" data-testid="button-pagination-first">
-                  <ChevronsLeft className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" disabled title="Precedente" data-testid="button-pagination-prev">
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="px-3 text-sm text-muted-foreground">Pagina 1 di 1</span>
-                <Button size="icon" variant="ghost" disabled title="Successiva" data-testid="button-pagination-next">
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" disabled title="Ultima pagina" data-testid="button-pagination-last">
-                  <ChevronsRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </>
         ) : (
-          <div className="text-center py-16">
-            <div className="w-12 h-12 rounded-full border flex items-center justify-center mx-auto mb-4">
-              <FolderOpen className="w-5 h-5 text-muted-foreground" />
-            </div>
-            <h3 className="font-medium mb-1">
-              {searchQuery ? "Nessun risultato" : "Nessun documento"}
-            </h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              {searchQuery
-                ? "Prova con altri termini"
-                : "Carica il tuo primo documento"}
-            </p>
-            {!searchQuery && (
-              <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload-empty">
-                <Plus className="w-4 h-4 mr-1" />
-                Carica
-              </Button>
+          <>
+            {/* Folders Section (only at root) */}
+            {!currentFolderId && filteredFolders && filteredFolders.length > 0 && (
+              <div className="mb-6">
+                <h2 className="text-sm font-medium text-muted-foreground mb-3">Cartelle</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {filteredFolders.map((folder) => (
+                    <div
+                      key={folder.id}
+                      className="border rounded-lg p-4 hover-elevate cursor-pointer group"
+                      onClick={() => setCurrentFolderId(folder.id)}
+                      data-testid={`folder-${folder.id}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Folder className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                          <span className="font-medium text-sm truncate">{folder.name}</span>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditFolder(folder);
+                          }}
+                          data-testid={`button-edit-folder-${folder.id}`}
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      <div className="mt-2">
+                        <VisibilityBadge visibility={folder.visibility} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
-          </div>
+
+            {/* Current folder info bar */}
+            {currentFolder && (
+              <div className="flex items-center gap-2 mb-4 p-3 bg-muted/50 rounded-lg">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleEditFolder(currentFolder)}
+                  data-testid="button-edit-current-folder"
+                >
+                  <Settings className="w-4 h-4 mr-1" />
+                  Impostazioni cartella
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  I documenti ereditano: {currentFolder.visibility === "public" ? "Pubblico" : currentFolder.visibility === "private" ? "Privato" : "Limitato"}
+                </span>
+              </div>
+            )}
+
+            {/* Documents Table */}
+            {filteredDocuments && filteredDocuments.length > 0 ? (
+              <>
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">
+                          <Checkbox
+                            checked={allSelected}
+                            onCheckedChange={handleSelectAll}
+                            data-testid="checkbox-select-all"
+                            {...(someSelected ? { "data-state": "indeterminate" } : {})}
+                          />
+                        </TableHead>
+                        <TableHead>Documento</TableHead>
+                        <TableHead className="w-24">Stato</TableHead>
+                        <TableHead className="w-32">Caricato</TableHead>
+                        <TableHead className="w-20 text-center">Visite</TableHead>
+                        <TableHead className="w-24 text-center">Download</TableHead>
+                        <TableHead className="w-40 text-right">Azioni</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredDocuments.map((doc) => (
+                        <TableRow key={doc.id} data-testid={`row-document-${doc.id}`}>
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedIds.has(doc.id)}
+                              onCheckedChange={(checked) => handleSelectOne(doc.id, !!checked)}
+                              data-testid={`checkbox-document-${doc.id}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded border flex items-center justify-center flex-shrink-0">
+                                <FileText className="w-4 h-4 text-muted-foreground" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-medium text-sm truncate" data-testid={`text-document-title-${doc.id}`}>
+                                  {doc.title}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {doc.originalFilename}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <VisibilityBadge visibility={doc.visibility} />
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {formatDate(doc.createdAt)}
+                          </TableCell>
+                          <TableCell className="text-center text-sm text-muted-foreground">
+                            {doc.viewCount}
+                          </TableCell>
+                          <TableCell className="text-center text-sm text-muted-foreground">
+                            {doc.downloadCount}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleView(doc.shareId)}
+                                title="Apri"
+                                data-testid={`button-open-${doc.id}`}
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                              <ShareDropdown shareId={doc.shareId} documentTitle={doc.title}>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  title="Condividi"
+                                  data-testid={`button-share-${doc.id}`}
+                                >
+                                  <Share2 className="h-4 w-4" />
+                                </Button>
+                              </ShareDropdown>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="Analytics"
+                                onClick={() => setAnalyticsState({ open: true, documentId: doc.id, title: doc.title })}
+                                data-testid={`button-analytics-${doc.id}`}
+                              >
+                                <BarChart2 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleEdit(doc)}
+                                title="Modifica"
+                                data-testid={`button-edit-${doc.id}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleDelete(doc.id)}
+                                title="Elimina"
+                                className="text-destructive hover:text-destructive"
+                                data-testid={`button-delete-${doc.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm text-muted-foreground">
+                    {filteredDocuments.length} documento{filteredDocuments.length !== 1 ? "i" : ""}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Button size="icon" variant="ghost" disabled title="Prima pagina" data-testid="button-pagination-first">
+                      <ChevronsLeft className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" disabled title="Precedente" data-testid="button-pagination-prev">
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <span className="px-3 text-sm text-muted-foreground">Pagina 1 di 1</span>
+                    <Button size="icon" variant="ghost" disabled title="Successiva" data-testid="button-pagination-next">
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" disabled title="Ultima pagina" data-testid="button-pagination-last">
+                      <ChevronsRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-16">
+                <div className="w-12 h-12 rounded-full border flex items-center justify-center mx-auto mb-4">
+                  <FolderOpen className="w-5 h-5 text-muted-foreground" />
+                </div>
+                <h3 className="font-medium mb-1">
+                  {searchQuery ? "Nessun risultato" : currentFolderId ? "Cartella vuota" : "Nessun documento"}
+                </h3>
+                <p className="text-sm text-muted-foreground mb-6">
+                  {searchQuery
+                    ? "Prova con altri termini"
+                    : currentFolderId
+                    ? "Carica un documento in questa cartella"
+                    : "Carica il tuo primo documento"}
+                </p>
+                {!searchQuery && (
+                  <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload-empty">
+                    <Plus className="w-4 h-4 mr-1" />
+                    Carica
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
 
@@ -401,12 +556,19 @@ export default function DashboardPage() {
         open={uploadOpen}
         onOpenChange={setUploadOpen}
         onUploadComplete={() => queryClient.invalidateQueries({ queryKey: ["/api/documents"] })}
+        folderId={currentFolderId}
+      />
+
+      <CreateFolderModal
+        open={createFolderOpen}
+        onOpenChange={setCreateFolderOpen}
       />
 
       <EditDocumentModal
         open={editState.open}
         onOpenChange={(open) => setEditState((s) => ({ ...s, open }))}
         document={editState.document}
+        folders={folders || []}
         onSave={(data) => {
           if (editState.document) {
             updateMutation.mutate({ id: editState.document.id, data });
@@ -419,6 +581,17 @@ export default function DashboardPage() {
           }
         }}
         isPending={updateMutation.isPending}
+      />
+
+      <EditFolderModal
+        open={editFolderState.open}
+        onOpenChange={(open) => setEditFolderState((s) => ({ ...s, open }))}
+        folder={editFolderState.folder}
+        onDelete={() => {
+          if (editFolderState.folder) {
+            handleDeleteFolder(editFolderState.folder.id);
+          }
+        }}
       />
 
       <AnalyticsModal

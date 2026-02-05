@@ -18,6 +18,7 @@ interface UploadModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUploadComplete: () => void;
+  folderId?: string | null;
 }
 
 type UploadState = "idle" | "uploading" | "saving" | "complete" | "error";
@@ -30,7 +31,7 @@ const DEFAULT_NDA_TEXT = `Accettando questi termini, l'utente si impegna a:
 
 La violazione di questi termini può comportare azioni legali.`;
 
-export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModalProps) {
+export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: UploadModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [requiresNda, setRequiresNda] = useState(false);
@@ -146,6 +147,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
           mimeType: file.type,
           requiresNda,
           ndaText: requiresNda ? ndaText : null,
+          folderId: folderId || null,
         }),
       });
 
