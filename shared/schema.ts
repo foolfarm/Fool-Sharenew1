@@ -29,6 +29,8 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   updatedAt: true,
   viewCount: true,
   downloadCount: true,
+}).extend({
+  ndaText: z.string().nullable().optional(),
 });
 
 export type InsertDocument = z.infer<typeof insertDocumentSchema>;
