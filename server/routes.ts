@@ -7,6 +7,7 @@ import {
   ObjectStorageService, 
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
+import { sendDocumentInvitation, sendFolderInvitation } from "./sendgrid";
 import { insertDocumentSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
@@ -354,6 +355,88 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting folder:", error);
       res.status(500).json({ error: "Failed to delete folder" });
+    }
+  });
+
+  // Send invitation emails for limited visibility documents
+  app.post("/api/documents/:id/send-invitations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const doc = await storage.getDocumentById(req.params.id);
+
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (doc.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      if (doc.visibility !== "limited" || !doc.allowedEmails?.length) {
+        return res.status(400).json({ error: "Document must have limited visibility with allowed emails" });
+      }
+
+      const user = await storage.getUserById(userId);
+      const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const shareUrl = `${baseUrl}/d/${doc.shareId}`;
+
+      const results = await Promise.all(
+        doc.allowedEmails.map(email => 
+          sendDocumentInvitation(email, doc.title, shareUrl, senderName)
+        )
+      );
+
+      const successCount = results.filter(Boolean).length;
+      res.json({ 
+        success: true, 
+        sent: successCount, 
+        total: doc.allowedEmails.length 
+      });
+    } catch (error) {
+      console.error("Error sending invitations:", error);
+      res.status(500).json({ error: "Failed to send invitations" });
+    }
+  });
+
+  // Send invitation emails for limited visibility folders
+  app.post("/api/folders/:id/send-invitations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (folder.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      if (folder.visibility !== "limited" || !folder.allowedEmails?.length) {
+        return res.status(400).json({ error: "Folder must have limited visibility with allowed emails" });
+      }
+
+      const user = await storage.getUserById(userId);
+      const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const shareUrl = `${baseUrl}/folder/${folder.shareId}`;
+
+      const results = await Promise.all(
+        folder.allowedEmails.map(email => 
+          sendFolderInvitation(email, folder.name, shareUrl, senderName)
+        )
+      );
+
+      const successCount = results.filter(Boolean).length;
+      res.json({ 
+        success: true, 
+        sent: successCount, 
+        total: folder.allowedEmails.length 
+      });
+    } catch (error) {
+      console.error("Error sending folder invitations:", error);
+      res.status(500).json({ error: "Failed to send invitations" });
     }
   });
 
