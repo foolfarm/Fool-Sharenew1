@@ -27,6 +27,7 @@ import {
   Plus,
   Search,
   LogOut,
+  Settings,
   FolderOpen,
   ExternalLink,
   Share2,
@@ -177,6 +178,14 @@ export default function DashboardPage() {
                 <AvatarImage src={user?.profileImageUrl || undefined} />
                 <AvatarFallback className="text-xs">{userInitials}</AvatarFallback>
               </Avatar>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => navigate("/settings")}
+                data-testid="button-settings"
+              >
+                <Settings className="w-4 h-4" />
+              </Button>
               <Button
                 size="icon"
                 variant="ghost"

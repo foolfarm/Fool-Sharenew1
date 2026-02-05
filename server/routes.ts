@@ -472,6 +472,95 @@ export async function registerRoutes(
     }
   });
 
+  // Update user settings
+  app.patch("/api/user/settings", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUserById(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check if user has premium access for pro features
+      const isPro = user.subscriptionStatus === "premium" || user.subscriptionStatus === "trialing";
+      
+      const updateSchema = z.object({
+        // Default upload settings (Pro)
+        defaultVisibility: z.enum(["public", "private"]).optional(),
+        defaultAllowDownload: z.enum(["true", "false"]).optional(),
+        defaultAllowIndexing: z.enum(["true", "false"]).optional(),
+        defaultAllowCopying: z.enum(["true", "false"]).optional(),
+        defaultAllowEmbedding: z.enum(["any", "none"]).optional(),
+        applyToExisting: z.boolean().optional(),
+        // Appearance settings (Pro)
+        colorTheme: z.enum(["dark", "bright"]).optional(),
+        logoType: z.enum(["default", "none", "custom"]).optional(),
+        customLogoUrl: z.string().nullable().optional(),
+        hideShareButton: z.enum(["true", "false"]).optional(),
+        hideDownloadButton: z.enum(["true", "false"]).optional(),
+        hideEmbedLink: z.enum(["true", "false"]).optional(),
+        // Domain settings (Pro)
+        subdomain: z.string().nullable().optional(),
+      });
+
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      // Extract settings to update
+      const { applyToExisting, ...settings } = parsed.data;
+
+      // Only allow Pro users to update pro settings
+      if (!isPro) {
+        const proFields = [
+          "defaultVisibility", "defaultAllowDownload", "defaultAllowIndexing",
+          "defaultAllowCopying", "defaultAllowEmbedding", "colorTheme", "logoType",
+          "customLogoUrl", "hideShareButton", "hideDownloadButton", "hideEmbedLink", "subdomain"
+        ];
+        const hasProFields = proFields.some(f => (settings as any)[f] !== undefined);
+        if (hasProFields) {
+          return res.status(403).json({ error: "Premium subscription required for these settings" });
+        }
+      }
+
+      // Update user
+      const updatedUser = await storage.updateUser(userId, settings);
+
+      // Apply settings to all existing documents if requested
+      if (applyToExisting && isPro) {
+        const docs = await storage.getDocumentsByUserId(userId);
+        for (const doc of docs) {
+          const docUpdate: any = {};
+          if (settings.defaultVisibility) {
+            docUpdate.isPublic = settings.defaultVisibility === "public";
+          }
+          if (settings.defaultAllowDownload) {
+            docUpdate.allowDownload = settings.defaultAllowDownload === "true";
+          }
+          if (settings.defaultAllowIndexing) {
+            docUpdate.allowIndexing = settings.defaultAllowIndexing === "true";
+          }
+          if (settings.defaultAllowCopying) {
+            docUpdate.allowCopying = settings.defaultAllowCopying === "true";
+          }
+          if (settings.defaultAllowEmbedding) {
+            docUpdate.allowEmbedding = settings.defaultAllowEmbedding;
+          }
+          if (Object.keys(docUpdate).length > 0) {
+            await storage.updateDocument(doc.id, docUpdate);
+          }
+        }
+      }
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user settings:", error);
+      res.status(500).json({ error: "Failed to update settings" });
+    }
+  });
+
   // Cancel subscription
   app.post("/api/stripe/cancel-subscription", isAuthenticated, async (req: any, res) => {
     if (!stripe) {

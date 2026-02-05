@@ -1,0 +1,767 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import {
+  Mail,
+  CreditCard,
+  Trash2,
+  FileText,
+  Palette,
+  Globe,
+  User,
+  Settings,
+  Crown,
+  AlertTriangle,
+  Check,
+  Loader2,
+  ArrowLeft,
+} from "lucide-react";
+import { Link } from "wouter";
+import type { User as UserType } from "@shared/schema";
+
+type SettingsSection = "email" | "billing" | "delete" | "upload" | "appearance" | "domain";
+
+export default function SettingsPage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
+  const [activeSection, setActiveSection] = useState<SettingsSection>("email");
+
+  const { data: userData, isLoading: userLoading } = useQuery<UserType>({
+    queryKey: ["/api/auth/user"],
+    enabled: !!user,
+  });
+
+  const isPro = userData?.subscriptionStatus === "premium" || userData?.subscriptionStatus === "trialing";
+
+  if (authLoading || userLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-muted-foreground">Please log in to access settings.</p>
+      </div>
+    );
+  }
+
+  const accountItems = [
+    { id: "email" as const, label: "Email", icon: Mail },
+    { id: "billing" as const, label: "Billing", icon: CreditCard },
+    { id: "delete" as const, label: "Delete", icon: Trash2 },
+  ];
+
+  const settingsItems = [
+    { id: "upload" as const, label: "Default Upload Settings", icon: FileText, pro: true },
+    { id: "appearance" as const, label: "Customize Appearance", icon: Palette, pro: true },
+    { id: "domain" as const, label: "Domain", icon: Globe, pro: true },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b bg-card/50">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="text-sm">Back to Dashboard</span>
+            </Link>
+            <Separator orientation="vertical" className="h-4" />
+            <h1 className="text-lg font-semibold">Settings</h1>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto py-8">
+        <div className="flex gap-8">
+          {/* Sidebar */}
+          <aside className="w-64 shrink-0">
+            <nav className="space-y-6">
+              {/* Account Section */}
+              <div>
+                <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground">
+                  <User className="h-4 w-4" />
+                  Account
+                </div>
+                <div className="space-y-1">
+                  {accountItems.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveSection(item.id)}
+                      data-testid={`nav-${item.id}`}
+                      className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
+                        activeSection === item.id
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover-elevate"
+                      }`}
+                    >
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Settings Section */}
+              <div>
+                <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground">
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </div>
+                <div className="space-y-1">
+                  {settingsItems.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveSection(item.id)}
+                      data-testid={`nav-${item.id}`}
+                      className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
+                        activeSection === item.id
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover-elevate"
+                      }`}
+                    >
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                      {item.pro && (
+                        <Badge variant="secondary" className="ml-auto text-xs">
+                          Pro
+                        </Badge>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </nav>
+          </aside>
+
+          {/* Main Content */}
+          <main className="flex-1 max-w-2xl">
+            {activeSection === "email" && <EmailSection user={userData} />}
+            {activeSection === "billing" && <BillingSection user={userData} isPro={isPro} />}
+            {activeSection === "delete" && <DeleteSection />}
+            {activeSection === "upload" && <UploadSettingsSection user={userData} isPro={isPro} />}
+            {activeSection === "appearance" && <AppearanceSection user={userData} isPro={isPro} />}
+            {activeSection === "domain" && <DomainSection user={userData} isPro={isPro} />}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmailSection({ user }: { user?: UserType }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Email</CardTitle>
+        <CardDescription>Your email address linked to this account.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label>Current Email</Label>
+          <div className="flex items-center gap-2">
+            <Input value={user?.email || "Not set"} disabled className="bg-muted" />
+            <Badge variant="outline" className="shrink-0">
+              <Check className="h-3 w-3 mr-1" />
+              Verified
+            </Badge>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Email is managed through your Replit account authentication.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
+  const { toast } = useToast();
+
+  const createPortalMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/stripe/create-portal-session");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Could not open billing portal.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const trialEnd = user?.subscriptionExpiresAt
+    ? new Date(user.subscriptionExpiresAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Billing</CardTitle>
+        <CardDescription>Manage your subscription and payment details.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-muted/50">
+          <Crown className={`h-5 w-5 ${isPro ? "text-yellow-500" : "text-muted-foreground"}`} />
+          <div className="flex-1">
+            <p className="font-medium">
+              {isPro ? "Premium Plan" : "Free Plan"}
+            </p>
+            {user?.subscriptionStatus === "trialing" && trialEnd && (
+              <p className="text-sm text-muted-foreground">
+                Trial period ends on <strong>{trialEnd}</strong>
+              </p>
+            )}
+            {user?.subscriptionStatus === "premium" && (
+              <p className="text-sm text-muted-foreground">
+                Your subscription is active.
+              </p>
+            )}
+            {!isPro && (
+              <p className="text-sm text-muted-foreground">
+                Upgrade to unlock all Pro features.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <Button
+          onClick={() => createPortalMutation.mutate()}
+          disabled={createPortalMutation.isPending}
+          className="w-full"
+          data-testid="button-manage-subscription"
+        >
+          {createPortalMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          {isPro ? "Manage Subscription" : "Upgrade to Premium"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DeleteSection() {
+  const { toast } = useToast();
+  const [confirmText, setConfirmText] = useState("");
+
+  const handleDelete = () => {
+    if (confirmText.toLowerCase() !== "delete") {
+      toast({
+        title: "Confirmation Required",
+        description: "Please type 'delete' to confirm account deletion.",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: "Account Deletion",
+      description: "Please contact support to delete your account.",
+    });
+  };
+
+  return (
+    <Card className="border-destructive/50">
+      <CardHeader>
+        <CardTitle className="text-destructive flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5" />
+          Delete Account
+        </CardTitle>
+        <CardDescription>
+          Permanently delete your account and all associated data.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="p-4 rounded-lg bg-destructive/10 text-sm">
+          <p className="font-medium text-destructive">Warning: This action cannot be undone.</p>
+          <p className="mt-1 text-muted-foreground">
+            All your documents, settings, and subscription will be permanently deleted.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label>Type "delete" to confirm</Label>
+          <Input
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder="delete"
+            data-testid="input-delete-confirm"
+          />
+        </div>
+        <Button
+          variant="destructive"
+          onClick={handleDelete}
+          disabled={confirmText.toLowerCase() !== "delete"}
+          className="w-full"
+          data-testid="button-delete-account"
+        >
+          Delete My Account
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function UploadSettingsSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
+  const { toast } = useToast();
+  const [settings, setSettings] = useState({
+    visibility: user?.defaultVisibility || "public",
+    allowDownload: user?.defaultAllowDownload === "true",
+    allowIndexing: user?.defaultAllowIndexing === "true",
+    allowCopying: user?.defaultAllowCopying === "true",
+    allowEmbedding: user?.defaultAllowEmbedding || "any",
+    applyToExisting: false,
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: typeof settings) => {
+      const res = await apiRequest("PATCH", "/api/user/settings", {
+        defaultVisibility: data.visibility,
+        defaultAllowDownload: data.allowDownload ? "true" : "false",
+        defaultAllowIndexing: data.allowIndexing ? "true" : "false",
+        defaultAllowCopying: data.allowCopying ? "true" : "false",
+        defaultAllowEmbedding: data.allowEmbedding,
+        applyToExisting: data.applyToExisting,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "Settings saved", description: "Your upload defaults have been updated." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Could not save settings.", variant: "destructive" });
+    },
+  });
+
+  if (!isPro) {
+    return <ProFeatureGate feature="Default Upload Settings" />;
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Default Upload Settings</CardTitle>
+        <CardDescription>
+          These settings will be automatically applied to all new document uploads.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="space-y-2">
+          <Label>Visibility</Label>
+          <Select
+            value={settings.visibility}
+            onValueChange={(v) => setSettings((s) => ({ ...s, visibility: v }))}
+          >
+            <SelectTrigger data-testid="select-visibility">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="public">Public</SelectItem>
+              <SelectItem value="private">Private</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label>Allow downloading</Label>
+            <p className="text-sm text-muted-foreground">Users can download the document</p>
+          </div>
+          <Switch
+            checked={settings.allowDownload}
+            onCheckedChange={(c) => setSettings((s) => ({ ...s, allowDownload: c }))}
+            data-testid="switch-allow-download"
+          />
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label>Allow indexing by search engines</Label>
+            <p className="text-sm text-muted-foreground">Document appears in search results</p>
+          </div>
+          <Switch
+            checked={settings.allowIndexing}
+            onCheckedChange={(c) => setSettings((s) => ({ ...s, allowIndexing: c }))}
+            data-testid="switch-allow-indexing"
+          />
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label>Allow copying text</Label>
+            <p className="text-sm text-muted-foreground">Users can select and copy text</p>
+          </div>
+          <Switch
+            checked={settings.allowCopying}
+            onCheckedChange={(c) => setSettings((s) => ({ ...s, allowCopying: c }))}
+            data-testid="switch-allow-copying"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Allow embedding</Label>
+          <Select
+            value={settings.allowEmbedding}
+            onValueChange={(v) => setSettings((s) => ({ ...s, allowEmbedding: v }))}
+          >
+            <SelectTrigger data-testid="select-embedding">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any Website</SelectItem>
+              <SelectItem value="none">None</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Separator />
+
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={settings.applyToExisting}
+            onCheckedChange={(c) => setSettings((s) => ({ ...s, applyToExisting: c }))}
+            data-testid="switch-apply-existing"
+          />
+          <Label className="cursor-pointer">Apply to all existing documents</Label>
+        </div>
+
+        <Button
+          onClick={() => saveMutation.mutate(settings)}
+          disabled={saveMutation.isPending}
+          className="w-full"
+          data-testid="button-save-upload-settings"
+        >
+          {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          Save
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AppearanceSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
+  const { toast } = useToast();
+  const [settings, setSettings] = useState({
+    colorTheme: user?.colorTheme || "dark",
+    logoType: user?.logoType || "default",
+    customLogoUrl: user?.customLogoUrl || "",
+    hideShareButton: user?.hideShareButton === "true",
+    hideDownloadButton: user?.hideDownloadButton === "true",
+    hideEmbedLink: user?.hideEmbedLink === "true",
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: typeof settings) => {
+      const res = await apiRequest("PATCH", "/api/user/settings", {
+        colorTheme: data.colorTheme,
+        logoType: data.logoType,
+        customLogoUrl: data.customLogoUrl || null,
+        hideShareButton: data.hideShareButton ? "true" : "false",
+        hideDownloadButton: data.hideDownloadButton ? "true" : "false",
+        hideEmbedLink: data.hideEmbedLink ? "true" : "false",
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "Settings saved", description: "Your appearance settings have been updated." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Could not save settings.", variant: "destructive" });
+    },
+  });
+
+  if (!isPro) {
+    return <ProFeatureGate feature="Customize Appearance" />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Custom Appearance</CardTitle>
+          <CardDescription>
+            Customize the appearance of your shared documents.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <Label>Color Theme</Label>
+            <div className="flex gap-2">
+              <Button
+                variant={settings.colorTheme === "dark" ? "default" : "outline"}
+                onClick={() => setSettings((s) => ({ ...s, colorTheme: "dark" }))}
+                data-testid="button-theme-dark"
+              >
+                Dark
+              </Button>
+              <Button
+                variant={settings.colorTheme === "bright" ? "default" : "outline"}
+                onClick={() => setSettings((s) => ({ ...s, colorTheme: "bright" }))}
+                data-testid="button-theme-bright"
+              >
+                Bright
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Logo</Label>
+            <div className="flex gap-2">
+              <Button
+                variant={settings.logoType === "default" ? "default" : "outline"}
+                onClick={() => setSettings((s) => ({ ...s, logoType: "default" }))}
+                data-testid="button-logo-default"
+              >
+                Default
+              </Button>
+              <Button
+                variant={settings.logoType === "none" ? "default" : "outline"}
+                onClick={() => setSettings((s) => ({ ...s, logoType: "none" }))}
+                data-testid="button-logo-none"
+              >
+                None
+              </Button>
+              <Button
+                variant={settings.logoType === "custom" ? "default" : "outline"}
+                onClick={() => setSettings((s) => ({ ...s, logoType: "custom" }))}
+                data-testid="button-logo-custom"
+              >
+                Custom
+              </Button>
+            </div>
+            {settings.logoType === "custom" && (
+              <Input
+                placeholder="Logo URL"
+                value={settings.customLogoUrl}
+                onChange={(e) => setSettings((s) => ({ ...s, customLogoUrl: e.target.value }))}
+                className="mt-2"
+                data-testid="input-logo-url"
+              />
+            )}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Hide Share Button</Label>
+            </div>
+            <Switch
+              checked={settings.hideShareButton}
+              onCheckedChange={(c) => setSettings((s) => ({ ...s, hideShareButton: c }))}
+              data-testid="switch-hide-share"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Hide Download Button</Label>
+              <p className="text-sm text-muted-foreground">
+                Downloading can be disabled per document in default settings.
+              </p>
+            </div>
+            <Switch
+              checked={settings.hideDownloadButton}
+              onCheckedChange={(c) => setSettings((s) => ({ ...s, hideDownloadButton: c }))}
+              data-testid="switch-hide-download"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Hide Embed External Window Link</Label>
+              <p className="text-sm text-muted-foreground">
+                Used when embedding documents.
+              </p>
+            </div>
+            <Switch
+              checked={settings.hideEmbedLink}
+              onCheckedChange={(c) => setSettings((s) => ({ ...s, hideEmbedLink: c }))}
+              data-testid="switch-hide-embed"
+            />
+          </div>
+
+          <Button
+            onClick={() => saveMutation.mutate(settings)}
+            disabled={saveMutation.isPending}
+            className="w-full"
+            data-testid="button-save-appearance"
+          >
+            {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Save
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Preview Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Preview</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className={`rounded-lg border p-4 ${settings.colorTheme === "dark" ? "bg-zinc-900" : "bg-white"}`}>
+            <div className={`flex items-center justify-between mb-4 ${settings.colorTheme === "dark" ? "text-white" : "text-black"}`}>
+              <span className="font-medium">document.pdf</span>
+              <div className="flex items-center gap-2">
+                {!settings.hideDownloadButton && (
+                  <span className="text-sm opacity-70">Download</span>
+                )}
+                <span className="text-sm opacity-50">Menu</span>
+              </div>
+            </div>
+            <div className={`aspect-[4/3] rounded border ${settings.colorTheme === "dark" ? "bg-zinc-800 border-zinc-700" : "bg-gray-100 border-gray-200"}`}>
+              <div className="flex items-center justify-center h-full">
+                <span className={`text-sm ${settings.colorTheme === "dark" ? "text-zinc-500" : "text-gray-400"}`}>
+                  Document Preview
+                </span>
+              </div>
+            </div>
+            <div className={`flex items-center justify-center mt-4 gap-2 ${settings.colorTheme === "dark" ? "text-white" : "text-black"}`}>
+              <span className="text-sm opacity-70">1 / 1</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function DomainSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
+  const { toast } = useToast();
+  const [domainType, setDomainType] = useState<"default" | "subdomain">(
+    user?.subdomain ? "subdomain" : "default"
+  );
+  const [subdomain, setSubdomain] = useState(user?.subdomain || "");
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PATCH", "/api/user/settings", {
+        subdomain: domainType === "subdomain" ? subdomain : null,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "Settings saved", description: "Your domain settings have been updated." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Could not save settings.", variant: "destructive" });
+    },
+  });
+
+  if (!isPro) {
+    return <ProFeatureGate feature="Custom Domain" />;
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Custom Domain</CardTitle>
+        <CardDescription>
+          Set a custom subdomain for your documents.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="space-y-4">
+          <Label>Domain</Label>
+          <div className="space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="radio"
+                checked={domainType === "default"}
+                onChange={() => setDomainType("default")}
+                className="mt-1"
+              />
+              <div>
+                <p className="font-medium">Default</p>
+                <p className="text-sm text-muted-foreground">www.foolshare.xyz</p>
+              </div>
+            </label>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="radio"
+                checked={domainType === "subdomain"}
+                onChange={() => setDomainType("subdomain")}
+                className="mt-1"
+              />
+              <div>
+                <p className="font-medium">Subdomain</p>
+                <p className="text-sm text-muted-foreground">yourcompany.foolshare.xyz</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {domainType === "subdomain" && (
+          <div className="space-y-2">
+            <Label>Choose Subdomain</Label>
+            <p className="text-sm text-muted-foreground">
+              Custom foolshare.xyz subdomain for your documents.
+            </p>
+            <div className="flex items-center gap-2">
+              <Input
+                value={subdomain}
+                onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                placeholder="yourcompany"
+                data-testid="input-subdomain"
+              />
+              <span className="text-muted-foreground shrink-0">.foolshare.xyz</span>
+            </div>
+          </div>
+        )}
+
+        <Button
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending || (domainType === "subdomain" && !subdomain)}
+          className="w-full"
+          data-testid="button-save-domain"
+        >
+          {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          Save
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProFeatureGate({ feature }: { feature: string }) {
+  return (
+    <Card>
+      <CardContent className="py-12">
+        <div className="text-center space-y-4">
+          <Crown className="h-12 w-12 mx-auto text-yellow-500" />
+          <h3 className="text-lg font-semibold">{feature}</h3>
+          <p className="text-muted-foreground max-w-sm mx-auto">
+            This feature is available for Pro subscribers. Upgrade to unlock all premium features.
+          </p>
+          <Button asChild>
+            <a href="/pricing">Upgrade to Pro</a>
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

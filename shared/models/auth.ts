@@ -26,6 +26,21 @@ export const users = pgTable("users", {
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
   subscriptionExpiresAt: timestamp("subscription_expires_at"),
+  // Default Upload Settings (Pro feature)
+  defaultVisibility: varchar("default_visibility").default("public"),
+  defaultAllowDownload: varchar("default_allow_download").default("true"),
+  defaultAllowIndexing: varchar("default_allow_indexing").default("true"),
+  defaultAllowCopying: varchar("default_allow_copying").default("true"),
+  defaultAllowEmbedding: varchar("default_allow_embedding").default("any"),
+  // Appearance Settings (Pro feature)
+  colorTheme: varchar("color_theme").default("dark"),
+  logoType: varchar("logo_type").default("default"),
+  customLogoUrl: varchar("custom_logo_url"),
+  hideShareButton: varchar("hide_share_button").default("false"),
+  hideDownloadButton: varchar("hide_download_button").default("false"),
+  hideEmbedLink: varchar("hide_embed_link").default("false"),
+  // Custom Domain (Pro feature)
+  subdomain: varchar("subdomain"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
