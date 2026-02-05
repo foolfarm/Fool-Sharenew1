@@ -10,8 +10,26 @@ import {
 import { insertDocumentSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
+import Stripe from "stripe";
 
 const objectStorageService = new ObjectStorageService();
+
+// Initialize Stripe (will use STRIPE_SECRET_KEY env var)
+const stripe = process.env.STRIPE_SECRET_KEY 
+  ? new Stripe(process.env.STRIPE_SECRET_KEY)
+  : null;
+
+// Admin middleware
+const isAdmin = async (req: any, res: any, next: any) => {
+  if (!req.user?.claims?.sub) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  const user = await storage.getUserById(req.user.claims.sub);
+  if (!user || user.isAdmin !== "true") {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  next();
+};
 
 // Store NDA acceptances in memory (in production, use Redis or DB)
 const ndaAcceptances = new Map<string, { shareId: string; expiresAt: number }>();
@@ -274,6 +292,178 @@ export async function registerRoutes(
         return res.status(404).json({ error: "File not found" });
       }
       res.status(500).json({ error: "Failed to download document" });
+    }
+  });
+
+  // ============ ADMIN ROUTES ============
+
+  // Get current user info (with admin status)
+  app.get("/api/me", isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUserById(req.user.claims.sub);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ error: "Failed to fetch user" });
+    }
+  });
+
+  // Get all users (admin only)
+  app.get("/api/admin/users", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Update user (admin only)
+  app.patch("/api/admin/users/:id", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const updateSchema = z.object({
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+        email: z.string().email().optional(),
+        isAdmin: z.string().optional(),
+        subscriptionStatus: z.string().optional(),
+      });
+
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      const updated = await storage.updateUser(req.params.id, parsed.data);
+      if (!updated) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({ error: "Failed to update user" });
+    }
+  });
+
+  // ============ STRIPE ROUTES ============
+
+  // Create checkout session for premium subscription
+  app.post("/api/stripe/create-checkout", isAuthenticated, async (req: any, res) => {
+    if (!stripe) {
+      return res.status(503).json({ error: "Stripe not configured" });
+    }
+
+    try {
+      const user = await storage.getUserById(req.user.claims.sub);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const priceId = process.env.STRIPE_PRICE_ID;
+      if (!priceId) {
+        return res.status(503).json({ error: "Stripe price not configured" });
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        mode: "subscription",
+        payment_method_types: ["card"],
+        line_items: [{ price: priceId, quantity: 1 }],
+        success_url: `${req.headers.origin}/dashboard?success=true`,
+        cancel_url: `${req.headers.origin}/dashboard?canceled=true`,
+        customer_email: user.email || undefined,
+        metadata: { userId: user.id },
+      });
+
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ error: "Failed to create checkout session" });
+    }
+  });
+
+  // Stripe webhook
+  app.post("/api/stripe/webhook", async (req, res) => {
+    if (!stripe) {
+      return res.status(503).json({ error: "Stripe not configured" });
+    }
+
+    const sig = req.headers["stripe-signature"] as string;
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!webhookSecret) {
+      return res.status(503).json({ error: "Webhook secret not configured" });
+    }
+
+    let event: Stripe.Event;
+
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+    } catch (err: any) {
+      console.error("Webhook signature verification failed:", err.message);
+      return res.status(400).json({ error: `Webhook Error: ${err.message}` });
+    }
+
+    try {
+      switch (event.type) {
+        case "checkout.session.completed": {
+          const session = event.data.object as Stripe.Checkout.Session;
+          const userId = session.metadata?.userId;
+          if (userId) {
+            await storage.updateUser(userId, {
+              subscriptionStatus: "premium",
+              stripeCustomerId: session.customer as string,
+              stripeSubscriptionId: session.subscription as string,
+            });
+          }
+          break;
+        }
+        case "customer.subscription.deleted": {
+          const subscription = event.data.object as Stripe.Subscription;
+          const customerId = subscription.customer as string;
+          const users = await storage.getAllUsers();
+          const user = users.find(u => u.stripeCustomerId === customerId);
+          if (user) {
+            await storage.updateUser(user.id, {
+              subscriptionStatus: "free",
+              stripeSubscriptionId: null,
+            });
+          }
+          break;
+        }
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error("Error processing webhook:", error);
+      res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
+  // Cancel subscription
+  app.post("/api/stripe/cancel-subscription", isAuthenticated, async (req: any, res) => {
+    if (!stripe) {
+      return res.status(503).json({ error: "Stripe not configured" });
+    }
+
+    try {
+      const user = await storage.getUserById(req.user.claims.sub);
+      if (!user?.stripeSubscriptionId) {
+        return res.status(400).json({ error: "No active subscription" });
+      }
+
+      await stripe.subscriptions.cancel(user.stripeSubscriptionId);
+      
+      await storage.updateUser(user.id, {
+        subscriptionStatus: "free",
+        stripeSubscriptionId: null,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error canceling subscription:", error);
+      res.status(500).json({ error: "Failed to cancel subscription" });
     }
   });
 

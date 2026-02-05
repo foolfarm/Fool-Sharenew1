@@ -1,0 +1,367 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil } from "lucide-react";
+import { Link } from "wouter";
+import type { User } from "@shared/schema";
+
+export default function AdminPage() {
+  const { user: authUser } = useAuth();
+  const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editForm, setEditForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    subscriptionStatus: "free",
+    isAdmin: "false",
+  });
+
+  // Check if current user is admin
+  const { data: currentUser, isLoading: loadingCurrentUser } = useQuery<User>({
+    queryKey: ["/api/me"],
+  });
+
+  // Get all users (only if admin)
+  const { data: users, isLoading: loadingUsers } = useQuery<User[]>({
+    queryKey: ["/api/admin/users"],
+    enabled: currentUser?.isAdmin === "true",
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<User> }) => {
+      const res = await apiRequest("PATCH", `/api/admin/users/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      setEditingUser(null);
+      toast({ title: "Utente aggiornato" });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile aggiornare l'utente", variant: "destructive" });
+    },
+  });
+
+  const handleEdit = (user: User) => {
+    setEditingUser(user);
+    setEditForm({
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
+      email: user.email || "",
+      subscriptionStatus: user.subscriptionStatus || "free",
+      isAdmin: user.isAdmin || "false",
+    });
+  };
+
+  const handleSave = () => {
+    if (editingUser) {
+      updateUserMutation.mutate({
+        id: editingUser.id,
+        data: editForm,
+      });
+    }
+  };
+
+  // Loading state
+  if (loadingCurrentUser) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Skeleton className="w-64 h-8" />
+      </div>
+    );
+  }
+
+  // Not logged in
+  if (!authUser) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+          <h1 className="text-lg font-medium mb-2">Accesso richiesto</h1>
+          <p className="text-sm text-muted-foreground mb-4">Effettua il login per continuare</p>
+          <a href="/api/login">
+            <Button size="sm">Accedi</Button>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  // Not admin
+  if (currentUser?.isAdmin !== "true") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+          <h1 className="text-lg font-medium mb-2">Accesso negato</h1>
+          <p className="text-sm text-muted-foreground mb-4">Non hai i permessi per accedere a questa pagina</p>
+          <Link href="/">
+            <Button size="sm" variant="outline">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Torna alla home
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const filteredUsers = users?.filter((u) =>
+    (u.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+     u.firstName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+     u.lastName?.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const stats = {
+    total: users?.length || 0,
+    premium: users?.filter(u => u.subscriptionStatus === "premium").length || 0,
+    free: users?.filter(u => u.subscriptionStatus !== "premium").length || 0,
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex items-center justify-between h-14 gap-4">
+            <div className="flex items-center gap-3">
+              <Link href="/">
+                <Button size="icon" variant="ghost" className="h-8 w-8">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              </Link>
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                <span className="font-medium">Admin</span>
+              </div>
+            </div>
+
+            <div className="flex-1 max-w-sm">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Cerca utenti..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9"
+                  data-testid="input-search-users"
+                />
+              </div>
+            </div>
+
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-6 py-8">
+        <div className="grid grid-cols-3 gap-4 mb-8">
+          <div className="border rounded-lg p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Users className="w-4 h-4" />
+              <span className="text-xs">Totale utenti</span>
+            </div>
+            <p className="text-2xl font-medium">{stats.total}</p>
+          </div>
+          <div className="border rounded-lg p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Crown className="w-4 h-4" />
+              <span className="text-xs">Premium</span>
+            </div>
+            <p className="text-2xl font-medium">{stats.premium}</p>
+          </div>
+          <div className="border rounded-lg p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Users className="w-4 h-4" />
+              <span className="text-xs">Free</span>
+            </div>
+            <p className="text-2xl font-medium">{stats.free}</p>
+          </div>
+        </div>
+
+        <h2 className="text-lg font-medium mb-4">Utenti</h2>
+
+        {loadingUsers ? (
+          <div className="space-y-3">
+            {[...Array(5)].map((_, i) => (
+              <Skeleton key={i} className="h-16 rounded-lg" />
+            ))}
+          </div>
+        ) : filteredUsers && filteredUsers.length > 0 ? (
+          <div className="border rounded-lg divide-y">
+            {filteredUsers.map((user) => (
+              <div key={user.id} className="flex items-center justify-between p-4 hover-elevate">
+                <div className="flex items-center gap-3">
+                  <Avatar className="w-10 h-10">
+                    <AvatarImage src={user.profileImageUrl || undefined} />
+                    <AvatarFallback className="text-xs">
+                      {(user.firstName?.[0] || "") + (user.lastName?.[0] || "") || user.email?.[0]?.toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm">
+                        {user.firstName} {user.lastName}
+                      </span>
+                      {user.isAdmin === "true" && (
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          <Shield className="w-3 h-3 mr-1" />
+                          Admin
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Badge variant={user.subscriptionStatus === "premium" ? "default" : "outline"}>
+                    {user.subscriptionStatus === "premium" ? (
+                      <>
+                        <Crown className="w-3 h-3 mr-1" />
+                        Premium
+                      </>
+                    ) : (
+                      "Free"
+                    )}
+                  </Badge>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    onClick={() => handleEdit(user)}
+                    data-testid={`button-edit-user-${user.id}`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 border rounded-lg">
+            <Users className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Nessun utente trovato</p>
+          </div>
+        )}
+      </main>
+
+      <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Modifica utente</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label className="text-sm">Nome</Label>
+                <Input
+                  value={editForm.firstName}
+                  onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
+                  className="h-9"
+                  data-testid="input-edit-first-name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm">Cognome</Label>
+                <Input
+                  value={editForm.lastName}
+                  onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
+                  className="h-9"
+                  data-testid="input-edit-last-name"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">Email</Label>
+              <Input
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                className="h-9"
+                data-testid="input-edit-email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">Piano</Label>
+              <Select
+                value={editForm.subscriptionStatus}
+                onValueChange={(value) => setEditForm({ ...editForm, subscriptionStatus: value })}
+              >
+                <SelectTrigger className="h-9" data-testid="select-subscription-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="premium">Premium</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">Ruolo</Label>
+              <Select
+                value={editForm.isAdmin}
+                onValueChange={(value) => setEditForm({ ...editForm, isAdmin: value })}
+              >
+                <SelectTrigger className="h-9" data-testid="select-is-admin">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="false">Utente</SelectItem>
+                  <SelectItem value="true">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditingUser(null)}
+                className="flex-1"
+              >
+                Annulla
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSave}
+                disabled={updateUserMutation.isPending}
+                className="flex-1"
+                data-testid="button-save-user"
+              >
+                {updateUserMutation.isPending ? "Salvataggio..." : "Salva"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

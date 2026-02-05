@@ -1,4 +1,4 @@
-import { documents, type Document, type InsertDocument } from "@shared/schema";
+import { documents, type Document, type InsertDocument, users, type User } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
 import { randomBytes } from "crypto";
@@ -12,6 +12,10 @@ export interface IStorage {
   deleteDocument(id: string): Promise<boolean>;
   incrementViewCount(shareId: string): Promise<void>;
   incrementDownloadCount(shareId: string): Promise<void>;
+  // User management
+  getAllUsers(): Promise<User[]>;
+  getUserById(id: string): Promise<User | undefined>;
+  updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
 }
 
 function generateShareId(): string {
@@ -78,6 +82,25 @@ class DatabaseStorage implements IStorage {
         .set({ downloadCount: doc.downloadCount + 1 })
         .where(eq(documents.shareId, shareId));
     }
+  }
+
+  // User management methods
+  async getAllUsers(): Promise<User[]> {
+    return db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async getUserById(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async updateUser(id: string, data: Partial<User>): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
   }
 }
 
