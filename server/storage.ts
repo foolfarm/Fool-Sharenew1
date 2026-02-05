@@ -1,7 +1,7 @@
-import { documents, type Document, type InsertDocument, users, type User } from "@shared/schema";
+import { documents, documentViews, type Document, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
-import { randomBytes } from "crypto";
+import { eq, desc, and, gte, sql } from "drizzle-orm";
+import { randomBytes, createHash } from "crypto";
 
 export interface IStorage {
   getDocumentsByUserId(userId: string): Promise<Document[]>;
@@ -12,6 +12,15 @@ export interface IStorage {
   deleteDocument(id: string): Promise<boolean>;
   incrementViewCount(shareId: string): Promise<void>;
   incrementDownloadCount(shareId: string): Promise<void>;
+  recordView(documentId: string, viewerIp: string, country?: string, pageViewed?: number): Promise<void>;
+  getDocumentAnalytics(documentId: string, startDate?: Date, endDate?: Date): Promise<{
+    totalViews: number;
+    uniqueViews: number;
+    downloads: number;
+    dailyViews: { date: string; views: number }[];
+    pageViews: { page: number; views: number }[];
+    countries: { country: string; views: number }[];
+  }>;
   // User management
   getAllUsers(): Promise<User[]>;
   getUserById(id: string): Promise<User | undefined>;
@@ -82,6 +91,90 @@ class DatabaseStorage implements IStorage {
         .set({ downloadCount: doc.downloadCount + 1 })
         .where(eq(documents.shareId, shareId));
     }
+  }
+
+  async recordView(documentId: string, viewerIp: string, country?: string, pageViewed?: number): Promise<void> {
+    const hashedIp = createHash('sha256').update(viewerIp).digest('hex').substring(0, 16);
+    
+    await db.insert(documentViews).values({
+      documentId,
+      viewerIp: hashedIp,
+      country: country || null,
+      pageViewed: pageViewed || null,
+    });
+
+    const existingView = await db
+      .select()
+      .from(documentViews)
+      .where(and(
+        eq(documentViews.documentId, documentId),
+        eq(documentViews.viewerIp, hashedIp)
+      ))
+      .limit(2);
+    
+    if (existingView.length === 1) {
+      const doc = await this.getDocumentById(documentId);
+      if (doc) {
+        await db
+          .update(documents)
+          .set({ uniqueViewCount: doc.uniqueViewCount + 1 })
+          .where(eq(documents.id, documentId));
+      }
+    }
+  }
+
+  async getDocumentAnalytics(documentId: string, startDate?: Date, endDate?: Date): Promise<{
+    totalViews: number;
+    uniqueViews: number;
+    downloads: number;
+    dailyViews: { date: string; views: number }[];
+    pageViews: { page: number; views: number }[];
+    countries: { country: string; views: number }[];
+  }> {
+    const doc = await this.getDocumentById(documentId);
+    if (!doc) {
+      return { totalViews: 0, uniqueViews: 0, downloads: 0, dailyViews: [], pageViews: [], countries: [] };
+    }
+
+    const start = startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const end = endDate || new Date();
+
+    const views = await db
+      .select()
+      .from(documentViews)
+      .where(and(
+        eq(documentViews.documentId, documentId),
+        gte(documentViews.createdAt, start)
+      ));
+
+    const dailyMap = new Map<string, number>();
+    const pageMap = new Map<number, number>();
+    const countryMap = new Map<string, number>();
+    const uniqueIps = new Set<string>();
+
+    views.forEach(v => {
+      uniqueIps.add(v.viewerIp);
+      
+      const dateStr = v.createdAt?.toISOString().split('T')[0] || '';
+      dailyMap.set(dateStr, (dailyMap.get(dateStr) || 0) + 1);
+      
+      if (v.pageViewed) {
+        pageMap.set(v.pageViewed, (pageMap.get(v.pageViewed) || 0) + 1);
+      }
+      
+      if (v.country) {
+        countryMap.set(v.country, (countryMap.get(v.country) || 0) + 1);
+      }
+    });
+
+    return {
+      totalViews: doc.viewCount,
+      uniqueViews: doc.uniqueViewCount,
+      downloads: doc.downloadCount,
+      dailyViews: Array.from(dailyMap.entries()).map(([date, views]) => ({ date, views })).sort((a, b) => a.date.localeCompare(b.date)),
+      pageViews: Array.from(pageMap.entries()).map(([page, views]) => ({ page, views })).sort((a, b) => a.page - b.page),
+      countries: Array.from(countryMap.entries()).map(([country, views]) => ({ country, views })).sort((a, b) => b.views - a.views),
+    };
   }
 
   // User management methods

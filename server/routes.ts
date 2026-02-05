@@ -143,9 +143,14 @@ export async function registerRoutes(
 
       const updateSchema = z.object({
         title: z.string().min(1).optional(),
+        originalFilename: z.string().min(1).optional(),
         isPublic: z.boolean().optional(),
         requiresNda: z.boolean().optional(),
-        ndaText: z.string().optional(),
+        ndaText: z.string().nullable().optional(),
+        allowDownload: z.boolean().optional(),
+        allowIndexing: z.boolean().optional(),
+        allowCopying: z.boolean().optional(),
+        allowEmbedding: z.enum(["any", "none"]).optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -179,6 +184,30 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting document:", error);
       res.status(500).json({ error: "Failed to delete document" });
+    }
+  });
+
+  app.get("/api/documents/:id/analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const doc = await storage.getDocumentById(req.params.id);
+
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (doc.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const startDate = req.query.startDate ? new Date(req.query.startDate) : undefined;
+      const endDate = req.query.endDate ? new Date(req.query.endDate) : undefined;
+
+      const analytics = await storage.getDocumentAnalytics(req.params.id, startDate, endDate);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching document analytics:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 
