@@ -158,12 +158,12 @@ export default function LandingPage() {
             </Link>
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <a href="/api/login">
+              <a href="/auth">
                 <Button variant="ghost" size="sm" data-testid="button-login">
                   Accedi
                 </Button>
               </a>
-              <a href="/api/login">
+              <a href="/auth">
                 <Button size="sm" data-testid="button-signup">
                   Inizia gratis
                   <ArrowRight className="w-3.5 h-3.5 ml-1" />
@@ -343,7 +343,7 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <a href="/api/login" className="block">
+                <a href="/auth" className="block">
                   <Button variant="outline" className="w-full" data-testid="button-plan-free">
                     Inizia gratis
                   </Button>
@@ -375,7 +375,7 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <a href="/api/login" className="block">
+                <a href="/auth" className="block">
                   <Button 
                     variant="secondary" 
                     className="w-full bg-background text-foreground hover:bg-background/90" 
@@ -399,7 +399,7 @@ export default function LandingPage() {
             <p className="text-muted-foreground mb-8">
               Inizia subito, è gratuito. Nessuna carta di credito richiesta.
             </p>
-            <a href="/api/login">
+            <a href="/auth">
               <Button size="lg" data-testid="button-cta-bottom">
                 Inizia gratis
                 <ArrowRight className="w-4 h-4 ml-2" />

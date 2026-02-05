@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupAuth, isAuthenticated, registerAuthRoutes } from "./auth";
 import { 
   registerObjectStorageRoutes, 
   ObjectStorageService, 
@@ -14,17 +14,15 @@ import Stripe from "stripe";
 
 const objectStorageService = new ObjectStorageService();
 
-// Initialize Stripe (will use STRIPE_SECRET_KEY env var)
 const stripe = process.env.STRIPE_SECRET_KEY 
   ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
 
-// Admin middleware
 const isAdmin = async (req: any, res: any, next: any) => {
-  if (!req.user?.claims?.sub) {
+  if (!req.user?.id) {
     return res.status(401).json({ error: "Unauthorized" });
   }
-  const user = await storage.getUserById(req.user.claims.sub);
+  const user = await storage.getUserById(req.user.id);
   if (!user || user.isAdmin !== "true") {
     return res.status(403).json({ error: "Admin access required" });
   }
@@ -57,13 +55,13 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  await setupAuth(app);
+  setupAuth(app);
   registerAuthRoutes(app);
   registerObjectStorageRoutes(app);
 
   app.get("/api/documents", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const docs = await storage.getDocumentsByUserId(userId);
       res.json(docs);
     } catch (error) {
@@ -74,7 +72,7 @@ export async function registerRoutes(
 
   app.post("/api/documents", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const createDocSchema = z.object({
         title: z.string().min(1),
@@ -110,7 +108,7 @@ export async function registerRoutes(
 
   app.get("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const doc = await storage.getDocumentById(req.params.id);
 
       if (!doc) {
@@ -130,7 +128,7 @@ export async function registerRoutes(
 
   app.patch("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const doc = await storage.getDocumentById(req.params.id);
 
       if (!doc) {
@@ -168,7 +166,7 @@ export async function registerRoutes(
 
   app.delete("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const doc = await storage.getDocumentById(req.params.id);
 
       if (!doc) {
@@ -189,7 +187,7 @@ export async function registerRoutes(
 
   app.get("/api/documents/:id/analytics", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const doc = await storage.getDocumentById(req.params.id);
 
       if (!doc) {
@@ -329,7 +327,7 @@ export async function registerRoutes(
   // Get current user info (with admin status)
   app.get("/api/me", isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUserById(req.user.claims.sub);
+      const user = await storage.getUserById(req.user.id);
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -385,7 +383,7 @@ export async function registerRoutes(
     }
 
     try {
-      const user = await storage.getUserById(req.user.claims.sub);
+      const user = await storage.getUserById(req.user.id);
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
@@ -475,7 +473,7 @@ export async function registerRoutes(
   // Update user settings
   app.patch("/api/user/settings", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUserById(userId);
       
       if (!user) {
@@ -568,7 +566,7 @@ export async function registerRoutes(
     }
 
     try {
-      const user = await storage.getUserById(req.user.claims.sub);
+      const user = await storage.getUserById(req.user.id);
       if (!user?.stripeSubscriptionId) {
         return res.status(400).json({ error: "No active subscription" });
       }

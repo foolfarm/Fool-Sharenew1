@@ -50,7 +50,7 @@ function formatDate(date: Date | string | null): string {
 }
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -189,7 +189,7 @@ export default function DashboardPage() {
               <Button
                 size="icon"
                 variant="ghost"
-                onClick={() => logout()}
+                onClick={() => logoutMutation.mutate()}
                 data-testid="button-logout"
               >
                 <LogOut className="w-4 h-4" />
