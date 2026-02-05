@@ -1,6 +1,6 @@
-import { documents, documentViews, type Document, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User } from "@shared/schema";
+import { documents, documentViews, type Document, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, gte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, sql, isNull } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
 
 export interface IStorage {
@@ -27,6 +27,14 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(data: Partial<User>): Promise<User>;
   updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
+  // Folder management
+  getFoldersByUserId(userId: string): Promise<Folder[]>;
+  getFolderById(id: string): Promise<Folder | undefined>;
+  getFolderByShareId(shareId: string): Promise<Folder | undefined>;
+  createFolder(folder: InsertFolder): Promise<Folder>;
+  updateFolder(id: string, data: Partial<InsertFolder>): Promise<Folder | undefined>;
+  deleteFolder(id: string): Promise<boolean>;
+  getDocumentsByFolderId(folderId: string): Promise<Document[]>;
 }
 
 function generateShareId(): string {
@@ -206,6 +214,59 @@ class DatabaseStorage implements IStorage {
       .where(eq(users.id, id))
       .returning();
     return updatedUser;
+  }
+
+  // Folder management methods
+  async getFoldersByUserId(userId: string): Promise<Folder[]> {
+    return db
+      .select()
+      .from(folders)
+      .where(eq(folders.userId, userId))
+      .orderBy(desc(folders.createdAt));
+  }
+
+  async getFolderById(id: string): Promise<Folder | undefined> {
+    const [folder] = await db.select().from(folders).where(eq(folders.id, id));
+    return folder;
+  }
+
+  async getFolderByShareId(shareId: string): Promise<Folder | undefined> {
+    const [folder] = await db.select().from(folders).where(eq(folders.shareId, shareId));
+    return folder;
+  }
+
+  async createFolder(folder: InsertFolder): Promise<Folder> {
+    const shareId = generateShareId();
+    const [newFolder] = await db
+      .insert(folders)
+      .values({ ...folder, shareId })
+      .returning();
+    return newFolder;
+  }
+
+  async updateFolder(id: string, data: Partial<InsertFolder>): Promise<Folder | undefined> {
+    const [updatedFolder] = await db
+      .update(folders)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(folders.id, id))
+      .returning();
+    return updatedFolder;
+  }
+
+  async deleteFolder(id: string): Promise<boolean> {
+    // First, update documents to remove folder reference
+    await db.update(documents).set({ folderId: null }).where(eq(documents.folderId, id));
+    // Then delete the folder
+    const result = await db.delete(folders).where(eq(folders.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getDocumentsByFolderId(folderId: string): Promise<Document[]> {
+    return db
+      .select()
+      .from(documents)
+      .where(eq(documents.folderId, folderId))
+      .orderBy(desc(documents.createdAt));
   }
 }
 

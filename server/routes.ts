@@ -235,6 +235,128 @@ export async function registerRoutes(
     }
   });
 
+  // Folder CRUD routes
+  app.get("/api/folders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const userFolders = await storage.getFoldersByUserId(userId);
+      res.json(userFolders);
+    } catch (error) {
+      console.error("Error fetching folders:", error);
+      res.status(500).json({ error: "Failed to fetch folders" });
+    }
+  });
+
+  app.post("/api/folders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folderSchema = z.object({
+        name: z.string().min(1),
+        visibility: z.enum(["public", "private", "limited"]).optional(),
+        accessPassword: z.string().nullable().optional(),
+        allowedEmails: z.array(z.string().email()).nullable().optional(),
+        allowDownload: z.boolean().optional(),
+        allowPrint: z.boolean().optional(),
+        allowIndexing: z.boolean().optional(),
+        allowCopying: z.boolean().optional(),
+        requiresNda: z.boolean().optional(),
+        ndaText: z.string().nullable().optional(),
+      });
+
+      const parsed = folderSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      const folder = await storage.createFolder({ ...parsed.data, userId });
+      res.status(201).json(folder);
+    } catch (error) {
+      console.error("Error creating folder:", error);
+      res.status(500).json({ error: "Failed to create folder" });
+    }
+  });
+
+  app.get("/api/folders/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (folder.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const docs = await storage.getDocumentsByFolderId(req.params.id);
+      res.json({ ...folder, documents: docs });
+    } catch (error) {
+      console.error("Error fetching folder:", error);
+      res.status(500).json({ error: "Failed to fetch folder" });
+    }
+  });
+
+  app.patch("/api/folders/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (folder.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const updateSchema = z.object({
+        name: z.string().min(1).optional(),
+        visibility: z.enum(["public", "private", "limited"]).optional(),
+        accessPassword: z.string().nullable().optional(),
+        allowedEmails: z.array(z.string().email()).nullable().optional(),
+        allowDownload: z.boolean().optional(),
+        allowPrint: z.boolean().optional(),
+        allowIndexing: z.boolean().optional(),
+        allowCopying: z.boolean().optional(),
+        requiresNda: z.boolean().optional(),
+        ndaText: z.string().nullable().optional(),
+      });
+
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      const updated = await storage.updateFolder(req.params.id, parsed.data);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating folder:", error);
+      res.status(500).json({ error: "Failed to update folder" });
+    }
+  });
+
+  app.delete("/api/folders/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (folder.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteFolder(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting folder:", error);
+      res.status(500).json({ error: "Failed to delete folder" });
+    }
+  });
+
   app.get("/api/documents/share/:shareId", async (req, res) => {
     try {
       const doc = await storage.getDocumentByShareId(req.params.shareId);
@@ -274,6 +396,62 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error accepting NDA:", error);
       res.status(500).json({ error: "Failed to accept NDA" });
+    }
+  });
+
+  // Password verification for private visibility documents
+  app.post("/api/documents/verify-password/:shareId", async (req, res) => {
+    try {
+      const { password } = req.body;
+      const doc = await storage.getDocumentByShareId(req.params.shareId);
+
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (doc.visibility !== "private") {
+        return res.status(400).json({ error: "Document does not require password" });
+      }
+
+      if (doc.accessPassword !== password) {
+        return res.status(403).json({ error: "Invalid password" });
+      }
+
+      const accessToken = generateAccessToken(req.params.shareId, "private");
+      res.json({ accessToken });
+    } catch (error) {
+      console.error("Error verifying password:", error);
+      res.status(500).json({ error: "Failed to verify password" });
+    }
+  });
+
+  // Email verification for limited visibility documents
+  app.post("/api/documents/verify-email/:shareId", async (req, res) => {
+    try {
+      const { email } = req.body;
+      const doc = await storage.getDocumentByShareId(req.params.shareId);
+
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (doc.visibility !== "limited") {
+        return res.status(400).json({ error: "Document is not restricted by email" });
+      }
+
+      const allowedEmails = doc.allowedEmails || [];
+      const normalizedEmail = email.toLowerCase().trim();
+      const isAllowed = allowedEmails.some(e => e.toLowerCase().trim() === normalizedEmail);
+
+      if (!isAllowed) {
+        return res.status(403).json({ error: "Email not authorized to access this document" });
+      }
+
+      const accessToken = generateAccessToken(req.params.shareId, "limited", normalizedEmail);
+      res.json({ accessToken });
+    } catch (error) {
+      console.error("Error verifying email:", error);
+      res.status(500).json({ error: "Failed to verify email" });
     }
   });
 
