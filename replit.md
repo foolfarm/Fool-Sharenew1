@@ -43,12 +43,22 @@ Documents are the core entity with fields for:
 - Object storage path reference
 - Shareable link ID with public/private visibility
 - NDA requirement configuration
-- Analytics (view count, download count)
+- Permission controls (allowDownload, allowIndexing, allowCopying, allowEmbedding)
+- Analytics (viewCount, downloadCount, uniqueViewCount)
+
+DocumentViews table tracks individual views:
+- Document reference
+- IP hash (privacy-preserving)
+- Page viewed
+- Country (GeoIP)
+- Timestamp
 
 ### API Design
 RESTful API endpoints under `/api/`:
 - `/api/auth/*` - Authentication routes (Replit Auth)
 - `/api/documents` - CRUD operations for user documents
+- `/api/documents/:id` - PATCH (update settings), DELETE operations
+- `/api/documents/:id/analytics` - Document analytics data with daily/page/country breakdown
 - `/api/documents/share/:shareId` - Public document access
 - `/api/documents/accept-nda/:shareId` - NDA acceptance (returns access token)
 - `/api/documents/view/:shareId` - PDF viewer (requires token if NDA)
