@@ -1,0 +1,102 @@
+# FoolShare
+
+## Overview
+
+FoolShare is a SaaS document sharing platform that enables professionals and businesses to share sensitive documents securely with controlled access, analytics tracking, and professional presentation. The platform follows a freemium model and provides features like view/download tracking, shareable links, NDA requirements, and white-label branding options.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight React router)
+- **State Management**: TanStack React Query for server state
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom theme configuration supporting light/dark modes
+- **Build Tool**: Vite with custom plugins for Replit integration
+
+The frontend is organized in `client/src/` with:
+- `pages/` - Route components (home, dashboard, document-view, landing)
+- `components/` - Reusable UI components and feature components
+- `hooks/` - Custom React hooks for auth, uploads, and utilities
+- `lib/` - Utility functions and API client configuration
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **Database ORM**: Drizzle ORM with PostgreSQL
+- **Authentication**: Replit Auth integration using OpenID Connect
+- **Session Management**: PostgreSQL-backed sessions via connect-pg-simple
+- **File Storage**: Google Cloud Storage for document uploads with presigned URLs
+
+The server follows a modular structure in `server/`:
+- `routes.ts` - API route definitions
+- `storage.ts` - Database abstraction layer for documents
+- `db.ts` - Database connection configuration
+- `replit_integrations/` - Authentication and object storage modules
+
+### Data Model
+Documents are the core entity with fields for:
+- User ownership and metadata (title, filename, size, MIME type)
+- Object storage path reference
+- Shareable link ID with public/private visibility
+- NDA requirement configuration
+- Analytics (view count, download count)
+
+### API Design
+RESTful API endpoints under `/api/`:
+- `/api/auth/*` - Authentication routes (Replit Auth)
+- `/api/documents` - CRUD operations for user documents
+- `/api/documents/share/:shareId` - Public document access
+- `/api/documents/accept-nda/:shareId` - NDA acceptance (returns access token)
+- `/api/documents/view/:shareId` - PDF viewer (requires token if NDA)
+- `/api/documents/download/:shareId` - PDF download (requires token if NDA)
+- `/api/uploads/request-url` - Presigned URL generation for uploads
+
+### NDA Enforcement
+Documents can require NDA acceptance before viewing:
+1. Upload with `requiresNda: true` and optional `ndaText`
+2. Viewer sees NDA acceptance screen before document
+3. On accept, server issues time-limited token (24h)
+4. Token required in query string for view/download endpoints
+5. Server validates token before serving content
+
+### File Upload Flow
+Uses a two-step presigned URL pattern:
+1. Client requests presigned URL with file metadata (JSON)
+2. Client uploads file directly to cloud storage using presigned URL
+3. Client creates document record with storage path reference
+
+Uppy library handles the upload UI with AWS S3-compatible presigned URL flow.
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Primary database via Drizzle ORM
+- Connection via `DATABASE_URL` environment variable
+
+### Cloud Services
+- **Google Cloud Storage**: Document file storage
+- Accessed via `@google-cloud/storage` package
+- Uses Replit sidecar endpoint for credential management
+
+### Authentication
+- **Replit Auth**: OpenID Connect-based authentication
+- Session storage in PostgreSQL `sessions` table
+- User data stored in `users` table
+
+### Required Environment Variables
+- `DATABASE_URL` - PostgreSQL connection string
+- `SESSION_SECRET` - Session encryption key
+- `ISSUER_URL` - OpenID Connect issuer (defaults to Replit)
+- `REPL_ID` - Replit environment identifier
+
+### Key NPM Packages
+- `express` - Web server framework
+- `drizzle-orm` / `drizzle-kit` - Database ORM and migrations
+- `@tanstack/react-query` - Data fetching and caching
+- `@uppy/*` - File upload handling
+- `passport` / `openid-client` - Authentication
+- `zod` - Schema validation

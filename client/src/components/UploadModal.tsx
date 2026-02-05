@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Upload, FileText, X, Check } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Upload, FileText, X, Check, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadModalProps {
@@ -20,9 +22,19 @@ interface UploadModalProps {
 
 type UploadState = "idle" | "uploading" | "saving" | "complete" | "error";
 
+const DEFAULT_NDA_TEXT = `Accettando questi termini, l'utente si impegna a:
+
+1. Non divulgare, copiare o distribuire il contenuto di questo documento a terzi
+2. Utilizzare le informazioni contenute esclusivamente per gli scopi concordati
+3. Mantenere la riservatezza delle informazioni per un periodo illimitato
+
+La violazione di questi termini può comportare azioni legali.`;
+
 export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModalProps) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
+  const [requiresNda, setRequiresNda] = useState(false);
+  const [ndaText, setNdaText] = useState(DEFAULT_NDA_TEXT);
   const [uploadState, setUploadState] = useState<UploadState>("idle");
   const [progress, setProgress] = useState(0);
   const [dragActive, setDragActive] = useState(false);
@@ -31,6 +43,8 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
   const resetState = useCallback(() => {
     setFile(null);
     setTitle("");
+    setRequiresNda(false);
+    setNdaText(DEFAULT_NDA_TEXT);
     setUploadState("idle");
     setProgress(0);
     setDragActive(false);
@@ -130,6 +144,8 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
           objectPath,
           fileSize: file.size,
           mimeType: file.type,
+          requiresNda,
+          ndaText: requiresNda ? ndaText : null,
         }),
       });
 
@@ -155,7 +171,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
         variant: "destructive",
       });
     }
-  }, [file, title, toast, resetState, onOpenChange, onUploadComplete]);
+  }, [file, title, requiresNda, ndaText, toast, resetState, onOpenChange, onUploadComplete]);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -222,17 +238,50 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
               </div>
 
               {uploadState === "idle" && (
-                <div className="space-y-2">
-                  <Label htmlFor="title" className="text-sm">Titolo</Label>
-                  <Input
-                    id="title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Nome del documento"
-                    className="h-9"
-                    data-testid="input-document-title"
-                  />
-                </div>
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="title" className="text-sm">Titolo</Label>
+                    <Input
+                      id="title"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Nome del documento"
+                      className="h-9"
+                      data-testid="input-document-title"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-muted-foreground" />
+                      <div>
+                        <p className="text-sm font-medium">Richiedi firma NDA</p>
+                        <p className="text-xs text-muted-foreground">
+                          Chi visualizza deve accettare i termini
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={requiresNda}
+                      onCheckedChange={setRequiresNda}
+                      data-testid="switch-requires-nda"
+                    />
+                  </div>
+
+                  {requiresNda && (
+                    <div className="space-y-2">
+                      <Label htmlFor="ndaText" className="text-sm">Testo NDA</Label>
+                      <Textarea
+                        id="ndaText"
+                        value={ndaText}
+                        onChange={(e) => setNdaText(e.target.value)}
+                        placeholder="Inserisci i termini dell'accordo di riservatezza..."
+                        className="min-h-[120px] text-xs"
+                        data-testid="textarea-nda-text"
+                      />
+                    </div>
+                  )}
+                </>
               )}
 
               {(uploadState === "uploading" || uploadState === "saving") && (

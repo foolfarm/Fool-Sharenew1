@@ -9,8 +9,31 @@ import {
 } from "./replit_integrations/object_storage";
 import { insertDocumentSchema } from "@shared/schema";
 import { z } from "zod";
+import crypto from "crypto";
 
 const objectStorageService = new ObjectStorageService();
+
+// Store NDA acceptances in memory (in production, use Redis or DB)
+const ndaAcceptances = new Map<string, { shareId: string; expiresAt: number }>();
+
+function generateNdaToken(shareId: string): string {
+  const token = crypto.randomBytes(32).toString("hex");
+  // Token valid for 24 hours
+  ndaAcceptances.set(token, { shareId, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+  return token;
+}
+
+function verifyNdaToken(token: string | undefined, shareId: string): boolean {
+  if (!token) return false;
+  const acceptance = ndaAcceptances.get(token);
+  if (!acceptance) return false;
+  if (acceptance.shareId !== shareId) return false;
+  if (acceptance.expiresAt < Date.now()) {
+    ndaAcceptances.delete(token);
+    return false;
+  }
+  return true;
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -41,6 +64,8 @@ export async function registerRoutes(
         objectPath: z.string().min(1),
         fileSize: z.number().positive(),
         mimeType: z.string().default("application/pdf"),
+        requiresNda: z.boolean().optional().default(false),
+        ndaText: z.string().optional(),
       });
 
       const parsed = createDocSchema.safeParse(req.body);
@@ -101,6 +126,8 @@ export async function registerRoutes(
       const updateSchema = z.object({
         title: z.string().min(1).optional(),
         isPublic: z.boolean().optional(),
+        requiresNda: z.boolean().optional(),
+        ndaText: z.string().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -149,12 +176,35 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Document is not public" });
       }
 
-      await storage.incrementViewCount(req.params.shareId);
-
       res.json(doc);
     } catch (error) {
       console.error("Error fetching shared document:", error);
       res.status(500).json({ error: "Failed to fetch document" });
+    }
+  });
+
+  // NDA acceptance endpoint - returns token for accessing protected document
+  app.post("/api/documents/accept-nda/:shareId", async (req, res) => {
+    try {
+      const doc = await storage.getDocumentByShareId(req.params.shareId);
+
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (!doc.requiresNda) {
+        return res.status(400).json({ error: "Document does not require NDA" });
+      }
+
+      const token = generateNdaToken(req.params.shareId);
+      
+      // Increment view count when NDA is accepted
+      await storage.incrementViewCount(req.params.shareId);
+
+      res.json({ token });
+    } catch (error) {
+      console.error("Error accepting NDA:", error);
+      res.status(500).json({ error: "Failed to accept NDA" });
     }
   });
 
@@ -168,6 +218,17 @@ export async function registerRoutes(
 
       if (!doc.isPublic) {
         return res.status(403).json({ error: "Document is not public" });
+      }
+
+      // Check NDA token if required
+      if (doc.requiresNda) {
+        const token = req.query.token as string | undefined;
+        if (!verifyNdaToken(token, req.params.shareId)) {
+          return res.status(403).json({ error: "NDA acceptance required" });
+        }
+      } else {
+        // Increment view count for non-NDA documents
+        await storage.incrementViewCount(req.params.shareId);
       }
 
       const objectFile = await objectStorageService.getObjectEntityFile(doc.objectPath);
@@ -191,6 +252,14 @@ export async function registerRoutes(
 
       if (!doc.isPublic) {
         return res.status(403).json({ error: "Document is not public" });
+      }
+
+      // Check NDA token if required
+      if (doc.requiresNda) {
+        const token = req.query.token as string | undefined;
+        if (!verifyNdaToken(token, req.params.shareId)) {
+          return res.status(403).json({ error: "NDA acceptance required" });
+        }
       }
 
       await storage.incrementDownloadCount(req.params.shareId);
