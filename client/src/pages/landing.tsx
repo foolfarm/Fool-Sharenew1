@@ -139,7 +139,7 @@ export default function LandingPage() {
     { text: "Visualizzatore integrato", included: true },
     { text: "Statistiche visualizzazioni", included: true },
     { text: "Download conteggio", included: true },
-    { text: "Richiesta firma NDA", included: false },
+    { text: "Max 4 firme NDA/mese", included: true },
     { text: "Analytics avanzate", included: false },
     { text: "Dominio personalizzato", included: false },
     { text: "Rimozione branding", included: false },
@@ -151,7 +151,7 @@ export default function LandingPage() {
     { text: "Visualizzatore integrato", included: true },
     { text: "Statistiche visualizzazioni", included: true },
     { text: "Download conteggio", included: true },
-    { text: "Richiesta firma NDA", included: true },
+    { text: "Firme NDA illimitate", included: true },
     { text: "Analytics avanzate", included: true },
     { text: "Dominio personalizzato", included: true },
     { text: "Rimozione branding", included: true },
@@ -356,7 +356,7 @@ export default function LandingPage() {
                 <div className="mb-5">
                   <h3 className="font-medium">Premium</h3>
                   <div className="mt-1">
-                    <span className="text-2xl font-medium">€9</span>
+                    <span className="text-2xl font-medium">€19,90</span>
                     <span className="text-sm text-muted-foreground">/mese</span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
