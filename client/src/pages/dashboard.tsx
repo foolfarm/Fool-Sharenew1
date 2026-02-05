@@ -61,11 +61,11 @@ export default function DashboardPage() {
   const handleCopyLink = (shareId: string) => {
     const url = `${window.location.origin}/d/${shareId}`;
     navigator.clipboard.writeText(url);
-    toast({ title: "Link copiato negli appunti" });
+    toast({ title: "Link copiato" });
   };
 
   const handleDelete = (id: string) => {
-    if (confirm("Sei sicuro di voler eliminare questo documento?")) {
+    if (confirm("Eliminare questo documento?")) {
       deleteMutation.mutate(id);
     }
   };
@@ -89,24 +89,22 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-4">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="flex items-center justify-between h-14 gap-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                <FileText className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="font-serif text-xl font-bold hidden sm:inline">FoolShare</span>
+              <FileText className="w-5 h-5" />
+              <span className="font-medium hidden sm:inline">FoolShare</span>
             </div>
 
-            <div className="flex-1 max-w-md mx-4">
+            <div className="flex-1 max-w-sm">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Cerca documenti..."
+                  placeholder="Cerca..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  className="pl-9 h-9"
                   data-testid="input-search"
                 />
               </div>
@@ -114,15 +112,10 @@ export default function DashboardPage() {
 
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <div className="flex items-center gap-2">
-                <Avatar className="w-8 h-8">
-                  <AvatarImage src={user?.profileImageUrl || undefined} />
-                  <AvatarFallback>{userInitials}</AvatarFallback>
-                </Avatar>
-                <span className="text-sm font-medium hidden md:inline">
-                  {user?.firstName || user?.email?.split("@")[0]}
-                </span>
-              </div>
+              <Avatar className="w-8 h-8">
+                <AvatarImage src={user?.profileImageUrl || undefined} />
+                <AvatarFallback className="text-xs">{userInitials}</AvatarFallback>
+              </Avatar>
               <Button
                 size="icon"
                 variant="ghost"
@@ -136,28 +129,23 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-serif font-bold">I tuoi documenti</h1>
-            <p className="text-muted-foreground mt-1">
-              Gestisci e condividi i tuoi file PDF
-            </p>
-          </div>
-          <Button onClick={() => setUploadOpen(true)} data-testid="button-upload">
-            <Plus className="w-4 h-4 mr-2" />
+      <main className="max-w-5xl mx-auto px-6 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-lg font-medium">Documenti</h1>
+          <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload">
+            <Plus className="w-4 h-4 mr-1" />
             Carica
           </Button>
         </div>
 
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[...Array(6)].map((_, i) => (
-              <Skeleton key={i} className="h-32 rounded-lg" />
+          <div className="grid gap-3 md:grid-cols-2">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
           </div>
         ) : filteredDocuments && filteredDocuments.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {filteredDocuments.map((doc) => (
               <DocumentCard
                 key={doc.id}
@@ -171,21 +159,21 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="text-center py-16">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-              <FolderOpen className="w-8 h-8 text-muted-foreground" />
+            <div className="w-12 h-12 rounded-full border flex items-center justify-center mx-auto mb-4">
+              <FolderOpen className="w-5 h-5 text-muted-foreground" />
             </div>
-            <h3 className="font-medium text-lg mb-2">
+            <h3 className="font-medium mb-1">
               {searchQuery ? "Nessun risultato" : "Nessun documento"}
             </h3>
-            <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
+            <p className="text-sm text-muted-foreground mb-6">
               {searchQuery
-                ? "Prova con termini di ricerca diversi"
-                : "Carica il tuo primo documento per iniziare a condividere"}
+                ? "Prova con altri termini"
+                : "Carica il tuo primo documento"}
             </p>
             {!searchQuery && (
-              <Button onClick={() => setUploadOpen(true)} data-testid="button-upload-empty">
-                <Plus className="w-4 h-4 mr-2" />
-                Carica il primo documento
+              <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload-empty">
+                <Plus className="w-4 h-4 mr-1" />
+                Carica
               </Button>
             )}
           </div>

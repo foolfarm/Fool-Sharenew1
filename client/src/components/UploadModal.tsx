@@ -65,7 +65,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
     } else {
       toast({
         title: "Formato non valido",
-        description: "Per favore carica solo file PDF",
+        description: "Carica solo file PDF",
         variant: "destructive",
       });
     }
@@ -80,7 +80,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
       } else {
         toast({
           title: "Formato non valido",
-          description: "Per favore carica solo file PDF",
+          description: "Carica solo file PDF",
           variant: "destructive",
         });
       }
@@ -140,20 +140,17 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
       setProgress(100);
       setUploadState("complete");
 
-      toast({
-        title: "Documento caricato",
-        description: "Il tuo documento è stato caricato con successo",
-      });
+      toast({ title: "Documento caricato" });
 
       setTimeout(() => {
         resetState();
         onOpenChange(false);
         onUploadComplete();
-      }, 1000);
+      }, 800);
     } catch (error) {
       setUploadState("error");
       toast({
-        title: "Errore di caricamento",
+        title: "Errore",
         description: error instanceof Error ? error.message : "Si è verificato un errore",
         variant: "destructive",
       });
@@ -164,7 +161,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Carica Documento</DialogTitle>
+          <DialogTitle className="text-base">Carica documento</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -175,8 +172,8 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
               onDragOver={handleDrag}
               onDrop={handleDrop}
               className={`
-                relative border-2 border-dashed rounded-lg p-8 text-center transition-colors
-                ${dragActive ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50"}
+                relative border border-dashed rounded-lg p-8 text-center transition-colors
+                ${dragActive ? "border-foreground bg-muted/50" : "border-muted-foreground/30 hover:border-muted-foreground/50"}
               `}
             >
               <input
@@ -186,19 +183,19 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 data-testid="input-file-upload"
               />
-              <Upload className="w-10 h-10 mx-auto text-muted-foreground mb-4" />
-              <p className="text-sm font-medium mb-1">
-                Trascina qui il tuo PDF
+              <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
+              <p className="text-sm mb-1">
+                Trascina qui il PDF
               </p>
               <p className="text-xs text-muted-foreground">
-                oppure clicca per selezionare
+                o clicca per selezionare
               </p>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-primary" />
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <div className="w-9 h-9 rounded border flex items-center justify-center">
+                  <FileText className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{file.name}</p>
@@ -210,6 +207,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
                   <Button
                     size="icon"
                     variant="ghost"
+                    className="h-8 w-8"
                     onClick={() => setFile(null)}
                     data-testid="button-remove-file"
                   >
@@ -217,20 +215,21 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
                   </Button>
                 )}
                 {uploadState === "complete" && (
-                  <div className="w-8 h-8 rounded-full bg-chart-3 flex items-center justify-center">
-                    <Check className="w-4 h-4 text-white" />
+                  <div className="w-8 h-8 rounded-full bg-foreground flex items-center justify-center">
+                    <Check className="w-4 h-4 text-background" />
                   </div>
                 )}
               </div>
 
               {uploadState === "idle" && (
                 <div className="space-y-2">
-                  <Label htmlFor="title">Titolo del documento</Label>
+                  <Label htmlFor="title" className="text-sm">Titolo</Label>
                   <Input
                     id="title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Inserisci un titolo"
+                    placeholder="Nome del documento"
+                    className="h-9"
                     data-testid="input-document-title"
                   />
                 </div>
@@ -238,26 +237,26 @@ export function UploadModal({ open, onOpenChange, onUploadComplete }: UploadModa
 
               {(uploadState === "uploading" || uploadState === "saving") && (
                 <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-xs text-muted-foreground">
                     <span>{uploadState === "uploading" ? "Caricamento..." : "Salvataggio..."}</span>
                     <span>{progress}%</span>
                   </div>
-                  <Progress value={progress} />
+                  <Progress value={progress} className="h-1" />
                 </div>
               )}
 
               {uploadState === "idle" && (
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={handleClose} className="flex-1">
+                  <Button variant="outline" size="sm" onClick={handleClose} className="flex-1">
                     Annulla
                   </Button>
                   <Button
+                    size="sm"
                     onClick={handleUpload}
                     disabled={!title.trim()}
                     className="flex-1"
                     data-testid="button-upload-confirm"
                   >
-                    <Upload className="w-4 h-4 mr-2" />
                     Carica
                   </Button>
                 </div>
