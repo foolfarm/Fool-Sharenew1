@@ -21,6 +21,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadModal } from "@/components/UploadModal";
 import { ShareDropdown } from "@/components/ShareDropdown";
 import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDocumentModal";
+import { AnalyticsModal } from "@/components/AnalyticsModal";
 import {
   FileText,
   Plus,
@@ -57,6 +58,11 @@ export default function DashboardPage() {
   const [editState, setEditState] = useState<{ open: boolean; document: Document | null }>({
     open: false,
     document: null,
+  });
+  const [analyticsState, setAnalyticsState] = useState<{ open: boolean; documentId: string | null; title: string }>({
+    open: false,
+    documentId: null,
+    title: "",
   });
 
   const { data: documents, isLoading } = useQuery<Document[]>({
@@ -293,6 +299,7 @@ export default function DashboardPage() {
                             size="icon"
                             variant="ghost"
                             title="Analytics"
+                            onClick={() => setAnalyticsState({ open: true, documentId: doc.id, title: doc.title })}
                             data-testid={`button-analytics-${doc.id}`}
                           >
                             <BarChart2 className="h-4 w-4" />
@@ -390,6 +397,13 @@ export default function DashboardPage() {
           }
         }}
         isPending={updateMutation.isPending}
+      />
+
+      <AnalyticsModal
+        open={analyticsState.open}
+        onOpenChange={(open) => setAnalyticsState((s) => ({ ...s, open }))}
+        documentId={analyticsState.documentId}
+        documentTitle={analyticsState.title}
       />
     </div>
   );
