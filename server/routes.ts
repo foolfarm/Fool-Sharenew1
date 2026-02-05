@@ -384,7 +384,7 @@ export async function registerRoutes(
   });
 
   // Stripe webhook
-  app.post("/api/stripe/webhook", async (req, res) => {
+  app.post("/api/stripe/webhook", async (req: any, res) => {
     if (!stripe) {
       return res.status(503).json({ error: "Stripe not configured" });
     }
@@ -399,7 +399,9 @@ export async function registerRoutes(
     let event: Stripe.Event;
 
     try {
-      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+      // Use rawBody for signature verification (captured in server/index.ts)
+      const rawBody = req.rawBody as Buffer;
+      event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
     } catch (err: any) {
       console.error("Webhook signature verification failed:", err.message);
       return res.status(400).json({ error: `Webhook Error: ${err.message}` });
