@@ -400,6 +400,14 @@ export async function registerRoutes(
   app.post("/api/folders", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
+
+      // Only premium users can create folders
+      const user = await storage.getUserById(userId);
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+      if (!isPro) {
+        return res.status(403).json({ error: "Piano Free: le cartelle sono disponibili solo con Premium." });
+      }
+
       const folderSchema = z.object({
         name: z.string().min(1),
         visibility: z.enum(["public", "private", "limited"]).optional(),
@@ -420,13 +428,6 @@ export async function registerRoutes(
       const parsed = folderSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
-      }
-
-      // Only premium users can create folders
-      const user = await storage.getUserById(userId);
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
-      if (!isPro) {
-        return res.status(403).json({ error: "Piano Free: le cartelle sono disponibili solo con Premium." });
       }
 
       const folder = await storage.createFolder({ ...parsed.data, userId });
@@ -461,6 +462,14 @@ export async function registerRoutes(
   app.patch("/api/folders/:id", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
+
+      // Free user restrictions on folder settings
+      const user = await storage.getUserById(userId);
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+      if (!isPro) {
+        return res.status(403).json({ error: "Piano Free: la modifica delle cartelle è disponibile solo con Premium." });
+      }
+
       const folder = await storage.getFolderById(req.params.id);
 
       if (!folder) {
@@ -469,13 +478,6 @@ export async function registerRoutes(
 
       if (folder.userId !== userId) {
         return res.status(403).json({ error: "Forbidden" });
-      }
-
-      // Free user restrictions on folder settings
-      const user = await storage.getUserById(userId);
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
-      if (!isPro) {
-        return res.status(403).json({ error: "Piano Free: la modifica delle cartelle è disponibile solo con Premium." });
       }
 
       const updateSchema = z.object({
