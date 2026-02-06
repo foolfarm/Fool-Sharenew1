@@ -170,6 +170,17 @@ export async function registerRoutes(
     try {
       const userId = req.user.id;
       
+      // Check if free user has reached document limit
+      const user = await storage.getUserById(userId);
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+      
+      if (!isPro) {
+        const existingDocs = await storage.getDocumentsByUserId(userId);
+        if (existingDocs.length >= 1) {
+          return res.status(403).json({ error: "Piano Free: puoi caricare massimo 1 documento. Passa a Premium per upload illimitati." });
+        }
+      }
+      
       const createDocSchema = z.object({
         title: z.string().min(1),
         originalFilename: z.string().min(1),
@@ -199,14 +210,22 @@ export async function registerRoutes(
 
       const normalizedPath = objectStorageService.normalizeObjectEntityPath(parsed.data.objectPath);
       
-      const doc = await storage.createDocument({
+      const createDocData: any = {
         ...parsed.data,
         objectPath: normalizedPath,
         userId,
         shareId: "",
         visibility: "public",
         folderId: parsed.data.folderId || null,
-      });
+      };
+
+      // For free users, restrict certain features
+      if (!isPro) {
+        createDocData.requiresNda = false;
+        createDocData.requiresSignature = false;
+      }
+
+      const doc = await storage.createDocument(createDocData);
 
       res.status(201).json(normalizeDocumentResponse(doc));
     } catch (error) {
