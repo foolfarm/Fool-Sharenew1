@@ -779,6 +779,12 @@ export async function registerRoutes(
       }
 
       const objectFile = await objectStorageService.getObjectEntityFile(doc.objectPath);
+
+      if (!effectiveSettings.allowDownload) {
+        res.setHeader("Content-Disposition", "inline");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+      }
+
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error("Error viewing document:", error);

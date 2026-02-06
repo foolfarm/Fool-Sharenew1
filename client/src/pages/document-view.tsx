@@ -412,7 +412,6 @@ export default function DocumentViewPage() {
     );
   }
 
-  // Build PDF URL with tokens
   const buildPdfUrl = () => {
     let url = `/api/documents/view/${shareId}`;
     const params = new URLSearchParams();
@@ -420,6 +419,8 @@ export default function DocumentViewPage() {
     if (ndaToken) params.set("token", ndaToken);
     if (signerEmail) params.set("signerEmail", signerEmail);
     if (params.toString()) url += `?${params.toString()}`;
+    const hideToolbar = !document.allowDownload || !document.allowPrint;
+    if (hideToolbar) url += "#toolbar=0";
     return url;
   };
 
