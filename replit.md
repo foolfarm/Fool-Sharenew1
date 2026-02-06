@@ -35,7 +35,17 @@ The server follows a modular structure in `server/`:
 - `routes.ts` - API route definitions
 - `storage.ts` - Database abstraction layer for documents
 - `db.ts` - Database connection configuration
+- `pdf-converter.ts` - LibreOffice-based document-to-PDF conversion service
 - `replit_integrations/` - Authentication and object storage modules
+
+### File Format Support
+Supports upload of PDF, PowerPoint (PPTX/PPT), Excel (XLSX/XLS), and Word (DOCX/DOC) files. Non-PDF files are automatically converted to PDF server-side using LibreOffice headless mode during the document creation step. The conversion flow:
+1. Client uploads original file to object storage via presigned URL
+2. Server detects non-PDF mimeType in POST /api/documents
+3. Server downloads original, converts via LibreOffice, uploads PDF to new storage path
+4. Document record stores the PDF path; original filename preserved for display
+- Conversion uses `execFileSync` (argument array, no shell interpolation) for security
+- Server validates mimeType against whitelist before processing
 
 ### Data Model
 Documents are the core entity with fields for:

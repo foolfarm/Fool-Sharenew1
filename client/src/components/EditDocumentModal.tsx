@@ -250,7 +250,9 @@ export function EditDocumentModal({
                         data-testid="input-filename"
                       />
                     </FormControl>
-                    <span className="text-sm text-muted-foreground">.pdf</span>
+                    <span className="text-sm text-muted-foreground">
+                      {document?.originalFilename?.match(/\.[^.]+$/)?.[0] || ".pdf"}
+                    </span>
                   </div>
                 </FormItem>
               )}

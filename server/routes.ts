@@ -10,9 +10,11 @@ import {
 import { sendDocumentInvitation, sendFolderInvitation } from "./sendgrid";
 import { insertDocumentSchema, signatureRecords } from "@shared/schema";
 import { z } from "zod";
-import crypto from "crypto";
+import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
 import { signatureApiService } from "./signatureapi";
+import { convertToPdf, isConvertibleType } from "./pdf-converter";
+import { objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -208,11 +210,59 @@ export async function registerRoutes(
         }
       }
 
-      const normalizedPath = objectStorageService.normalizeObjectEntityPath(parsed.data.objectPath);
-      
+      const acceptedMimeTypes = [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword",
+      ];
+      if (!acceptedMimeTypes.includes(parsed.data.mimeType)) {
+        return res.status(400).json({ error: "Formato file non supportato. Formati accettati: PDF, PowerPoint, Excel, Word." });
+      }
+
+      let normalizedPath = objectStorageService.normalizeObjectEntityPath(parsed.data.objectPath);
+      let finalMimeType = parsed.data.mimeType;
+
+      if (isConvertibleType(parsed.data.mimeType)) {
+        try {
+          console.log(`[PDF Conversion] Converting ${parsed.data.originalFilename} (${parsed.data.mimeType}) to PDF...`);
+
+          const originalFile = await objectStorageService.getObjectEntityFile(normalizedPath);
+          const [downloadBuffer] = await originalFile.download();
+
+          const pdfBuffer = await convertToPdf(Buffer.from(downloadBuffer), parsed.data.mimeType);
+
+          let entityDir = objectStorageService.getPrivateObjectDir();
+          if (!entityDir.endsWith("/")) entityDir += "/";
+          const pdfObjectId = randomUUID();
+          const fullPath = `${entityDir}uploads/${pdfObjectId}`;
+
+          const pathWithSlash = fullPath.startsWith("/") ? fullPath : `/${fullPath}`;
+          const pathParts = pathWithSlash.split("/");
+          const bucketName = pathParts[1];
+          const objectName = pathParts.slice(2).join("/");
+
+          const bucket = objectStorageClient.bucket(bucketName);
+          const pdfFile = bucket.file(objectName);
+          await pdfFile.save(pdfBuffer, { contentType: "application/pdf" });
+
+          normalizedPath = `/objects/uploads/${pdfObjectId}`;
+          finalMimeType = "application/pdf";
+
+          console.log(`[PDF Conversion] Successfully converted and uploaded PDF to ${normalizedPath}`);
+        } catch (conversionError) {
+          console.error("[PDF Conversion] Failed to convert file to PDF:", conversionError);
+          return res.status(500).json({ error: "Failed to convert file to PDF. Please upload a PDF file directly." });
+        }
+      }
+
       const createDocData: any = {
         ...parsed.data,
         objectPath: normalizedPath,
+        mimeType: finalMimeType,
         userId,
         shareId: "",
         visibility: "public",

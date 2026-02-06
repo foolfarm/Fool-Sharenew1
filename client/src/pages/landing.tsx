@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 
 export default function LandingPage() {
-  usePageMeta("FoolShare - Condivisione Documenti Sicura e Professionale", "Condividi documenti PDF in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti.");
+  usePageMeta("FoolShare - Condivisione Documenti Sicura e Professionale", "Condividi documenti PDF, PowerPoint, Excel e Word in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti.");
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploadState, setUploadState] = useState<"idle" | "uploading" | "complete">("idle");
@@ -32,12 +32,23 @@ export default function LandingPage() {
     setDragActive(false);
 
     const droppedFile = e.dataTransfer.files?.[0];
-    if (droppedFile && droppedFile.type === "application/pdf") {
+    const acceptedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/msword",
+    ];
+    const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
+    const ext = droppedFile?.name?.toLowerCase().match(/\.[^.]+$/)?.[0];
+    if (droppedFile && (acceptedTypes.includes(droppedFile.type) || (ext && acceptedExts.includes(ext)))) {
       handleUpload(droppedFile);
     } else {
       toast({
         title: "Formato non valido",
-        description: "Carica solo file PDF",
+        description: "Formati supportati: PDF, PowerPoint, Excel, Word",
         variant: "destructive",
       });
     }
@@ -46,12 +57,23 @@ export default function LandingPage() {
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-      if (selectedFile.type === "application/pdf") {
+      const acceptedTypes = [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword",
+      ];
+      const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
+      const ext = selectedFile.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+      if (acceptedTypes.includes(selectedFile.type) || (ext && acceptedExts.includes(ext))) {
         handleUpload(selectedFile);
       } else {
         toast({
           title: "Formato non valido",
-          description: "Carica solo file PDF",
+          description: "Formati supportati: PDF, PowerPoint, Excel, Word",
           variant: "destructive",
         });
       }
@@ -90,7 +112,7 @@ export default function LandingPage() {
 
       setProgress(70);
 
-      const title = uploadFile.name.replace(/\.pdf$/i, "");
+      const title = uploadFile.name.replace(/\.(pdf|pptx?|xlsx?|docx?)$/i, "");
       const saveResponse = await fetch("/api/documents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -131,7 +153,7 @@ export default function LandingPage() {
   };
 
   const freeFeatures = [
-    "Upload 1 PDF",
+    "Upload 1 documento",
     "Link condivisibili",
     "Visualizzatore integrato",
     "Statistiche visualizzazioni",
@@ -182,7 +204,7 @@ export default function LandingPage() {
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-6">
               <Zap className="w-3 h-3" />
-              Condividi PDF in pochi secondi
+              Condividi documenti in pochi secondi
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.1] mb-5">
               Condividi documenti
@@ -215,7 +237,7 @@ export default function LandingPage() {
                     <>
                       <input
                         type="file"
-                        accept=".pdf,application/pdf"
+                        accept=".pdf,.pptx,.ppt,.xlsx,.xls,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
                         onChange={handleFileSelect}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         data-testid="input-file-upload-hero"
@@ -224,7 +246,7 @@ export default function LandingPage() {
                         <Upload className="w-6 h-6" />
                       </div>
                       <p className="text-base font-medium mb-1.5">
-                        Trascina qui il tuo PDF
+                        Trascina qui il tuo documento
                       </p>
                       <p className="text-sm text-muted-foreground">
                         oppure clicca per selezionare un file
@@ -261,7 +283,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <p className="text-center text-xs text-muted-foreground mt-4">
-                PDF fino a 50MB • Nessuna registrazione per visualizzare
+                PDF, PowerPoint, Excel, Word • Fino a 50MB
               </p>
             </div>
           </div>
@@ -285,7 +307,7 @@ export default function LandingPage() {
                 <div className="text-xs font-medium text-muted-foreground mb-2">01</div>
                 <h3 className="font-medium mb-2">Carica</h3>
                 <p className="text-sm text-muted-foreground">
-                  Trascina il tuo PDF o selezionalo dal dispositivo
+                  Trascina il tuo documento o selezionalo dal dispositivo
                 </p>
               </div>
               

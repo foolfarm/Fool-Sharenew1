@@ -11,8 +11,37 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, FileText, X, Check, Shield } from "lucide-react";
+import { Upload, FileText, X, Check, Shield, FileSpreadsheet, Presentation } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const ACCEPTED_TYPES: Record<string, string> = {
+  "application/pdf": ".pdf",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+  "application/vnd.ms-powerpoint": ".ppt",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+  "application/vnd.ms-excel": ".xls",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+  "application/msword": ".doc",
+};
+
+const ACCEPTED_EXTENSIONS = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
+
+function isAcceptedFile(file: File): boolean {
+  if (ACCEPTED_TYPES[file.type]) return true;
+  const ext = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+  return ext ? ACCEPTED_EXTENSIONS.includes(ext) : false;
+}
+
+function stripExtension(filename: string): string {
+  return filename.replace(/\.(pdf|pptx?|xlsx?|docx?)$/i, "");
+}
+
+function getFileIcon(filename: string) {
+  const ext = filename.toLowerCase().match(/\.[^.]+$/)?.[0] || "";
+  if ([".xls", ".xlsx"].includes(ext)) return FileSpreadsheet;
+  if ([".ppt", ".pptx"].includes(ext)) return Presentation;
+  return FileText;
+}
 
 interface UploadModalProps {
   open: boolean;
@@ -74,13 +103,13 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
     setDragActive(false);
 
     const droppedFile = e.dataTransfer.files?.[0];
-    if (droppedFile && droppedFile.type === "application/pdf") {
+    if (droppedFile && isAcceptedFile(droppedFile)) {
       setFile(droppedFile);
-      setTitle(droppedFile.name.replace(/\.pdf$/i, ""));
+      setTitle(stripExtension(droppedFile.name));
     } else {
       toast({
         title: "Formato non valido",
-        description: "Carica solo file PDF",
+        description: "Formati supportati: PDF, PowerPoint, Excel, Word",
         variant: "destructive",
       });
     }
@@ -89,13 +118,13 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-      if (selectedFile.type === "application/pdf") {
+      if (isAcceptedFile(selectedFile)) {
         setFile(selectedFile);
-        setTitle(selectedFile.name.replace(/\.pdf$/i, ""));
+        setTitle(stripExtension(selectedFile.name));
       } else {
         toast({
           title: "Formato non valido",
-          description: "Carica solo file PDF",
+          description: "Formati supportati: PDF, PowerPoint, Excel, Word",
           variant: "destructive",
         });
       }
@@ -196,24 +225,24 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
             >
               <input
                 type="file"
-                accept=".pdf,application/pdf"
+                accept=".pdf,.pptx,.ppt,.xlsx,.xls,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
                 onChange={handleFileSelect}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 data-testid="input-file-upload"
               />
               <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
               <p className="text-sm mb-1">
-                Trascina qui il PDF
+                Trascina qui il file
               </p>
               <p className="text-xs text-muted-foreground">
-                o clicca per selezionare
+                PDF, PowerPoint, Excel, Word
               </p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="flex items-center gap-3 p-3 border rounded-lg">
                 <div className="w-9 h-9 rounded border flex items-center justify-center">
-                  <FileText className="w-4 h-4 text-muted-foreground" />
+                  {(() => { const Icon = getFileIcon(file.name); return <Icon className="w-4 h-4 text-muted-foreground" />; })()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{file.name}</p>
@@ -289,7 +318,13 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
               {(uploadState === "uploading" || uploadState === "saving") && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{uploadState === "uploading" ? "Caricamento..." : "Salvataggio..."}</span>
+                    <span>
+                      {uploadState === "uploading"
+                        ? "Caricamento..."
+                        : file && file.type !== "application/pdf"
+                          ? "Conversione in PDF..."
+                          : "Salvataggio..."}
+                    </span>
                     <span>{progress}%</span>
                   </div>
                   <Progress value={progress} className="h-1" />
