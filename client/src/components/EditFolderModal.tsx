@@ -88,6 +88,9 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
       toast({ title: "Cartella aggiornata" });
+      if (visibility === "limited" && allowedEmails.length > 0 && folder) {
+        sendInvitesMutation.mutate();
+      }
       onOpenChange(false);
     },
     onError: () => {

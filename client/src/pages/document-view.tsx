@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { SignatureModal } from "@/components/SignatureModal";
+import { useAuth } from "@/hooks/use-auth";
 import type { Document } from "@shared/schema";
 
 export default function DocumentViewPage() {
@@ -17,6 +20,7 @@ export default function DocumentViewPage() {
   const [match, params] = useRoute("/d/:shareId");
   const shareId = params?.shareId;
   const { toast } = useToast();
+  const { user, isAuthenticated, isLoading: authLoading, loginMutation, registerMutation } = useAuth();
   const [ndaAccepted, setNdaAccepted] = useState(false);
   const [ndaToken, setNdaToken] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -25,6 +29,14 @@ export default function DocumentViewPage() {
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [signerEmail, setSignerEmail] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regFirstName, setRegFirstName] = useState("");
+  const [regLastName, setRegLastName] = useState("");
+  const [limitedAccessDenied, setLimitedAccessDenied] = useState(false);
+  const [limitedCheckDone, setLimitedCheckDone] = useState(false);
 
   const handleOverlayWheel = useCallback((e: React.WheelEvent) => {
     try {
@@ -82,21 +94,48 @@ export default function DocumentViewPage() {
 
   const verifyEmailMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", `/api/documents/verify-email/${shareId}`, { email });
-      return res.json();
+      const res = await fetch(`/api/documents/verify-email/${shareId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const err: any = new Error(data.message || "Verification failed");
+        err.errorType = data.error;
+        err.email = data.email;
+        throw err;
+      }
+      return data;
     },
     onSuccess: (data) => {
       setAccessToken(data.accessToken);
-      toast({ title: "Access granted" });
+      setLimitedAccessDenied(false);
+      setLimitedCheckDone(true);
     },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Your email is not authorized to view this document",
-        variant: "destructive",
-      });
+    onError: (error: any) => {
+      setLimitedCheckDone(true);
+      if (error.errorType === "email_not_allowed") {
+        setLimitedAccessDenied(true);
+      } else if (error.errorType === "auth_required") {
+        setLimitedAccessDenied(false);
+      }
     },
   });
+
+  useEffect(() => {
+    if (
+      document?.visibility === "limited" &&
+      !accessToken &&
+      isAuthenticated &&
+      !authLoading &&
+      shareId &&
+      !verifyEmailMutation.isPending &&
+      !limitedCheckDone
+    ) {
+      verifyEmailMutation.mutate();
+    }
+  }, [document?.visibility, isAuthenticated, authLoading, shareId, accessToken, limitedCheckDone]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -251,61 +290,214 @@ export default function DocumentViewPage() {
 
   // Show email verification screen for limited visibility
   if (document.visibility === "limited" && !accessToken) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="border-b bg-background/95 backdrop-blur-sm">
-          <div className="max-w-5xl mx-auto px-6">
-            <div className="flex items-center justify-between h-14 gap-4">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <FileText className="w-5 h-5" />
-                <span className="font-medium">FoolShare</span>
+    if (authLoading || (isAuthenticated && !limitedCheckDone && !verifyEmailMutation.isPending)) {
+      return (
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <Skeleton className="w-14 h-14 rounded-full mx-auto" />
+            <Skeleton className="w-48 h-6 mx-auto" />
+            <p className="text-sm text-muted-foreground">Verifica accesso in corso...</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (isAuthenticated && limitedAccessDenied) {
+      return (
+        <div className="min-h-screen bg-background">
+          <header className="border-b bg-background/95 backdrop-blur-sm">
+            <div className="max-w-5xl mx-auto px-6">
+              <div className="flex items-center justify-between h-14 gap-4">
+                <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                  <FileText className="w-5 h-5" />
+                  <span className="font-medium">FoolShare</span>
+                </Link>
+              </div>
+            </div>
+          </header>
+          <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+            <div className="w-full max-w-md text-center">
+              <div className="w-14 h-14 rounded-full border-2 border-destructive/50 flex items-center justify-center mx-auto mb-4">
+                <ShieldX className="w-6 h-6 text-destructive" />
+              </div>
+              <h1 className="text-xl font-medium mb-2" data-testid="text-access-denied-title">Accesso negato</h1>
+              <p className="text-sm text-muted-foreground mb-6" data-testid="text-access-denied-message">
+                Il tuo account ({user?.email}) non ha accesso a questo documento.
+              </p>
+              <Link href="/">
+                <Button variant="outline" data-testid="button-go-home">Torna alla home</Button>
               </Link>
             </div>
-          </div>
-        </header>
+          </main>
+        </div>
+      );
+    }
 
-        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
-          <div className="w-full max-w-md">
-            <div className="text-center mb-8">
-              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
-                <Mail className="w-6 h-6" />
+    if (!isAuthenticated) {
+      return (
+        <div className="min-h-screen bg-background">
+          <header className="border-b bg-background/95 backdrop-blur-sm">
+            <div className="max-w-5xl mx-auto px-6">
+              <div className="flex items-center justify-between h-14 gap-4">
+                <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                  <FileText className="w-5 h-5" />
+                  <span className="font-medium">FoolShare</span>
+                </Link>
               </div>
-              <h1 className="text-xl font-medium mb-2">{document.title}</h1>
-              <p className="text-sm text-muted-foreground">
-                This document is shared with specific people
-              </p>
             </div>
+          </header>
+          <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+            <div className="w-full max-w-md">
+              <div className="text-center mb-8">
+                <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h1 className="text-xl font-medium mb-2" data-testid="text-limited-title">{document.title}</h1>
+                <p className="text-sm text-muted-foreground" data-testid="text-limited-description">
+                  Questo documento è condiviso con persone specifiche. Accedi o registrati per verificare il tuo accesso.
+                </p>
+              </div>
 
-            <div className="space-y-4">
-              <Input
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && verifyEmailMutation.mutate()}
-                data-testid="input-email"
-              />
-              <div className="flex gap-3">
-                <Link href="/" className="flex-1">
-                  <Button variant="outline" className="w-full" size="sm">
-                    Cancel
+              <Tabs defaultValue="login" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="login" data-testid="tab-login">
+                    <LogIn className="w-4 h-4 mr-2" />
+                    Accedi
+                  </TabsTrigger>
+                  <TabsTrigger value="register" data-testid="tab-register">
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Registrati
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="login" className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="login-email">Email</Label>
+                    <Input
+                      id="login-email"
+                      type="email"
+                      placeholder="La tua email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && loginEmail && loginPassword) {
+                          setLimitedCheckDone(false);
+                          setLimitedAccessDenied(false);
+                          loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                        }
+                      }}
+                      data-testid="input-login-email"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="login-password">Password</Label>
+                    <Input
+                      id="login-password"
+                      type="password"
+                      placeholder="La tua password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && loginEmail && loginPassword) {
+                          setLimitedCheckDone(false);
+                          setLimitedAccessDenied(false);
+                          loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                        }
+                      }}
+                      data-testid="input-login-password"
+                    />
+                  </div>
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setLimitedCheckDone(false);
+                      setLimitedAccessDenied(false);
+                      loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                    }}
+                    disabled={!loginEmail || !loginPassword || loginMutation.isPending}
+                    data-testid="button-login"
+                  >
+                    {loginMutation.isPending ? "Accesso in corso..." : "Accedi"}
+                  </Button>
+                </TabsContent>
+
+                <TabsContent value="register" className="space-y-4 mt-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="reg-first-name">Nome</Label>
+                      <Input
+                        id="reg-first-name"
+                        placeholder="Nome"
+                        value={regFirstName}
+                        onChange={(e) => setRegFirstName(e.target.value)}
+                        data-testid="input-reg-first-name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="reg-last-name">Cognome</Label>
+                      <Input
+                        id="reg-last-name"
+                        placeholder="Cognome"
+                        value={regLastName}
+                        onChange={(e) => setRegLastName(e.target.value)}
+                        data-testid="input-reg-last-name"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="reg-email">Email</Label>
+                    <Input
+                      id="reg-email"
+                      type="email"
+                      placeholder="La tua email"
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      data-testid="input-reg-email"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="reg-password">Password</Label>
+                    <Input
+                      id="reg-password"
+                      type="password"
+                      placeholder="Minimo 6 caratteri"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      data-testid="input-reg-password"
+                    />
+                  </div>
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setLimitedCheckDone(false);
+                      setLimitedAccessDenied(false);
+                      registerMutation.mutate({
+                        email: regEmail,
+                        password: regPassword,
+                        firstName: regFirstName || undefined,
+                        lastName: regLastName || undefined,
+                      });
+                    }}
+                    disabled={!regEmail || !regPassword || registerMutation.isPending}
+                    data-testid="button-register"
+                  >
+                    {registerMutation.isPending ? "Registrazione in corso..." : "Registrati"}
+                  </Button>
+                </TabsContent>
+              </Tabs>
+
+              <div className="mt-4">
+                <Link href="/">
+                  <Button variant="outline" className="w-full" size="sm" data-testid="button-cancel">
+                    Annulla
                   </Button>
                 </Link>
-                <Button
-                  onClick={() => verifyEmailMutation.mutate()}
-                  disabled={!email || verifyEmailMutation.isPending}
-                  className="flex-1"
-                  size="sm"
-                  data-testid="button-verify-email"
-                >
-                  {verifyEmailMutation.isPending ? "Verifying..." : "Access"}
-                </Button>
               </div>
             </div>
-          </div>
-        </main>
-      </div>
-    );
+          </main>
+        </div>
+      );
+    }
   }
 
   // Show signature requirement screen if document requires signature and not yet signed

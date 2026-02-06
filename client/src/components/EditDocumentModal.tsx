@@ -196,6 +196,11 @@ export function EditDocumentModal({
       data.signatureFields = null;
     }
     onSave(data);
+    if (data.visibility === "limited" && data.allowedEmails && data.allowedEmails.length > 0 && document) {
+      setTimeout(() => {
+        sendInvitationsMutation.mutate();
+      }, 1000);
+    }
   };
 
   const handleDelete = () => {

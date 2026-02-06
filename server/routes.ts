@@ -748,10 +748,18 @@ export async function registerRoutes(
     }
   });
 
-  // Email verification for limited visibility documents
+  // Email verification for limited visibility documents (requires authentication)
   app.post("/api/documents/verify-email/:shareId", async (req, res) => {
     try {
-      const { email } = req.body;
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({ error: "auth_required", message: "Login required" });
+      }
+
+      const userEmail = req.user.email;
+      if (!userEmail) {
+        return res.status(403).json({ error: "No email associated with your account" });
+      }
+
       const doc = await storage.getDocumentByShareId(req.params.shareId);
 
       if (!doc) {
@@ -765,11 +773,11 @@ export async function registerRoutes(
       }
 
       const allowedEmails = effectiveSettings.allowedEmails || [];
-      const normalizedEmail = email.toLowerCase().trim();
+      const normalizedEmail = userEmail.toLowerCase().trim();
       const isAllowed = allowedEmails.some(e => e.toLowerCase().trim() === normalizedEmail);
 
       if (!isAllowed) {
-        return res.status(403).json({ error: "Email not authorized to access this document" });
+        return res.status(403).json({ error: "email_not_allowed", email: normalizedEmail, message: "Email not authorized to access this document" });
       }
 
       const accessToken = generateAccessToken(req.params.shareId, "limited", normalizedEmail);
