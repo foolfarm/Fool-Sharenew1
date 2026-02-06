@@ -360,7 +360,7 @@ export default function LandingPage() {
                 <div className="mb-6">
                   <h3 className="font-medium text-lg">Premium</h3>
                   <div className="mt-2 flex items-baseline gap-1">
-                    <span className="text-3xl font-semibold">€19,90</span>
+                    <span className="text-3xl font-semibold">€99</span>
                     <span className="opacity-70">/mese</span>
                   </div>
                   <p className="text-sm opacity-70 mt-2">
