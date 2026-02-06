@@ -8,10 +8,11 @@ import {
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
 import { sendDocumentInvitation, sendFolderInvitation } from "./sendgrid";
-import { insertDocumentSchema } from "@shared/schema";
+import { insertDocumentSchema, signatureRecords } from "@shared/schema";
 import { z } from "zod";
 import crypto from "crypto";
 import Stripe from "stripe";
+import { signatureApiService } from "./signatureapi";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -95,6 +96,7 @@ interface EffectiveSettings {
   allowCopying: boolean;
   allowEmbedding: boolean;
   requiresNda: boolean;
+  requiresSignature: boolean;
   ndaText: string | null;
 }
 
@@ -113,6 +115,7 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
         allowCopying: folder.allowCopying,
         allowEmbedding: folder.allowEmbedding,
         requiresNda: folder.requiresNda,
+        requiresSignature: folder.requiresSignature,
         ndaText: folder.ndaText,
       };
     }
@@ -133,6 +136,7 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
     allowCopying: doc.allowCopying,
     allowEmbedding: docAllowEmbedding,
     requiresNda: doc.requiresNda,
+    requiresSignature: doc.requiresSignature,
     ndaText: doc.ndaText,
   };
 }
@@ -246,6 +250,7 @@ export async function registerRoutes(
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         requiresNda: z.boolean().optional(),
+        requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
         allowDownload: z.boolean().optional(),
         allowPrint: z.boolean().optional(),
@@ -355,6 +360,7 @@ export async function registerRoutes(
         allowCopying: z.boolean().optional(),
         allowEmbedding: z.boolean().optional(),
         requiresNda: z.boolean().optional(),
+        requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
       });
 
@@ -416,6 +422,7 @@ export async function registerRoutes(
         allowCopying: z.boolean().optional(),
         allowEmbedding: z.boolean().optional(),
         requiresNda: z.boolean().optional(),
+        requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
       });
 
@@ -556,6 +563,7 @@ export async function registerRoutes(
         allowCopying: effectiveSettings.allowCopying,
         allowEmbedding: effectiveSettings.allowEmbedding,
         requiresNda: effectiveSettings.requiresNda,
+        requiresSignature: effectiveSettings.requiresSignature,
         ndaText: effectiveSettings.ndaText,
       });
     } catch (error) {
@@ -687,6 +695,18 @@ export async function registerRoutes(
         await storage.incrementViewCount(req.params.shareId);
       }
 
+      // Check signature requirement
+      if (effectiveSettings.requiresSignature) {
+        const signerEmail = req.query.signerEmail as string;
+        if (!signerEmail) {
+          return res.status(403).json({ error: "Signature required to view this document" });
+        }
+        const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
+        if (!signatureRecord || signatureRecord.status !== "completed") {
+          return res.status(403).json({ error: "Signature required to view this document" });
+        }
+      }
+
       const objectFile = await objectStorageService.getObjectEntityFile(doc.objectPath);
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
@@ -731,6 +751,18 @@ export async function registerRoutes(
         const token = req.query.token as string | undefined;
         if (!verifyNdaToken(token, req.params.shareId)) {
           return res.status(403).json({ error: "NDA acceptance required" });
+        }
+      }
+
+      // Check signature requirement
+      if (effectiveSettings.requiresSignature) {
+        const signerEmail = req.query.signerEmail as string;
+        if (!signerEmail) {
+          return res.status(403).json({ error: "Signature required to download this document" });
+        }
+        const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
+        if (!signatureRecord || signatureRecord.status !== "completed") {
+          return res.status(403).json({ error: "Signature required to download this document" });
         }
       }
 
@@ -1012,6 +1044,110 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error canceling subscription:", error);
       res.status(500).json({ error: "Failed to cancel subscription" });
+    }
+  });
+
+  app.post("/api/documents/request-signature/:shareId", async (req, res) => {
+    try {
+      const { shareId } = req.params;
+      const schema = z.object({
+        email: z.string().email(),
+        name: z.string().min(1),
+      });
+
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body" });
+      }
+
+      const doc = await storage.getDocumentByShareId(shareId);
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      const settings = await getEffectiveSettings(doc);
+      if (!settings.requiresSignature) {
+        return res.status(400).json({ error: "This document does not require a signature" });
+      }
+
+      const existingSignature = await storage.getSignatureRecord(shareId, parsed.data.email);
+      if (existingSignature) {
+        return res.json({ alreadySigned: true });
+      }
+
+      const protocol = req.headers['x-forwarded-proto'] || 'https';
+      const host = req.get('host') || 'localhost:5000';
+      const appDomain = `${protocol}://${host}`;
+
+      const ndaText = settings.ndaText || "This document is confidential. By signing, you agree not to disclose, copy, or distribute its content to any third party without prior written consent.";
+
+      const result = await signatureApiService.createMndaEnvelope({
+        signerEmail: parsed.data.email,
+        signerName: parsed.data.name,
+        ndaText,
+        shareId,
+        appDomain,
+      });
+
+      await storage.createSignatureRecord({
+        documentId: doc.id,
+        shareId,
+        signerEmail: parsed.data.email,
+        signerName: parsed.data.name,
+        envelopeId: result.envelopeId,
+        status: "pending",
+      });
+
+      res.json({
+        ceremonyUrl: result.ceremonyUrl,
+        envelopeId: result.envelopeId,
+      });
+    } catch (error) {
+      console.error("Error requesting signature:", error);
+      res.status(500).json({ error: "Failed to create signature request" });
+    }
+  });
+
+  app.post("/api/webhooks/signatureapi", async (req, res) => {
+    try {
+      const event = req.body;
+      console.log("SignatureAPI webhook received:", event.type, event.data?.envelope_id);
+
+      if (event.type === "recipient.completed" || event.type === "envelope.completed") {
+        const envelopeId = event.data?.envelope_id;
+        if (envelopeId) {
+          const record = await storage.getSignatureRecordByEnvelopeId(envelopeId);
+          if (record) {
+            await storage.updateSignatureRecord(record.id, {
+              status: "completed",
+              signedAt: new Date(),
+            });
+            console.log(`Signature completed for envelope ${envelopeId}`);
+          }
+        }
+      }
+
+      res.status(200).json({ received: true });
+    } catch (error) {
+      console.error("Webhook error:", error);
+      res.status(200).json({ received: true });
+    }
+  });
+
+  app.get("/api/documents/signature-status/:shareId", async (req, res) => {
+    try {
+      const { shareId } = req.params;
+      const email = req.query.email as string;
+
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      const record = await storage.getSignatureRecord(shareId, email);
+      res.json({ signed: !!record });
+    } catch (error) {
+      console.error("Error checking signature status:", error);
+      res.status(500).json({ error: "Failed to check signature status" });
     }
   });
 

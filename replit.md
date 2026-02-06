@@ -43,8 +43,16 @@ Documents are the core entity with fields for:
 - Object storage path reference
 - Shareable link ID with public/private visibility
 - NDA requirement configuration
+- Electronic signature requirement (MNDA via SignatureAPI)
 - Permission controls (allowDownload, allowIndexing, allowCopying, allowEmbedding)
 - Analytics (viewCount, downloadCount, uniqueViewCount)
+
+SignatureRecords table tracks MNDA signatures:
+- Document/folder reference
+- Signer name and email
+- SignatureAPI envelope ID
+- Status tracking (pending, completed, declined, expired)
+- Timestamps for creation and completion
 
 DocumentViews table tracks individual views:
 - Document reference
@@ -63,7 +71,19 @@ RESTful API endpoints under `/api/`:
 - `/api/documents/accept-nda/:shareId` - NDA acceptance (returns access token)
 - `/api/documents/view/:shareId` - PDF viewer (requires token if NDA)
 - `/api/documents/download/:shareId` - PDF download (requires token if NDA)
+- `/api/documents/request-signature/:shareId` - Initiate MNDA signing ceremony
+- `/api/webhooks/signatureapi` - SignatureAPI webhook for signature status updates
 - `/api/uploads/request-url` - Presigned URL generation for uploads
+
+### Electronic Signature (MNDA) Flow
+Documents/folders can require legally binding MNDA signatures via SignatureAPI:
+1. Document owner enables `requiresSignature` (depends on `requiresNda`)
+2. Viewer is prompted to enter name and email
+3. Server creates SignatureAPI envelope with MNDA template
+4. Signing ceremony is embedded via iframe with postMessage event handling
+5. On completion, webhook updates signature record status
+6. Signature verified server-side before granting document access
+7. Service implemented in `server/signatureapi.ts`
 
 ### NDA Enforcement
 Documents can require NDA acceptance before viewing:
@@ -97,9 +117,16 @@ Uppy library handles the upload UI with AWS S3-compatible presigned URL flow.
 - Session storage in PostgreSQL `sessions` table
 - User data stored in `users` table
 
+### SignatureAPI Integration
+- **SignatureAPI**: Electronic signature service for legally binding MNDAs
+- Accessed via `SIGNATUREAPI_KEY` secret
+- Webhook endpoint at `/api/webhooks/signatureapi`
+- Optional `SIGNATUREAPI_WEBHOOK_SECRET` for webhook verification
+
 ### Required Environment Variables
 - `DATABASE_URL` - PostgreSQL connection string
 - `SESSION_SECRET` - Session encryption key
+- `SIGNATUREAPI_KEY` - SignatureAPI API key for MNDA signatures
 - `ISSUER_URL` - OpenID Connect issuer (defaults to Replit)
 - `REPL_ID` - Replit environment identifier
 

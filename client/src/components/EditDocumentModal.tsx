@@ -43,6 +43,7 @@ const updateDocumentSchema = z.object({
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   requiresNda: z.boolean(),
+  requiresSignature: z.boolean(),
   ndaText: z.string().nullable().optional(),
   allowDownload: z.boolean(),
   allowPrint: z.boolean(),
@@ -84,6 +85,7 @@ export function EditDocumentModal({
       accessPassword: null,
       allowedEmails: [],
       requiresNda: false,
+      requiresSignature: false,
       ndaText: null,
       allowDownload: true,
       allowPrint: true,
@@ -95,6 +97,7 @@ export function EditDocumentModal({
 
   const visibility = form.watch("visibility");
   const requiresNda = form.watch("requiresNda");
+  const requiresSignature = form.watch("requiresSignature");
   const allowedEmails = form.watch("allowedEmails") || [];
 
   const sendInvitationsMutation = useMutation({
@@ -129,12 +132,13 @@ export function EditDocumentModal({
         accessPassword: document.accessPassword || null,
         allowedEmails: document.allowedEmails || [],
         requiresNda: document.requiresNda,
+        requiresSignature: document.requiresSignature ?? false,
         ndaText: document.ndaText || null,
         allowDownload: document.allowDownload,
         allowPrint: document.allowPrint,
         allowIndexing: document.allowIndexing,
         allowCopying: document.allowCopying,
-        allowEmbedding: document.allowEmbedding as "any" | "none",
+        allowEmbedding: document.allowEmbedding ? "any" : "none",
       });
     }
   }, [document, open, form]);
@@ -360,8 +364,34 @@ export function EditDocumentModal({
                   <FormControl>
                     <Switch
                       checked={field.value}
-                      onCheckedChange={field.onChange}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        if (!checked) form.setValue("requiresSignature", false);
+                      }}
                       data-testid="switch-requires-nda"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="requiresSignature"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <FormLabel className="text-base">Richiedi firma MNDA</FormLabel>
+                    <FormDescription className="text-xs">
+                      Firma elettronica legalmente valida tramite SignatureAPI
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={!requiresNda}
+                      data-testid="switch-requires-signature"
                     />
                   </FormControl>
                 </FormItem>

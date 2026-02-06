@@ -30,6 +30,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
   const [allowCopying, setAllowCopying] = useState(true);
   const [allowEmbedding, setAllowEmbedding] = useState(false);
   const [requiresNda, setRequiresNda] = useState(false);
+  const [requiresSignature, setRequiresSignature] = useState(false);
   const [ndaText, setNdaText] = useState("");
 
   const createMutation = useMutation({
@@ -45,6 +46,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
         allowCopying,
         allowEmbedding,
         requiresNda,
+        requiresSignature,
         ndaText: requiresNda ? ndaText : null,
       });
     },
@@ -70,6 +72,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
     setAllowCopying(true);
     setAllowEmbedding(false);
     setRequiresNda(false);
+    setRequiresSignature(false);
     setNdaText("");
     onOpenChange(false);
   };
@@ -230,8 +233,25 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
               <Switch
                 id="requires-nda"
                 checked={requiresNda}
-                onCheckedChange={setRequiresNda}
+                onCheckedChange={(checked) => {
+                  setRequiresNda(checked);
+                  if (!checked) setRequiresSignature(false);
+                }}
                 data-testid="switch-requires-nda"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma MNDA</Label>
+                <p className="text-xs text-muted-foreground">Firma elettronica legalmente valida tramite SignatureAPI</p>
+              </div>
+              <Switch
+                id="requires-signature"
+                checked={requiresSignature}
+                onCheckedChange={setRequiresSignature}
+                disabled={!requiresNda}
+                data-testid="switch-requires-signature"
               />
             </div>
 

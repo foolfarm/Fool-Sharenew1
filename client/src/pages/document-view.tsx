@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail } from "lucide-react";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { SignatureModal } from "@/components/SignatureModal";
 import type { Document } from "@shared/schema";
 
 export default function DocumentViewPage() {
@@ -19,6 +20,8 @@ export default function DocumentViewPage() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
+  const [signatureModalOpen, setSignatureModalOpen] = useState(false);
+  const [signerEmail, setSignerEmail] = useState<string | null>(null);
 
   const { data: document, isLoading, error } = useQuery<Document>({
     queryKey: ["/api/documents/share", shareId],
@@ -96,6 +99,7 @@ export default function DocumentViewPage() {
       const params = new URLSearchParams();
       if (accessToken) params.set("accessToken", accessToken);
       if (ndaToken) params.set("token", ndaToken);
+      if (signerEmail) params.set("signerEmail", signerEmail);
       if (params.toString()) url += `?${params.toString()}`;
       window.open(url, "_blank");
     }
@@ -294,6 +298,50 @@ export default function DocumentViewPage() {
     );
   }
 
+  // Show signature requirement screen if document requires signature and not yet signed
+  // This replaces the NDA checkbox flow when requiresSignature is true
+  if (document.requiresSignature && !signerEmail) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur-sm">
+          <div className="max-w-5xl mx-auto px-6">
+            <div className="flex items-center justify-between h-14 gap-4">
+              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <FileText className="w-5 h-5" />
+                <span className="font-medium">FoolShare</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+          <div className="w-full max-w-md text-center">
+            <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+              <PenTool className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl font-medium mb-2">{document.title}</h1>
+            <p className="text-sm text-muted-foreground mb-6">
+              Per visualizzare questo documento è necessario firmare un accordo di non divulgazione (MNDA)
+            </p>
+            <Button onClick={() => setSignatureModalOpen(true)} data-testid="button-open-signature">
+              <PenTool className="w-4 h-4 mr-2" />
+              Firma MNDA
+            </Button>
+            <SignatureModal
+              open={signatureModalOpen}
+              onOpenChange={setSignatureModalOpen}
+              shareId={shareId!}
+              documentTitle={document.title}
+              onSignatureComplete={(email) => {
+                setSignerEmail(email);
+              }}
+            />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   // Show NDA acceptance screen if required and not yet accepted
   if (document.requiresNda && !ndaToken) {
     return (
@@ -368,6 +416,7 @@ export default function DocumentViewPage() {
     const params = new URLSearchParams();
     if (accessToken) params.set("accessToken", accessToken);
     if (ndaToken) params.set("token", ndaToken);
+    if (signerEmail) params.set("signerEmail", signerEmail);
     if (params.toString()) url += `?${params.toString()}`;
     return url;
   };

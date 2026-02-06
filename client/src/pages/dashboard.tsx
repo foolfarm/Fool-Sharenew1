@@ -150,6 +150,7 @@ export default function DashboardPage() {
         accessPassword: data.accessPassword,
         allowedEmails: data.allowedEmails,
         requiresNda: data.requiresNda,
+        requiresSignature: data.requiresSignature,
         ndaText: data.ndaText,
         allowDownload: data.allowDownload,
         allowPrint: data.allowPrint,
