@@ -99,6 +99,7 @@ interface EffectiveSettings {
   requiresSignature: boolean;
   ndaText: string | null;
   ndaDocumentPath: string | null;
+  signatureFields: string | null;
 }
 
 async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
@@ -119,6 +120,7 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
         requiresSignature: folder.requiresSignature,
         ndaText: folder.ndaText,
         ndaDocumentPath: folder.ndaDocumentPath,
+        signatureFields: folder.signatureFields,
       };
     }
   }
@@ -141,6 +143,7 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
     requiresSignature: doc.requiresSignature,
     ndaText: doc.ndaText,
     ndaDocumentPath: doc.ndaDocumentPath,
+    signatureFields: doc.signatureFields,
   };
 }
 
@@ -256,6 +259,7 @@ export async function registerRoutes(
         requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
         ndaDocumentPath: z.string().nullable().optional(),
+        signatureFields: z.string().nullable().optional(),
         allowDownload: z.boolean().optional(),
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
@@ -371,6 +375,7 @@ export async function registerRoutes(
         requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
         ndaDocumentPath: z.string().nullable().optional(),
+        signatureFields: z.string().nullable().optional(),
       });
 
       const parsed = folderSchema.safeParse(req.body);
@@ -434,6 +439,7 @@ export async function registerRoutes(
         requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
         ndaDocumentPath: z.string().nullable().optional(),
+        signatureFields: z.string().nullable().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -1103,6 +1109,7 @@ export async function registerRoutes(
         signerName: parsed.data.name,
         ndaText,
         ndaDocumentUrl,
+        signatureFields: settings.signatureFields,
         shareId,
         appDomain,
       });

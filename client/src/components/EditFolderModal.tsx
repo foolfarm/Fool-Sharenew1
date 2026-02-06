@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { X, Folder, Trash2, Send, Upload, Loader2 } from "lucide-react";
+import { X, Folder, Trash2, Send, Upload, Loader2, Plus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Folder as FolderType } from "@shared/schema";
@@ -38,6 +38,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
   const [ndaDocumentPath, setNdaDocumentPath] = useState<string | null>(null);
   const [ndaUploading, setNdaUploading] = useState(false);
   const [ndaFileName, setNdaFileName] = useState<string | null>(null);
+  const [sigFields, setSigFields] = useState<Array<{key: string; type: string; label: string; page: number; top: number; left: number}>>([]);
 
   useEffect(() => {
     if (folder) {
@@ -55,6 +56,11 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
       setNdaText(folder.ndaText || "");
       setNdaDocumentPath(folder.ndaDocumentPath || null);
       setNdaFileName(folder.ndaDocumentPath ? "Documento NDA caricato" : null);
+      if (folder.signatureFields) {
+        try { setSigFields(JSON.parse(folder.signatureFields)); } catch { setSigFields([]); }
+      } else {
+        setSigFields([]);
+      }
     }
   }, [folder]);
 
@@ -75,6 +81,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
         requiresSignature,
         ndaText: requiresNda ? ndaText : null,
         ndaDocumentPath: requiresSignature ? ndaDocumentPath : null,
+        signatureFields: requiresSignature && ndaDocumentPath && sigFields.length > 0 ? JSON.stringify(sigFields) : null,
       });
     },
     onSuccess: () => {
@@ -382,6 +389,141 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
                 {ndaFileName && (
                   <p className="text-xs text-muted-foreground">{ndaFileName}</p>
                 )}
+              </div>
+            )}
+
+            {requiresSignature && ndaFileName && (
+              <div className="p-3 border rounded-lg space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <Label>Campi firma nel PDF</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const newField = {
+                        key: `field_${Date.now()}`,
+                        type: "signature" as const,
+                        label: "",
+                        page: 1,
+                        top: 600,
+                        left: 72,
+                      };
+                      setSigFields([...sigFields, newField]);
+                    }}
+                    data-testid="button-add-signature-field"
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Aggiungi campo
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Configura i campi che il firmatario dovrà compilare nel PDF. Specifica tipo, pagina e posizione (in punti PDF, A4 = 595x842).
+                </p>
+                {sigFields.length === 0 && (
+                  <p className="text-xs text-muted-foreground italic">
+                    Nessun campo configurato. Se il PDF contiene [[signer_signature]], verrà rilevato automaticamente.
+                  </p>
+                )}
+                {sigFields.map((field, index) => (
+                  <div key={field.key} className="p-2 border rounded-md space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-medium">Campo {index + 1}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setSigFields(sigFields.filter((_, i) => i !== index));
+                        }}
+                        data-testid={`button-remove-field-${index}`}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-xs text-muted-foreground">Tipo</label>
+                        <Select
+                          value={field.type}
+                          onValueChange={(v) => {
+                            const updated = [...sigFields];
+                            updated[index] = { ...updated[index], type: v };
+                            setSigFields(updated);
+                          }}
+                        >
+                          <SelectTrigger data-testid={`select-field-type-${index}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="signature">Firma</SelectItem>
+                            <SelectItem value="text_input">Campo testo</SelectItem>
+                            <SelectItem value="initials">Iniziali</SelectItem>
+                            <SelectItem value="recipient_name">Nome firmatario</SelectItem>
+                            <SelectItem value="recipient_email">Email firmatario</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground">Etichetta</label>
+                        <Input
+                          value={field.label}
+                          onChange={(e) => {
+                            const updated = [...sigFields];
+                            updated[index] = { ...updated[index], label: e.target.value };
+                            setSigFields(updated);
+                          }}
+                          placeholder="es. Firma"
+                          data-testid={`input-field-label-${index}`}
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="text-xs text-muted-foreground">Pagina</label>
+                        <Input
+                          type="number"
+                          min={1}
+                          value={field.page}
+                          onChange={(e) => {
+                            const updated = [...sigFields];
+                            updated[index] = { ...updated[index], page: parseInt(e.target.value) || 1 };
+                            setSigFields(updated);
+                          }}
+                          data-testid={`input-field-page-${index}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground">Dall'alto (pt)</label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={field.top}
+                          onChange={(e) => {
+                            const updated = [...sigFields];
+                            updated[index] = { ...updated[index], top: parseInt(e.target.value) || 0 };
+                            setSigFields(updated);
+                          }}
+                          data-testid={`input-field-top-${index}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground">Da sinistra (pt)</label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={field.left}
+                          onChange={(e) => {
+                            const updated = [...sigFields];
+                            updated[index] = { ...updated[index], left: parseInt(e.target.value) || 0 };
+                            setSigFields(updated);
+                          }}
+                          data-testid={`input-field-left-${index}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 

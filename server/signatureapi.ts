@@ -2,6 +2,15 @@ import PDFDocument from "pdfkit";
 import { ObjectStorageService, objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 import { randomUUID } from "crypto";
 
+export interface SignatureFieldConfig {
+  key: string;
+  type: "signature" | "text_input" | "initials" | "recipient_name" | "recipient_email";
+  label: string;
+  page: number;
+  top: number;
+  left: number;
+}
+
 export class SignatureAPIService {
   private apiKey: string;
   private baseUrl = "https://api.signatureapi.com/v1";
@@ -15,6 +24,7 @@ export class SignatureAPIService {
     signerName: string;
     ndaText?: string;
     ndaDocumentUrl?: string;
+    signatureFields?: string | null;
     shareId: string;
     appDomain: string;
   }): Promise<{ envelopeId: string; ceremonyUrl: string }> {
@@ -29,13 +39,56 @@ export class SignatureAPIService {
       );
     }
 
-    const places = [
-      {
-        key: "signer_signature",
-        type: "signature",
+    let fields: SignatureFieldConfig[] = [];
+    if (params.signatureFields) {
+      try {
+        fields = JSON.parse(params.signatureFields);
+      } catch (e) {
+        console.error("Failed to parse signatureFields:", e);
+      }
+    }
+
+    let places: any[];
+    let fixedPositions: any[] | undefined;
+
+    if (params.ndaDocumentUrl && fields.length > 0) {
+      places = fields.map((field) => ({
+        key: field.key,
+        type: field.type,
         recipient_key: "signer",
-      },
-    ];
+      }));
+
+      fixedPositions = fields.map((field) => ({
+        place_key: field.key,
+        page: field.page,
+        top: field.top,
+        left: field.left,
+      }));
+    } else if (params.ndaDocumentUrl) {
+      places = [
+        {
+          key: "signer_signature",
+          type: "signature",
+          recipient_key: "signer",
+        },
+      ];
+      fixedPositions = [
+        {
+          place_key: "signer_signature",
+          page: 1,
+          top: 600,
+          left: 350,
+        },
+      ];
+    } else {
+      places = [
+        {
+          key: "signer_signature",
+          type: "signature",
+          recipient_key: "signer",
+        },
+      ];
+    }
 
     const documentConfig: any = {
       title: "NDA",
@@ -43,15 +96,8 @@ export class SignatureAPIService {
       places,
     };
 
-    if (params.ndaDocumentUrl) {
-      documentConfig.fixed_positions = [
-        {
-          place_key: "signer_signature",
-          page: 1,
-          top: 600,
-          left: 72,
-        },
-      ];
+    if (fixedPositions) {
+      documentConfig.fixed_positions = fixedPositions;
     }
 
     const response = await fetch(`${this.baseUrl}/envelopes`, {
