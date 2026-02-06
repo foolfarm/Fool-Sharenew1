@@ -188,7 +188,7 @@ export default function LandingPage() {
               <span className="text-muted-foreground">in modo professionale</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-10">
-              Carica PDF, ottieni un link e condividi. 
+              Carica Documenti, Crea Data Room ottieni un link e condividi. 
               Traccia le visualizzazioni e proteggi i tuoi documenti con firma NDA.
             </p>
 
