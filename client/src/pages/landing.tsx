@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -7,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 
 export default function LandingPage() {
+  usePageMeta("FoolShare - Condivisione Documenti Sicura e Professionale", "Condividi documenti PDF in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti.");
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploadState, setUploadState] = useState<"idle" | "uploading" | "complete">("idle");

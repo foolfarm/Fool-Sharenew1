@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { FileText, Loader2, Mail, Lock, User } from "lucide-react";
 import { useLocation, Link, Redirect } from "wouter";
 
 export default function AuthPage() {
+  usePageMeta("Accedi | FoolShare", "Accedi a FoolShare per gestire e condividere i tuoi documenti in modo sicuro.");
   const { user, loginMutation, registerMutation } = useAuth();
   const [, navigate] = useLocation();
   

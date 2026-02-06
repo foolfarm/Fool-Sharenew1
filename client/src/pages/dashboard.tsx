@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -84,6 +85,7 @@ function VisibilityBadge({ visibility }: { visibility: string | null }) {
 }
 
 export default function DashboardPage() {
+  usePageMeta("Dashboard | FoolShare", "Gestisci e condividi i tuoi documenti in modo sicuro. Carica PDF, crea cartelle e monitora le visualizzazioni.");
   const { user, logoutMutation } = useAuth();
   const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
   const { toast } = useToast();

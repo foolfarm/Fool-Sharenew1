@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useRoute, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +13,7 @@ import { SignatureModal } from "@/components/SignatureModal";
 import type { Document } from "@shared/schema";
 
 export default function DocumentViewPage() {
+  usePageMeta("Visualizza Documento | FoolShare", "Visualizza il documento condiviso in modo sicuro.");
   const [match, params] = useRoute("/d/:shareId");
   const shareId = params?.shareId;
   const { toast } = useToast();

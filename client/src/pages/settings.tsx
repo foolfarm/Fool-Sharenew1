@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +33,7 @@ import type { User as UserType } from "@shared/schema";
 type SettingsSection = "email" | "billing" | "delete" | "upload" | "appearance" | "domain";
 
 export default function SettingsPage() {
+  usePageMeta("Impostazioni | FoolShare", "Gestisci il tuo account, abbonamento e preferenze FoolShare.");
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const [activeSection, setActiveSection] = useState<SettingsSection>("email");
