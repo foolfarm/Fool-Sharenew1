@@ -321,11 +321,11 @@ export default function DocumentViewPage() {
             </div>
             <h1 className="text-xl font-medium mb-2">{document.title}</h1>
             <p className="text-sm text-muted-foreground mb-6">
-              Per visualizzare questo documento è necessario firmare un accordo di non divulgazione (MNDA)
+              Per visualizzare questo documento è necessario firmare un accordo di non divulgazione (NDA)
             </p>
             <Button onClick={() => setSignatureModalOpen(true)} data-testid="button-open-signature">
               <PenTool className="w-4 h-4 mr-2" />
-              Firma MNDA
+              Firma NDA
             </Button>
             <SignatureModal
               open={signatureModalOpen}

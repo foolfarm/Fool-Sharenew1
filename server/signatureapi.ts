@@ -10,7 +10,7 @@ export class SignatureAPIService {
     this.apiKey = process.env.SIGNATUREAPI_KEY || "";
   }
 
-  async createMndaEnvelope(params: {
+  async createNdaEnvelope(params: {
     signerEmail: string;
     signerName: string;
     ndaText?: string;
@@ -29,17 +29,30 @@ export class SignatureAPIService {
       );
     }
 
-    const documentConfig = {
+    const places = [
+      {
+        key: "signer_signature",
+        type: "signature",
+        recipient_key: "signer",
+      },
+    ];
+
+    const documentConfig: any = {
       title: "NDA",
       url: documentUrl,
-      places: [
-        {
-          key: "signer_signature",
-          type: "signature",
-          recipient_key: "signer",
-        },
-      ],
+      places,
     };
+
+    if (params.ndaDocumentUrl) {
+      documentConfig.fixed_positions = [
+        {
+          place_key: "signer_signature",
+          page: 1,
+          top: 600,
+          left: 72,
+        },
+      ];
+    }
 
     const response = await fetch(`${this.baseUrl}/envelopes`, {
       method: "POST",

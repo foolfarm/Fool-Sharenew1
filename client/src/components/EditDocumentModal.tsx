@@ -418,7 +418,7 @@ export function EditDocumentModal({
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
-                    <FormLabel className="text-base">Richiedi firma MNDA</FormLabel>
+                    <FormLabel className="text-base">Richiedi firma NDA</FormLabel>
                     <FormDescription className="text-xs">
                       Firma elettronica legalmente valida tramite SignatureAPI
                     </FormDescription>

@@ -1098,7 +1098,7 @@ export async function registerRoutes(
 
       const ndaText = settings.ndaText || "This document is confidential. By signing, you agree not to disclose, copy, or distribute its content to any third party without prior written consent.";
 
-      const result = await signatureApiService.createMndaEnvelope({
+      const result = await signatureApiService.createNdaEnvelope({
         signerEmail: parsed.data.email,
         signerName: parsed.data.name,
         ndaText,

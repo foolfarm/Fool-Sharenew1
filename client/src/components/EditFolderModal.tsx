@@ -312,7 +312,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
 
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma MNDA</Label>
+                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma NDA</Label>
                 <p className="text-xs text-muted-foreground">Firma elettronica legalmente valida tramite SignatureAPI</p>
               </div>
               <Switch

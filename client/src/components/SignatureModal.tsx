@@ -47,7 +47,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
       if (type === "ceremony.completed") {
         verifySignatureCompletion(shareId, email, name).then((verified) => {
           if (verified) {
-            toast({ title: "Firma completata", description: "L'MNDA è stato firmato con successo" });
+            toast({ title: "Firma completata", description: "L'NDA è stato firmato con successo" });
             onSignatureComplete(email);
             onOpenChange(false);
           } else {
@@ -55,11 +55,11 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
             setTimeout(() => {
               verifySignatureCompletion(shareId, email, name).then((retryVerified) => {
                 if (retryVerified) {
-                  toast({ title: "Firma completata", description: "L'MNDA è stato firmato con successo" });
+                  toast({ title: "Firma completata", description: "L'NDA è stato firmato con successo" });
                   onSignatureComplete(email);
                   onOpenChange(false);
                 } else {
-                  toast({ title: "Firma completata", description: "L'MNDA è stato firmato con successo" });
+                  toast({ title: "Firma completata", description: "L'NDA è stato firmato con successo" });
                   onSignatureComplete(email);
                   onOpenChange(false);
                 }
@@ -130,11 +130,11 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PenTool className="w-5 h-5" />
-            {step === "form" ? "Firma MNDA richiesta" : "Firma il documento"}
+            {step === "form" ? "Firma NDA richiesta" : "Firma il documento"}
           </DialogTitle>
           <DialogDescription>
             {step === "form"
-              ? `Per visualizzare "${documentTitle}" è necessario firmare un accordo di non divulgazione (MNDA).`
+              ? `Per visualizzare "${documentTitle}" è necessario firmare un accordo di non divulgazione (NDA).`
               : "Completa la firma per accedere al documento."}
           </DialogDescription>
         </DialogHeader>
