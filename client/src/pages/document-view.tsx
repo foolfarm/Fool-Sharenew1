@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { useRoute, Link } from "wouter";
@@ -24,6 +24,14 @@ export default function DocumentViewPage() {
   const [email, setEmail] = useState("");
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [signerEmail, setSignerEmail] = useState<string | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const handleOverlayWheel = useCallback((e: React.WheelEvent) => {
+    try {
+      iframeRef.current?.contentWindow?.scrollBy(0, e.deltaY);
+    } catch {
+    }
+  }, []);
 
   const { data: document, isLoading, error } = useQuery<Document>({
     queryKey: ["/api/documents/share", shareId],
@@ -488,13 +496,24 @@ export default function DocumentViewPage() {
         </div>
       </header>
 
-      <main className="flex-1 bg-muted/30">
+      <main className="flex-1 bg-muted/30 relative">
         <iframe
+          ref={iframeRef}
           src={pdfUrl}
           className="w-full h-full min-h-[calc(100vh-3.5rem)]"
           title={document.title}
           data-testid="iframe-pdf-viewer"
         />
+        {!document.allowCopying && (
+          <div
+            className="absolute inset-0 z-10"
+            style={{ userSelect: "none", cursor: "default" }}
+            onMouseDown={(e) => e.preventDefault()}
+            onContextMenu={(e) => e.preventDefault()}
+            onWheel={handleOverlayWheel}
+            data-testid="overlay-copy-protection"
+          />
+        )}
       </main>
     </div>
   );
