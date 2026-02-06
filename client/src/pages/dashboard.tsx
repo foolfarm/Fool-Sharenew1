@@ -85,6 +85,7 @@ function VisibilityBadge({ visibility }: { visibility: string | null }) {
 
 export default function DashboardPage() {
   const { user, logoutMutation } = useAuth();
+  const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -309,13 +310,22 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {!currentFolderId && (
+            {!currentFolderId && isPro && (
               <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
                 <FolderPlus className="w-4 h-4 mr-1" />
                 Cartella
               </Button>
             )}
-            <Button size="sm" onClick={() => setUploadOpen(true)} data-testid="button-upload">
+            <Button 
+              size="sm" 
+              onClick={() => {
+                if (!isPro && documents && documents.length >= 1) {
+                  toast({ title: "Limite raggiunto", description: "Piano Free: max 1 documento. Passa a Premium per upload illimitati.", variant: "destructive" });
+                  return;
+                }
+                setUploadOpen(true);
+              }} 
+              data-testid="button-upload">
               <Plus className="w-4 h-4 mr-1" />
               Carica
             </Button>
@@ -583,6 +593,7 @@ export default function DashboardPage() {
           }
         }}
         isPending={updateMutation.isPending}
+        isPro={isPro}
       />
 
       <EditFolderModal
@@ -594,6 +605,7 @@ export default function DashboardPage() {
             handleDeleteFolder(editFolderState.folder.id);
           }
         }}
+        isPro={isPro}
       />
 
       <AnalyticsModal

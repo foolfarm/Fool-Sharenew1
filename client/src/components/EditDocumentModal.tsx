@@ -65,6 +65,7 @@ interface EditDocumentModalProps {
   onSave: (data: UpdateDocumentData) => void;
   onDelete: () => void;
   isPending?: boolean;
+  isPro?: boolean;
 }
 
 export function EditDocumentModal({
@@ -75,6 +76,7 @@ export function EditDocumentModal({
   onSave,
   onDelete,
   isPending = false,
+  isPro = false,
 }: EditDocumentModalProps) {
   const { toast } = useToast();
   const [emailInput, setEmailInput] = useState("");
@@ -254,7 +256,7 @@ export function EditDocumentModal({
               )}
             />
 
-            {folders.length > 0 && (
+            {isPro && folders.length > 0 && (
               <FormField
                 control={form.control}
                 name="folderId"
@@ -294,6 +296,7 @@ export function EditDocumentModal({
               />
             )}
 
+            {isPro && (<>
             <FormField
               control={form.control}
               name="visibility"
@@ -398,7 +401,9 @@ export function EditDocumentModal({
                 </div>
               </FormItem>
             )}
+            </>)}
 
+            {isPro && (<>
             <FormField
               control={form.control}
               name="requiresNda"
@@ -672,7 +677,9 @@ export function EditDocumentModal({
                 )}
               />
             )}
+            </>)}
 
+            {isPro && (<>
             <FormField
               control={form.control}
               name="allowDownload"
@@ -771,6 +778,7 @@ export function EditDocumentModal({
                 </FormItem>
               )}
             />
+            </>)}
 
             <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2 pt-6">
               <Button

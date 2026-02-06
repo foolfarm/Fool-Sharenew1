@@ -18,9 +18,10 @@ interface EditFolderModalProps {
   onOpenChange: (open: boolean) => void;
   folder: FolderType | null;
   onDelete?: () => void;
+  isPro?: boolean;
 }
 
-export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFolderModalProps) {
+export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = false }: EditFolderModalProps) {
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private" | "limited">("public");

@@ -304,6 +304,26 @@ export async function registerRoutes(
 
       // Convert allowEmbedding to text for storage
       const updateData: any = { ...parsed.data };
+      
+      // Free user restrictions
+      const user = await storage.getUserById(userId);
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+      if (!isPro) {
+        delete updateData.requiresNda;
+        delete updateData.requiresSignature;
+        delete updateData.ndaText;
+        delete updateData.ndaDocumentPath;
+        delete updateData.signatureFields;
+        delete updateData.visibility;
+        delete updateData.accessPassword;
+        delete updateData.allowedEmails;
+        delete updateData.allowDownload;
+        delete updateData.allowPrint;
+        delete updateData.allowIndexing;
+        delete updateData.allowCopying;
+        delete updateData.allowEmbedding;
+      }
+
       if (parsed.data.allowEmbedding !== undefined) {
         if (typeof parsed.data.allowEmbedding === 'boolean') {
           updateData.allowEmbedding = parsed.data.allowEmbedding ? "any" : "none";
@@ -402,6 +422,13 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
       }
 
+      // Only premium users can create folders
+      const user = await storage.getUserById(userId);
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+      if (!isPro) {
+        return res.status(403).json({ error: "Piano Free: le cartelle sono disponibili solo con Premium." });
+      }
+
       const folder = await storage.createFolder({ ...parsed.data, userId });
       res.status(201).json(folder);
     } catch (error) {
@@ -442,6 +469,13 @@ export async function registerRoutes(
 
       if (folder.userId !== userId) {
         return res.status(403).json({ error: "Forbidden" });
+      }
+
+      // Free user restrictions on folder settings
+      const user = await storage.getUserById(userId);
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+      if (!isPro) {
+        return res.status(403).json({ error: "Piano Free: la modifica delle cartelle è disponibile solo con Premium." });
       }
 
       const updateSchema = z.object({
