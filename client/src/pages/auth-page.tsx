@@ -220,8 +220,8 @@ export default function AuthPage() {
               Condividi documenti in modo professionale
             </h2>
             <p className="text-muted-foreground">
-              Carica Documenti, Crea Data Room ottieni un link e condividi con chiunque. 
-              Monitora visualizzazioni, richiedi firma NDA e molto altro.
+              Carica Documenti e crea Data Room ottieni un link e condividi. 
+              Traccia le visualizzazioni e proteggi i tuoi documenti con firma.
             </p>
           </div>
         </div>
