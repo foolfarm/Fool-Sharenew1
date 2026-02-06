@@ -260,7 +260,7 @@ export async function registerRoutes(
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
         allowCopying: z.boolean().optional(),
-        allowEmbedding: z.boolean().optional(),
+        allowEmbedding: z.union([z.boolean(), z.enum(["any", "none"])]).optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -279,10 +279,14 @@ export async function registerRoutes(
         }
       }
 
-      // Convert boolean allowEmbedding to text for storage
+      // Convert allowEmbedding to text for storage
       const updateData: any = { ...parsed.data };
       if (parsed.data.allowEmbedding !== undefined) {
-        updateData.allowEmbedding = parsed.data.allowEmbedding ? "any" : "none";
+        if (typeof parsed.data.allowEmbedding === 'boolean') {
+          updateData.allowEmbedding = parsed.data.allowEmbedding ? "any" : "none";
+        } else {
+          updateData.allowEmbedding = parsed.data.allowEmbedding;
+        }
       }
 
       const updated = await storage.updateDocument(req.params.id, updateData);

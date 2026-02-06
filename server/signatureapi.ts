@@ -1,3 +1,7 @@
+import PDFDocument from "pdfkit";
+import { ObjectStorageService, objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
+import { randomUUID } from "crypto";
+
 export class SignatureAPIService {
   private apiKey: string;
   private baseUrl = "https://api.signatureapi.com/v1";
@@ -14,41 +18,28 @@ export class SignatureAPIService {
     shareId: string;
     appDomain: string;
   }): Promise<{ envelopeId: string; ceremonyUrl: string }> {
-    let documentConfig: any;
+    let documentUrl: string;
 
     if (params.ndaDocumentUrl) {
-      documentConfig = {
-        title: "NDA",
-        url: params.ndaDocumentUrl,
-        places: [
-          {
-            key: "signer_signature",
-            type: "signature",
-            recipient_key: "signer",
-          },
-        ],
-      };
+      documentUrl = params.ndaDocumentUrl;
     } else {
-      documentConfig = {
-        title: "MNDA",
-        data: {
-          format: "html",
-          content: this.generateMndaHtml(params.ndaText || ""),
-        },
-        places: [
-          {
-            key: "signer_signature",
-            type: "signature",
-            recipient_key: "signer",
-          },
-          {
-            key: "signer_date",
-            type: "date",
-            recipient_key: "signer",
-          },
-        ],
-      };
+      documentUrl = await this.generateAndUploadNdaPdf(
+        params.ndaText ||
+          "This document is confidential. By signing below, you agree not to disclose, copy, or distribute its content to any third party without prior written consent."
+      );
     }
+
+    const documentConfig = {
+      title: "NDA",
+      url: documentUrl,
+      places: [
+        {
+          key: "signer_signature",
+          type: "signature",
+          recipient_key: "signer",
+        },
+      ],
+    };
 
     const response = await fetch(`${this.baseUrl}/envelopes`, {
       method: "POST",
@@ -58,7 +49,8 @@ export class SignatureAPIService {
       },
       body: JSON.stringify({
         title: "Non-Disclosure Agreement (NDA)",
-        message: "Please review and sign the NDA before accessing the document.",
+        message:
+          "Please review and sign the NDA before accessing the document.",
         metadata: { shareId: params.shareId },
         documents: [documentConfig],
         recipients: [
@@ -68,7 +60,6 @@ export class SignatureAPIService {
             name: params.signerName,
             email: params.signerEmail,
             delivery_type: "none",
-            ceremony_creation: "automatic",
             ceremony: {
               authentication: [
                 {
@@ -90,7 +81,9 @@ export class SignatureAPIService {
     if (!response.ok) {
       const error = await response.text();
       console.error("SignatureAPI envelope creation failed:", error);
-      throw new Error(`Failed to create signature envelope: ${response.status}`);
+      throw new Error(
+        `Failed to create signature envelope: ${response.status}`
+      );
     }
 
     const envelope = await response.json();
@@ -108,12 +101,17 @@ export class SignatureAPIService {
     };
   }
 
-  async getEnvelopeStatus(envelopeId: string): Promise<{ status: string; deliverableUrl?: string }> {
-    const response = await fetch(`${this.baseUrl}/envelopes/${envelopeId}`, {
-      headers: {
-        "X-API-Key": this.apiKey,
-      },
-    });
+  async getEnvelopeStatus(
+    envelopeId: string
+  ): Promise<{ status: string; deliverableUrl?: string }> {
+    const response = await fetch(
+      `${this.baseUrl}/envelopes/${envelopeId}`,
+      {
+        headers: {
+          "X-API-Key": this.apiKey,
+        },
+      }
+    );
 
     if (!response.ok) {
       throw new Error(`Failed to get envelope: ${response.status}`);
@@ -126,30 +124,77 @@ export class SignatureAPIService {
     };
   }
 
-  private generateMndaHtml(ndaText: string): string {
-    return `
-      <html>
-        <body style="font-family: Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto;">
-          <h1 style="text-align: center; margin-bottom: 30px;">Mutual Non-Disclosure Agreement</h1>
-          <div style="line-height: 1.6; white-space: pre-wrap;">${this.escapeHtml(ndaText)}</div>
-          <div style="margin-top: 50px; border-top: 1px solid #ccc; padding-top: 20px;">
-            <p><strong>Signature:</strong></p>
-            <p>[[signer_signature]]</p>
-            <p><strong>Date:</strong></p>
-            <p>[[signer_date]]</p>
-          </div>
-        </body>
-      </html>
-    `;
+  private async generateAndUploadNdaPdf(ndaText: string): Promise<string> {
+    const objectStorageService = new ObjectStorageService();
+    const pdfBuffer = await this.createNdaPdf(ndaText);
+
+    const objectId = randomUUID();
+    const objectPath = `/objects/uploads/${objectId}`;
+
+    const privateObjectDir = objectStorageService.getPrivateObjectDir();
+    let entityDir = privateObjectDir;
+    if (!entityDir.endsWith("/")) {
+      entityDir = `${entityDir}/`;
+    }
+    const fullPath = `${entityDir}uploads/${objectId}`;
+
+    const pathParts = fullPath.startsWith("/")
+      ? fullPath.slice(1).split("/")
+      : fullPath.split("/");
+    const bucketName = pathParts[0];
+    const objectName = pathParts.slice(1).join("/");
+
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
+
+    await file.save(pdfBuffer, {
+      contentType: "application/pdf",
+      metadata: {
+        contentType: "application/pdf",
+      },
+    });
+
+    const signedUrl = await objectStorageService.getSignedReadUrl(
+      objectPath,
+      3600
+    );
+    return signedUrl;
   }
 
-  private escapeHtml(text: string): string {
-    return text
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
+  private createNdaPdf(ndaText: string): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const doc = new PDFDocument({
+        size: "A4",
+        margins: { top: 60, bottom: 60, left: 60, right: 60 },
+      });
+
+      const chunks: Buffer[] = [];
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      doc
+        .fontSize(20)
+        .font("Helvetica-Bold")
+        .text("Non-Disclosure Agreement", { align: "center" });
+      doc.moveDown(2);
+
+      doc.fontSize(11).font("Helvetica").text(ndaText, {
+        align: "left",
+        lineGap: 4,
+      });
+
+      doc.moveDown(3);
+      doc.moveTo(60, doc.y).lineTo(535, doc.y).stroke();
+      doc.moveDown(1);
+
+      doc.fontSize(11).font("Helvetica-Bold").text("Signature:");
+      doc.moveDown(0.5);
+      doc.fontSize(11).font("Helvetica").text("[[signer_signature]]");
+      doc.moveDown(1);
+
+      doc.end();
+    });
   }
 }
 
