@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import { ObjectStorageService, objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 import { randomUUID } from "crypto";
+import { detectAndBuildSignatureFields } from "./pdf-signature-detector";
 
 export interface SignatureFieldConfig {
   key: string;
@@ -24,6 +25,7 @@ export class SignatureAPIService {
     signerName: string;
     ndaText?: string;
     ndaDocumentUrl?: string;
+    ndaDocumentPath?: string | null;
     signatureFields?: string | null;
     shareId: string;
     appDomain: string;
@@ -48,7 +50,7 @@ export class SignatureAPIService {
       }
     }
 
-    let places: any[];
+    let places: any[] = [];
     let fixedPositions: any[] | undefined;
 
     if (params.ndaDocumentUrl && fields.length > 0) {
@@ -65,21 +67,40 @@ export class SignatureAPIService {
         left: field.left,
       }));
     } else if (params.ndaDocumentUrl) {
-      places = [
-        {
-          key: "signer_signature",
-          type: "signature",
-          recipient_key: "signer",
-        },
-      ];
-      fixedPositions = [
-        {
-          place_key: "signer_signature",
-          page: 1,
-          top: 600,
-          left: 350,
-        },
-      ];
+      let autoDetected = false;
+
+      try {
+        const pdfBuffer = await this.downloadPdf(params.ndaDocumentUrl, params.ndaDocumentPath);
+        if (pdfBuffer) {
+          const detected = await detectAndBuildSignatureFields(pdfBuffer);
+          if (detected && detected.places.length > 0) {
+            places = detected.places;
+            fixedPositions = detected.fixedPositions;
+            autoDetected = true;
+            console.log(`Auto-detected ${detected.places.length} signature field(s) in PDF`);
+          }
+        }
+      } catch (e) {
+        console.error("Auto-detection of signature fields failed, using fallback:", e);
+      }
+
+      if (!autoDetected) {
+        places = [
+          {
+            key: "signer_signature",
+            type: "signature",
+            recipient_key: "signer",
+          },
+        ];
+        fixedPositions = [
+          {
+            place_key: "signer_signature",
+            page: 1,
+            top: 600,
+            left: 350,
+          },
+        ];
+      }
     } else {
       places = [
         {
@@ -181,6 +202,38 @@ export class SignatureAPIService {
       status: envelope.status,
       deliverableUrl: envelope.deliverable?.url || undefined,
     };
+  }
+
+  private async downloadPdf(
+    documentUrl: string,
+    documentPath?: string | null
+  ): Promise<Buffer | null> {
+    try {
+      if (documentPath) {
+        const objectStorageService = new ObjectStorageService();
+        const pathParts = documentPath.startsWith("/")
+          ? documentPath.slice(1).split("/")
+          : documentPath.split("/");
+        const bucketName = pathParts[0];
+        const objectName = pathParts.slice(1).join("/");
+
+        const bucket = objectStorageClient.bucket(bucketName);
+        const file = bucket.file(objectName);
+        const [contents] = await file.download();
+        return contents;
+      }
+
+      const response = await fetch(documentUrl);
+      if (!response.ok) {
+        console.error("Failed to download PDF from URL:", response.status);
+        return null;
+      }
+      const arrayBuffer = await response.arrayBuffer();
+      return Buffer.from(arrayBuffer);
+    } catch (e) {
+      console.error("Error downloading PDF:", e);
+      return null;
+    }
   }
 
   private async generateAndUploadNdaPdf(ndaText: string): Promise<string> {

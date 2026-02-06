@@ -1164,6 +1164,7 @@ export async function registerRoutes(
         signerName: parsed.data.name,
         ndaText,
         ndaDocumentUrl,
+        ndaDocumentPath: settings.ndaDocumentPath,
         signatureFields: settings.signatureFields,
         shareId,
         appDomain,

@@ -80,10 +80,11 @@ Documents/folders can require legally binding MNDA signatures via SignatureAPI:
 1. Document owner enables `requiresSignature` (depends on `requiresNda`)
 2. Viewer is prompted to enter name and email
 3. Server creates SignatureAPI envelope with MNDA template
-4. Signing ceremony is embedded via iframe with postMessage event handling
-5. On completion, webhook updates signature record status
-6. Signature verified server-side before granting document access
-7. Service implemented in `server/signatureapi.ts`
+4. **Auto-detection**: When a custom NDA PDF is uploaded without manual signature field configuration, the system automatically parses the PDF using pdfjs-dist to find "(firma)" or "signature" text and places signature fields at those locations
+5. Signing ceremony is embedded via iframe with postMessage event handling
+6. On completion, webhook updates signature record status
+7. Signature verified server-side before granting document access
+8. Service implemented in `server/signatureapi.ts`, detection in `server/pdf-signature-detector.ts`
 
 ### NDA Enforcement
 Documents can require NDA acceptance before viewing:
