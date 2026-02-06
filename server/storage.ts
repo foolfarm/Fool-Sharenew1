@@ -1,6 +1,6 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, gte, sql, isNull } from "drizzle-orm";
+import { eq, desc, and, gte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
 
 export interface IStorage {
@@ -40,6 +40,14 @@ export interface IStorage {
   getSignatureRecordByEnvelopeId(envelopeId: string): Promise<SignatureRecord | undefined>;
   createSignatureRecord(record: InsertSignatureRecord): Promise<SignatureRecord>;
   updateSignatureRecord(id: string, data: Partial<InsertSignatureRecord>): Promise<SignatureRecord | undefined>;
+  // Tag management
+  getTagsByUserId(userId: string): Promise<Tag[]>;
+  getTagById(id: string): Promise<Tag | undefined>;
+  createTag(tag: InsertTag): Promise<Tag>;
+  updateTag(id: string, data: Partial<InsertTag>): Promise<Tag | undefined>;
+  deleteTag(id: string): Promise<boolean>;
+  getDocumentTags(documentId: string): Promise<Tag[]>;
+  setDocumentTags(documentId: string, tagIds: string[]): Promise<void>;
 }
 
 function generateShareId(): string {
@@ -309,6 +317,56 @@ class DatabaseStorage implements IStorage {
       .where(eq(signatureRecords.id, id))
       .returning();
     return updatedRecord;
+  }
+
+  async getTagsByUserId(userId: string): Promise<Tag[]> {
+    return db
+      .select()
+      .from(tags)
+      .where(eq(tags.userId, userId))
+      .orderBy(tags.name);
+  }
+
+  async getTagById(id: string): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
+    return tag;
+  }
+
+  async createTag(tag: InsertTag): Promise<Tag> {
+    const [newTag] = await db.insert(tags).values(tag).returning();
+    return newTag;
+  }
+
+  async updateTag(id: string, data: Partial<InsertTag>): Promise<Tag | undefined> {
+    const [updatedTag] = await db
+      .update(tags)
+      .set(data)
+      .where(eq(tags.id, id))
+      .returning();
+    return updatedTag;
+  }
+
+  async deleteTag(id: string): Promise<boolean> {
+    const result = await db.delete(tags).where(eq(tags.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getDocumentTags(documentId: string): Promise<Tag[]> {
+    const rows = await db
+      .select({ tag: tags })
+      .from(documentTags)
+      .innerJoin(tags, eq(documentTags.tagId, tags.id))
+      .where(eq(documentTags.documentId, documentId));
+    return rows.map(r => r.tag);
+  }
+
+  async setDocumentTags(documentId: string, tagIds: string[]): Promise<void> {
+    await db.delete(documentTags).where(eq(documentTags.documentId, documentId));
+    if (tagIds.length > 0) {
+      await db.insert(documentTags).values(
+        tagIds.map(tagId => ({ documentId, tagId }))
+      );
+    }
   }
 }
 

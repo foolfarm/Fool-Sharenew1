@@ -161,7 +161,13 @@ export async function registerRoutes(
     try {
       const userId = req.user.id;
       const docs = await storage.getDocumentsByUserId(userId);
-      res.json(docs.map(normalizeDocumentResponse));
+      const docsWithTags = await Promise.all(
+        docs.map(async (doc) => {
+          const docTags = await storage.getDocumentTags(doc.id);
+          return { ...normalizeDocumentResponse(doc), tags: docTags };
+        })
+      );
+      res.json(docsWithTags);
     } catch (error) {
       console.error("Error fetching documents:", error);
       res.status(500).json({ error: "Failed to fetch documents" });
@@ -578,6 +584,124 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting folder:", error);
       res.status(500).json({ error: "Failed to delete folder" });
+    }
+  });
+
+  // Tag CRUD routes
+  app.get("/api/tags", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const userTags = await storage.getTagsByUserId(userId);
+      res.json(userTags);
+    } catch (error) {
+      console.error("Error fetching tags:", error);
+      res.status(500).json({ error: "Failed to fetch tags" });
+    }
+  });
+
+  app.post("/api/tags", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const tagSchema = z.object({
+        name: z.string().min(1),
+        color: z.string().optional().default("#6366f1"),
+      });
+      const parsed = tagSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+      const tag = await storage.createTag({ ...parsed.data, userId });
+      res.status(201).json(tag);
+    } catch (error) {
+      console.error("Error creating tag:", error);
+      res.status(500).json({ error: "Failed to create tag" });
+    }
+  });
+
+  app.patch("/api/tags/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const tag = await storage.getTagById(req.params.id);
+      if (!tag) return res.status(404).json({ error: "Tag not found" });
+      if (tag.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+
+      const updateSchema = z.object({
+        name: z.string().min(1).optional(),
+        color: z.string().optional(),
+      });
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+      const updated = await storage.updateTag(req.params.id, parsed.data);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating tag:", error);
+      res.status(500).json({ error: "Failed to update tag" });
+    }
+  });
+
+  app.delete("/api/tags/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const tag = await storage.getTagById(req.params.id);
+      if (!tag) return res.status(404).json({ error: "Tag not found" });
+      if (tag.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+
+      await storage.deleteTag(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting tag:", error);
+      res.status(500).json({ error: "Failed to delete tag" });
+    }
+  });
+
+  app.get("/api/documents/:id/tags", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+
+      const docTags = await storage.getDocumentTags(req.params.id);
+      res.json(docTags);
+    } catch (error) {
+      console.error("Error fetching document tags:", error);
+      res.status(500).json({ error: "Failed to fetch document tags" });
+    }
+  });
+
+  app.put("/api/documents/:id/tags", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+
+      const bodySchema = z.object({
+        tagIds: z.array(z.string()),
+      });
+      const parsed = bodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      // Verify all tagIds belong to the authenticated user
+      if (parsed.data.tagIds.length > 0) {
+        const userTags = await storage.getTagsByUserId(userId);
+        const userTagIds = new Set(userTags.map(t => t.id));
+        const invalidTagIds = parsed.data.tagIds.filter(id => !userTagIds.has(id));
+        if (invalidTagIds.length > 0) {
+          return res.status(403).json({ error: "Some tags do not belong to you" });
+        }
+      }
+
+      await storage.setDocumentTags(req.params.id, parsed.data.tagIds);
+      const updatedTags = await storage.getDocumentTags(req.params.id);
+      res.json(updatedTags);
+    } catch (error) {
+      console.error("Error setting document tags:", error);
+      res.status(500).json({ error: "Failed to set document tags" });
     }
   });
 

@@ -45,7 +45,7 @@ import {
   ArrowLeft,
   FolderPlus,
 } from "lucide-react";
-import type { Document, Folder as FolderType } from "@shared/schema";
+import type { Document, Folder as FolderType, Tag } from "@shared/schema";
 import { useLocation, Link } from "wouter";
 import { format } from "date-fns";
 
@@ -109,13 +109,19 @@ export default function DashboardPage() {
     title: "",
   });
 
-  const { data: documents, isLoading: docsLoading } = useQuery<Document[]>({
+  type DocumentWithTags = Document & { tags?: Tag[] };
+  const { data: documents, isLoading: docsLoading } = useQuery<DocumentWithTags[]>({
     queryKey: ["/api/documents"],
   });
 
   const { data: folders, isLoading: foldersLoading } = useQuery<FolderType[]>({
     queryKey: ["/api/folders"],
   });
+
+  const { data: allTags } = useQuery<Tag[]>({
+    queryKey: ["/api/tags"],
+  });
+  const [selectedTagIds, setSelectedTagIds] = useState<Set<string>>(new Set());
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -220,12 +226,14 @@ export default function DashboardPage() {
   const isLoading = docsLoading || foldersLoading;
   const currentFolder = currentFolderId ? folders?.find(f => f.id === currentFolderId) : null;
 
-  // Filter documents by current folder and search
+  // Filter documents by current folder, search, and tags
   const filteredDocuments = documents?.filter((doc) => {
     const matchesFolder = currentFolderId ? doc.folderId === currentFolderId : !doc.folderId;
     const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.originalFilename.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesFolder && matchesSearch;
+      doc.originalFilename.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (doc.tags || []).some(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesTags = selectedTagIds.size === 0 || (doc.tags || []).some(t => selectedTagIds.has(t.id));
+    return matchesFolder && matchesSearch && matchesTags;
   });
 
   // Filter folders by search (only show at root level)
@@ -333,6 +341,47 @@ export default function DashboardPage() {
             </Button>
           </div>
         </div>
+
+        {allTags && allTags.length > 0 && (
+          <div className="flex items-center gap-2 mb-4 flex-wrap">
+            <span className="text-sm text-muted-foreground">Filtra per tag:</span>
+            {allTags.map((tag) => (
+              <Badge
+                key={tag.id}
+                variant={selectedTagIds.has(tag.id) ? "default" : "outline"}
+                className="cursor-pointer toggle-elevate"
+                style={{
+                  backgroundColor: selectedTagIds.has(tag.id) ? tag.color : undefined,
+                  borderColor: tag.color,
+                  color: selectedTagIds.has(tag.id) ? 'white' : tag.color,
+                }}
+                onClick={() => {
+                  const newSet = new Set(selectedTagIds);
+                  if (newSet.has(tag.id)) {
+                    newSet.delete(tag.id);
+                  } else {
+                    newSet.add(tag.id);
+                  }
+                  setSelectedTagIds(newSet);
+                }}
+                data-testid={`badge-tag-filter-${tag.id}`}
+              >
+                {tag.name}
+              </Badge>
+            ))}
+            {selectedTagIds.size > 0 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelectedTagIds(new Set())}
+                className="text-xs"
+                data-testid="button-clear-tag-filter"
+              >
+                Pulisci filtri
+              </Button>
+            )}
+          </div>
+        )}
 
         {isLoading ? (
           <div className="border rounded-lg">
@@ -446,6 +495,20 @@ export default function DashboardPage() {
                                 <p className="text-xs text-muted-foreground truncate">
                                   {doc.originalFilename}
                                 </p>
+                                {doc.tags && doc.tags.length > 0 && (
+                                  <div className="flex items-center gap-1 mt-1 flex-wrap">
+                                    {doc.tags.map((tag) => (
+                                      <span
+                                        key={tag.id}
+                                        className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium"
+                                        style={{ backgroundColor: tag.color + '20', color: tag.color }}
+                                        data-testid={`tag-badge-${doc.id}-${tag.id}`}
+                                      >
+                                        {tag.name}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </TableCell>

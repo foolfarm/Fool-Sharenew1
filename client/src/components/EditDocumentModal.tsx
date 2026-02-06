@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -32,10 +32,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Trash2, Upload, Send, X, Plus, Folder as FolderIcon, Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import type { Document, Folder } from "@shared/schema";
+import type { Document, Folder, Tag } from "@shared/schema";
 
 const updateDocumentSchema = z.object({
   originalFilename: z.string().min(1, "Filename is required"),
@@ -83,6 +83,56 @@ export function EditDocumentModal({
   const [ndaUploading, setNdaUploading] = useState(false);
   const [ndaFileName, setNdaFileName] = useState<string | null>(null);
   const [sigFields, setSigFields] = useState<Array<{key: string; type: string; label: string; page: number; top: number; left: number}>>([]);
+
+  const { data: userTags } = useQuery<Tag[]>({
+    queryKey: ["/api/tags"],
+  });
+
+  const { data: documentTagsData, refetch: refetchDocTags } = useQuery<Tag[]>({
+    queryKey: ["/api/documents", document?.id, "tags"],
+    queryFn: async () => {
+      if (!document) return [];
+      const res = await fetch(`/api/documents/${document.id}/tags`, { credentials: "include" });
+      return res.json();
+    },
+    enabled: !!document,
+  });
+
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState("#6366f1");
+
+  const createTagMutation = useMutation({
+    mutationFn: async (data: { name: string; color: string }) => {
+      const res = await apiRequest("POST", "/api/tags", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      setNewTagName("");
+    },
+  });
+
+  const toggleTagMutation = useMutation({
+    mutationFn: async (tagIds: string[]) => {
+      if (!document) return;
+      await apiRequest("PUT", `/api/documents/${document.id}/tags`, { tagIds });
+    },
+    onSuccess: () => {
+      refetchDocTags();
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    },
+  });
+
+  const deleteTagMutation = useMutation({
+    mutationFn: async (tagId: string) => {
+      await apiRequest("DELETE", `/api/tags/${tagId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      refetchDocTags();
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    },
+  });
 
   const form = useForm<UpdateDocumentData>({
     resolver: zodResolver(updateDocumentSchema),
@@ -786,6 +836,88 @@ export function EditDocumentModal({
               )}
             />
             </>)}
+
+            <div className="space-y-3">
+              <label className="text-sm font-medium">Tag</label>
+              <div className="flex flex-wrap gap-2">
+                {(userTags || []).map((tag) => {
+                  const isAssigned = (documentTagsData || []).some(dt => dt.id === tag.id);
+                  return (
+                    <div key={tag.id} className="flex items-center gap-0.5">
+                      <Badge
+                        variant={isAssigned ? "default" : "outline"}
+                        className="cursor-pointer toggle-elevate"
+                        style={{
+                          backgroundColor: isAssigned ? tag.color : undefined,
+                          borderColor: tag.color,
+                          color: isAssigned ? 'white' : tag.color,
+                        }}
+                        onClick={() => {
+                          const currentIds = (documentTagsData || []).map(dt => dt.id);
+                          const newIds = isAssigned
+                            ? currentIds.filter(id => id !== tag.id)
+                            : [...currentIds, tag.id];
+                          toggleTagMutation.mutate(newIds);
+                        }}
+                        data-testid={`badge-tag-toggle-${tag.id}`}
+                      >
+                        {tag.name}
+                      </Badge>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-5 w-5"
+                        onClick={() => {
+                          if (confirm(`Eliminare il tag "${tag.name}"?`)) {
+                            deleteTagMutation.mutate(tag.id);
+                          }
+                        }}
+                        data-testid={`button-delete-tag-${tag.id}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={newTagColor}
+                  onChange={(e) => setNewTagColor(e.target.value)}
+                  className="w-8 h-8 rounded cursor-pointer border-0"
+                  data-testid="input-tag-color"
+                />
+                <Input
+                  placeholder="Nuovo tag..."
+                  value={newTagName}
+                  onChange={(e) => setNewTagName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && newTagName.trim()) {
+                      e.preventDefault();
+                      createTagMutation.mutate({ name: newTagName.trim(), color: newTagColor });
+                    }
+                  }}
+                  className="flex-1"
+                  data-testid="input-new-tag-name"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (newTagName.trim()) {
+                      createTagMutation.mutate({ name: newTagName.trim(), color: newTagColor });
+                    }
+                  }}
+                  disabled={!newTagName.trim() || createTagMutation.isPending}
+                  data-testid="button-create-tag"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
 
             <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2 pt-6">
               <Button

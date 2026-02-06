@@ -57,6 +57,12 @@ Documents are the core entity with fields for:
 - Permission controls (allowDownload, allowIndexing, allowCopying, allowEmbedding)
 - Analytics (viewCount, downloadCount, uniqueViewCount)
 
+Tags table for document organization:
+- Per-user tags with name and color
+- Many-to-many relationship via document_tags join table
+- Tags can be filtered in dashboard and searched by name
+- Tag assignment validates ownership (cross-user tag injection prevented)
+
 SignatureRecords table tracks MNDA signatures:
 - Document/folder reference
 - Signer name and email
