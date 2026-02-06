@@ -70,7 +70,9 @@ export class SignatureAPIService {
       let autoDetected = false;
 
       try {
+        console.log(`[SignatureAPI] Attempting PDF auto-detection. Path: ${params.ndaDocumentPath}, URL available: ${!!params.ndaDocumentUrl}`);
         const pdfBuffer = await this.downloadPdf(params.ndaDocumentUrl, params.ndaDocumentPath);
+        console.log(`[SignatureAPI] PDF download result: ${pdfBuffer ? `${pdfBuffer.length} bytes` : 'null'}`);
         if (pdfBuffer) {
           const detected = await detectAndBuildSignatureFields(pdfBuffer);
           if (detected && detected.places.length > 0) {
@@ -209,16 +211,9 @@ export class SignatureAPIService {
     documentPath?: string | null
   ): Promise<Buffer | null> {
     try {
-      if (documentPath) {
+      if (documentPath && documentPath.startsWith("/objects/")) {
         const objectStorageService = new ObjectStorageService();
-        const pathParts = documentPath.startsWith("/")
-          ? documentPath.slice(1).split("/")
-          : documentPath.split("/");
-        const bucketName = pathParts[0];
-        const objectName = pathParts.slice(1).join("/");
-
-        const bucket = objectStorageClient.bucket(bucketName);
-        const file = bucket.file(objectName);
+        const file = await objectStorageService.getObjectEntityFile(documentPath);
         const [contents] = await file.download();
         return contents;
       }

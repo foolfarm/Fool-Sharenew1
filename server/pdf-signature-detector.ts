@@ -8,18 +8,26 @@ export interface DetectedSignaturePosition {
   width: number;
 }
 
-const FIRMA_PATTERNS = [
-  /\(firma\)/i,
-  /\bfirma\b/i,
-  /\bsignature\b/i,
-  /\(signature\)/i,
-];
+function isSignatureLabel(text: string): boolean {
+  const trimmed = text.trim();
+
+  if (/^\(firma\)$/i.test(trimmed)) return true;
+  if (/^\(signature\)$/i.test(trimmed)) return true;
+
+  if (/^firma$/i.test(trimmed)) return true;
+  if (/^signature$/i.test(trimmed)) return true;
+
+  if (/^firma\s*[:.]?\s*$/i.test(trimmed)) return true;
+  if (/^signature\s*[:.]?\s*$/i.test(trimmed)) return true;
+
+  return false;
+}
 
 function transformPoint(
   transform: number[],
   viewportTransform: number[]
 ): { x: number; y: number } {
-  const combined = pdfjsLib.Util.transform(viewportTransform, transform);
+  const combined = (pdfjsLib as any).Util.transform(viewportTransform, transform);
   return { x: combined[4], y: combined[5] };
 }
 
@@ -30,38 +38,47 @@ export async function detectSignaturePositions(
   const doc = await getDocument({ data, useSystemFonts: true }).promise;
   const positions: DetectedSignaturePosition[] = [];
 
+  console.log(`[Signature Detector] Scanning ${doc.numPages} pages...`);
+
   for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
     const page = await doc.getPage(pageNum);
     const viewport = page.getViewport({ scale: 1.0 });
     const textContent = await page.getTextContent();
 
-    for (const item of textContent.items) {
-      const textItem = item as any;
+    const allItems = textContent.items as any[];
+
+    for (let i = 0; i < allItems.length; i++) {
+      const textItem = allItems[i];
       if (!textItem.str || !textItem.transform) continue;
 
       const text = textItem.str.trim();
-      const matched = FIRMA_PATTERNS.some((pattern) => pattern.test(text));
 
-      if (matched) {
+      if (text.toLowerCase().includes("firma") || text.toLowerCase().includes("signature")) {
         const point = transformPoint(textItem.transform, viewport.transform);
-        const textHeight = textItem.height || 12;
-
-        const signatureTop = point.y - textHeight - 50;
-        const signatureLeft = point.x;
-
-        positions.push({
-          page: pageNum,
-          top: Math.max(0, Math.round(signatureTop)),
-          left: Math.max(0, Math.round(signatureLeft)),
-          width: 200,
-        });
+        console.log(`[Signature Detector] Page ${pageNum}: found "${text}" at x=${Math.round(point.x)}, y=${Math.round(point.y)}, len=${text.length}, isLabel=${isSignatureLabel(text)}`);
       }
+
+      if (!isSignatureLabel(text)) continue;
+
+      const point = transformPoint(textItem.transform, viewport.transform);
+      const textHeight = textItem.height || 12;
+
+      const signatureTop = point.y - textHeight - 40;
+      const signatureLeft = point.x;
+
+      positions.push({
+        page: pageNum,
+        top: Math.max(0, Math.round(signatureTop)),
+        left: Math.max(0, Math.round(signatureLeft)),
+        width: 200,
+      });
     }
   }
 
   await doc.destroy();
 
   const deduped = deduplicatePositions(positions);
+  console.log(`[Signature Detector] Found ${deduped.length} signature position(s) after dedup (from ${positions.length} raw)`);
   return deduped;
 }
 
@@ -74,8 +91,8 @@ function deduplicatePositions(
     const isDuplicate = result.some(
       (existing) =>
         existing.page === pos.page &&
-        Math.abs(existing.top - pos.top) < 30 &&
-        Math.abs(existing.left - pos.left) < 30
+        Math.abs(existing.top - pos.top) < 40 &&
+        Math.abs(existing.left - pos.left) < 40
     );
     if (!isDuplicate) {
       result.push(pos);
@@ -99,10 +116,11 @@ export async function detectAndBuildSignatureFields(
   const positions = await detectSignaturePositions(pdfBuffer);
 
   if (positions.length === 0) {
+    console.log("[Signature Detector] No signature positions detected, using fallback");
     return null;
   }
 
-  console.log("Detected signature positions:", JSON.stringify(positions, null, 2));
+  console.log("[Signature Detector] Final positions:", JSON.stringify(positions, null, 2));
 
   const places = positions.map((pos, idx) => ({
     key: `auto_signature_${idx + 1}`,
