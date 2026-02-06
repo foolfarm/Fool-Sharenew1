@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { X, Folder, Trash2, Send } from "lucide-react";
+import { X, Folder, Trash2, Send, Upload, Loader2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Folder as FolderType } from "@shared/schema";
@@ -35,6 +35,9 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
   const [requiresNda, setRequiresNda] = useState(false);
   const [requiresSignature, setRequiresSignature] = useState(false);
   const [ndaText, setNdaText] = useState("");
+  const [ndaDocumentPath, setNdaDocumentPath] = useState<string | null>(null);
+  const [ndaUploading, setNdaUploading] = useState(false);
+  const [ndaFileName, setNdaFileName] = useState<string | null>(null);
 
   useEffect(() => {
     if (folder) {
@@ -50,6 +53,8 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
       setRequiresNda(folder.requiresNda);
       setRequiresSignature(folder.requiresSignature ?? false);
       setNdaText(folder.ndaText || "");
+      setNdaDocumentPath(folder.ndaDocumentPath || null);
+      setNdaFileName(folder.ndaDocumentPath ? "Documento NDA caricato" : null);
     }
   }, [folder]);
 
@@ -69,6 +74,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
         requiresNda,
         requiresSignature,
         ndaText: requiresNda ? ndaText : null,
+        ndaDocumentPath: requiresSignature ? ndaDocumentPath : null,
       });
     },
     onSuccess: () => {
@@ -94,6 +100,36 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
       toast({ title: "Errore", description: "Impossibile inviare gli inviti", variant: "destructive" });
     },
   });
+
+  const handleNdaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      toast({ title: "Errore", description: "Il documento NDA deve essere un file PDF", variant: "destructive" });
+      return;
+    }
+    setNdaUploading(true);
+    try {
+      const res = await apiRequest("POST", "/api/uploads/request-url", {
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+      });
+      const { uploadURL, objectPath } = await res.json();
+      await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+      setNdaDocumentPath(objectPath);
+      setNdaFileName(file.name);
+      toast({ title: "NDA caricato" });
+    } catch (error) {
+      toast({ title: "Errore", description: "Impossibile caricare il documento NDA", variant: "destructive" });
+    } finally {
+      setNdaUploading(false);
+    }
+  };
 
   const addEmail = () => {
     const trimmed = emailInput.trim().toLowerCase();
@@ -288,7 +324,68 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete }: EditFo
               />
             </div>
 
-            {requiresNda && (
+            {requiresSignature && (
+              <div className="p-3 border rounded-lg space-y-3">
+                <Label>Documento NDA (PDF)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Carica il tuo documento NDA in formato PDF. Aggiungi il testo [[signer_signature]] nel PDF dove vuoi che appaia la firma.
+                </p>
+                <div className="flex items-center gap-2">
+                  <label className="flex-1">
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      className="hidden"
+                      onChange={handleNdaUpload}
+                      data-testid="input-nda-upload"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={(e) => {
+                        const input = (e.currentTarget.parentElement as HTMLLabelElement).querySelector('input');
+                        input?.click();
+                      }}
+                      disabled={ndaUploading}
+                      data-testid="button-upload-nda"
+                    >
+                      {ndaUploading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Caricamento...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 mr-2" />
+                          {ndaFileName ? "Sostituisci NDA" : "Carica NDA"}
+                        </>
+                      )}
+                    </Button>
+                  </label>
+                  {ndaFileName && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setNdaDocumentPath(null);
+                        setNdaFileName(null);
+                      }}
+                      data-testid="button-remove-nda"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                {ndaFileName && (
+                  <p className="text-xs text-muted-foreground">{ndaFileName}</p>
+                )}
+              </div>
+            )}
+
+            {requiresNda && !requiresSignature && (
               <div className="space-y-2">
                 <Label htmlFor="nda-text">Testo NDA</Label>
                 <Textarea

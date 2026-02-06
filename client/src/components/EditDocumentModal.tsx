@@ -33,7 +33,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Trash2, Upload, Send, X, Plus, Folder as FolderIcon } from "lucide-react";
+import { Trash2, Upload, Send, X, Plus, Folder as FolderIcon, Loader2 } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import type { Document, Folder } from "@shared/schema";
 
 const updateDocumentSchema = z.object({
@@ -45,6 +46,7 @@ const updateDocumentSchema = z.object({
   requiresNda: z.boolean(),
   requiresSignature: z.boolean(),
   ndaText: z.string().nullable().optional(),
+  ndaDocumentPath: z.string().nullable().optional(),
   allowDownload: z.boolean(),
   allowPrint: z.boolean(),
   allowIndexing: z.boolean(),
@@ -75,6 +77,8 @@ export function EditDocumentModal({
 }: EditDocumentModalProps) {
   const { toast } = useToast();
   const [emailInput, setEmailInput] = useState("");
+  const [ndaUploading, setNdaUploading] = useState(false);
+  const [ndaFileName, setNdaFileName] = useState<string | null>(null);
 
   const form = useForm<UpdateDocumentData>({
     resolver: zodResolver(updateDocumentSchema),
@@ -87,6 +91,7 @@ export function EditDocumentModal({
       requiresNda: false,
       requiresSignature: false,
       ndaText: null,
+      ndaDocumentPath: null,
       allowDownload: true,
       allowPrint: true,
       allowIndexing: true,
@@ -125,6 +130,7 @@ export function EditDocumentModal({
     if (document && open) {
       const filenameWithoutExt = document.originalFilename.replace(/\.[^.]+$/, "");
       
+      setNdaFileName(document.ndaDocumentPath ? "Documento NDA caricato" : null);
       form.reset({
         originalFilename: filenameWithoutExt,
         folderId: document.folderId || null,
@@ -134,6 +140,7 @@ export function EditDocumentModal({
         requiresNda: document.requiresNda,
         requiresSignature: document.requiresSignature ?? false,
         ndaText: document.ndaText || null,
+        ndaDocumentPath: document.ndaDocumentPath || null,
         allowDownload: document.allowDownload,
         allowPrint: document.allowPrint,
         allowIndexing: document.allowIndexing,
@@ -142,6 +149,36 @@ export function EditDocumentModal({
       });
     }
   }, [document, open, form]);
+
+  const handleNdaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      toast({ title: "Errore", description: "Il documento NDA deve essere un file PDF", variant: "destructive" });
+      return;
+    }
+    setNdaUploading(true);
+    try {
+      const res = await apiRequest("POST", "/api/uploads/request-url", {
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+      });
+      const { uploadURL, objectPath } = await res.json();
+      await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+      form.setValue("ndaDocumentPath", objectPath);
+      setNdaFileName(file.name);
+      toast({ title: "NDA caricato", description: "Il documento NDA è stato caricato con successo" });
+    } catch (error) {
+      toast({ title: "Errore", description: "Impossibile caricare il documento NDA", variant: "destructive" });
+    } finally {
+      setNdaUploading(false);
+    }
+  };
 
   const handleSubmit = (data: UpdateDocumentData) => {
     onSave(data);
@@ -398,7 +435,68 @@ export function EditDocumentModal({
               )}
             />
 
-            {requiresNda && (
+            {requiresSignature && (
+              <div className="p-3 border rounded-lg space-y-3">
+                <Label>Documento NDA (PDF)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Carica il tuo documento NDA in formato PDF. Aggiungi il testo [[signer_signature]] nel PDF dove vuoi che appaia la firma.
+                </p>
+                <div className="flex items-center gap-2">
+                  <label className="flex-1">
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      className="hidden"
+                      onChange={handleNdaUpload}
+                      data-testid="input-nda-upload"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={(e) => {
+                        const input = (e.currentTarget.parentElement as HTMLLabelElement).querySelector('input');
+                        input?.click();
+                      }}
+                      disabled={ndaUploading}
+                      data-testid="button-upload-nda"
+                    >
+                      {ndaUploading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Caricamento...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 mr-2" />
+                          {ndaFileName ? "Sostituisci NDA" : "Carica NDA"}
+                        </>
+                      )}
+                    </Button>
+                  </label>
+                  {ndaFileName && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        form.setValue("ndaDocumentPath", null);
+                        setNdaFileName(null);
+                      }}
+                      data-testid="button-remove-nda"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                {ndaFileName && (
+                  <p className="text-xs text-muted-foreground">{ndaFileName}</p>
+                )}
+              </div>
+            )}
+
+            {requiresNda && !requiresSignature && (
               <FormField
                 control={form.control}
                 name="ndaText"

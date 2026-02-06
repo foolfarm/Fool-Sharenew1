@@ -22,6 +22,7 @@ export const folders = pgTable("folders", {
   requiresNda: boolean("requires_nda").notNull().default(false),
   requiresSignature: boolean("requires_signature").notNull().default(false),
   ndaText: text("nda_text"),
+  ndaDocumentPath: text("nda_document_path"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -42,6 +43,7 @@ export const documents = pgTable("documents", {
   requiresNda: boolean("requires_nda").notNull().default(false),
   requiresSignature: boolean("requires_signature").notNull().default(false),
   ndaText: text("nda_text"),
+  ndaDocumentPath: text("nda_document_path"),
   viewCount: integer("view_count").notNull().default(0),
   downloadCount: integer("download_count").notNull().default(0),
   allowDownload: boolean("allow_download").notNull().default(true),
@@ -73,6 +75,7 @@ export const insertFolderSchema = createInsertSchema(folders).omit({
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),
+  ndaDocumentPath: z.string().nullable().optional(),
 });
 
 export const insertDocumentSchema = createInsertSchema(documents).omit({
@@ -88,6 +91,7 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),
+  ndaDocumentPath: z.string().nullable().optional(),
   allowEmbedding: z.boolean().optional(),
 });
 

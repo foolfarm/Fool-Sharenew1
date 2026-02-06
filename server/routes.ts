@@ -98,6 +98,7 @@ interface EffectiveSettings {
   requiresNda: boolean;
   requiresSignature: boolean;
   ndaText: string | null;
+  ndaDocumentPath: string | null;
 }
 
 async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
@@ -117,6 +118,7 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
         requiresNda: folder.requiresNda,
         requiresSignature: folder.requiresSignature,
         ndaText: folder.ndaText,
+        ndaDocumentPath: folder.ndaDocumentPath,
       };
     }
   }
@@ -138,6 +140,7 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
     requiresNda: doc.requiresNda,
     requiresSignature: doc.requiresSignature,
     ndaText: doc.ndaText,
+    ndaDocumentPath: doc.ndaDocumentPath,
   };
 }
 
@@ -252,6 +255,7 @@ export async function registerRoutes(
         requiresNda: z.boolean().optional(),
         requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
+        ndaDocumentPath: z.string().nullable().optional(),
         allowDownload: z.boolean().optional(),
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
@@ -362,6 +366,7 @@ export async function registerRoutes(
         requiresNda: z.boolean().optional(),
         requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
+        ndaDocumentPath: z.string().nullable().optional(),
       });
 
       const parsed = folderSchema.safeParse(req.body);
@@ -424,6 +429,7 @@ export async function registerRoutes(
         requiresNda: z.boolean().optional(),
         requiresSignature: z.boolean().optional(),
         ndaText: z.string().nullable().optional(),
+        ndaDocumentPath: z.string().nullable().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -1070,6 +1076,13 @@ export async function registerRoutes(
         return res.status(400).json({ error: "This document does not require a signature" });
       }
 
+      let ndaDocumentUrl: string | undefined;
+      if (settings.ndaDocumentPath) {
+        const { ObjectStorageService } = await import("./replit_integrations/object_storage/objectStorage");
+        const objectStorageService = new ObjectStorageService();
+        ndaDocumentUrl = await objectStorageService.getSignedReadUrl(settings.ndaDocumentPath, 3600);
+      }
+
       const existingSignature = await storage.getSignatureRecord(shareId, parsed.data.email);
       if (existingSignature) {
         return res.json({ alreadySigned: true });
@@ -1085,6 +1098,7 @@ export async function registerRoutes(
         signerEmail: parsed.data.email,
         signerName: parsed.data.name,
         ndaText,
+        ndaDocumentUrl,
         shareId,
         appDomain,
       });

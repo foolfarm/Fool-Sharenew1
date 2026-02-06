@@ -9,10 +9,47 @@ export class SignatureAPIService {
   async createMndaEnvelope(params: {
     signerEmail: string;
     signerName: string;
-    ndaText: string;
+    ndaText?: string;
+    ndaDocumentUrl?: string;
     shareId: string;
     appDomain: string;
   }): Promise<{ envelopeId: string; ceremonyUrl: string }> {
+    let documentConfig: any;
+
+    if (params.ndaDocumentUrl) {
+      documentConfig = {
+        title: "NDA",
+        url: params.ndaDocumentUrl,
+        places: [
+          {
+            key: "signer_signature",
+            type: "signature",
+            recipient_key: "signer",
+          },
+        ],
+      };
+    } else {
+      documentConfig = {
+        title: "MNDA",
+        data: {
+          format: "html",
+          content: this.generateMndaHtml(params.ndaText || ""),
+        },
+        places: [
+          {
+            key: "signer_signature",
+            type: "signature",
+            recipient_key: "signer",
+          },
+          {
+            key: "signer_date",
+            type: "date",
+            recipient_key: "signer",
+          },
+        ],
+      };
+    }
+
     const response = await fetch(`${this.baseUrl}/envelopes`, {
       method: "POST",
       headers: {
@@ -20,30 +57,10 @@ export class SignatureAPIService {
         "X-API-Key": this.apiKey,
       },
       body: JSON.stringify({
-        title: "Mutual Non-Disclosure Agreement (MNDA)",
-        message: "Please review and sign the MNDA before accessing the document.",
+        title: "Non-Disclosure Agreement (NDA)",
+        message: "Please review and sign the NDA before accessing the document.",
         metadata: { shareId: params.shareId },
-        documents: [
-          {
-            title: "MNDA",
-            data: {
-              format: "html",
-              content: this.generateMndaHtml(params.ndaText),
-            },
-            places: [
-              {
-                key: "signer_signature",
-                type: "signature",
-                recipient_key: "signer",
-              },
-              {
-                key: "signer_date",
-                type: "date",
-                recipient_key: "signer",
-              },
-            ],
-          },
-        ],
+        documents: [documentConfig],
         recipients: [
           {
             key: "signer",
