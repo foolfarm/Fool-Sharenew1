@@ -129,19 +129,19 @@ export default function LandingPage() {
   };
 
   const freeFeatures = [
-    "Upload PDF illimitati",
+    "Upload 1 PDF",
     "Link condivisibili",
     "Visualizzatore integrato",
     "Statistiche visualizzazioni",
-    "Max 4 firme NDA/mese",
   ];
 
   const premiumFeatures = [
     "Tutto del piano Free",
     "Firme NDA illimitate",
     "Analytics avanzate",
-    "Dominio personalizzato",
+    "Condivisioni Documenti e Cartelle",
     "Rimozione branding",
+    "Setting Avanzati",
   ];
 
   return (
