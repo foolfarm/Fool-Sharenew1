@@ -1,14 +1,14 @@
-import { documents, documentViews, type Document, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, sql, isNull } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
 
 export interface IStorage {
-  getDocumentsByUserId(userId: string): Promise<Document[]>;
-  getDocumentById(id: string): Promise<Document | undefined>;
-  getDocumentByShareId(shareId: string): Promise<Document | undefined>;
-  createDocument(doc: InsertDocument): Promise<Document>;
-  updateDocument(id: string, data: Partial<InsertDocument>): Promise<Document | undefined>;
+  getDocumentsByUserId(userId: string): Promise<DocumentDB[]>;
+  getDocumentById(id: string): Promise<DocumentDB | undefined>;
+  getDocumentByShareId(shareId: string): Promise<DocumentDB | undefined>;
+  createDocument(doc: InsertDocument): Promise<DocumentDB>;
+  updateDocument(id: string, data: Partial<InsertDocument>): Promise<DocumentDB | undefined>;
   deleteDocument(id: string): Promise<boolean>;
   incrementViewCount(shareId: string): Promise<void>;
   incrementDownloadCount(shareId: string): Promise<void>;
@@ -34,7 +34,12 @@ export interface IStorage {
   createFolder(folder: InsertFolder): Promise<Folder>;
   updateFolder(id: string, data: Partial<InsertFolder>): Promise<Folder | undefined>;
   deleteFolder(id: string): Promise<boolean>;
-  getDocumentsByFolderId(folderId: string): Promise<Document[]>;
+  getDocumentsByFolderId(folderId: string): Promise<DocumentDB[]>;
+  // Signature records
+  getSignatureRecord(shareId: string, signerEmail: string): Promise<SignatureRecord | undefined>;
+  getSignatureRecordByEnvelopeId(envelopeId: string): Promise<SignatureRecord | undefined>;
+  createSignatureRecord(record: InsertSignatureRecord): Promise<SignatureRecord>;
+  updateSignatureRecord(id: string, data: Partial<InsertSignatureRecord>): Promise<SignatureRecord | undefined>;
 }
 
 function generateShareId(): string {
@@ -42,7 +47,7 @@ function generateShareId(): string {
 }
 
 class DatabaseStorage implements IStorage {
-  async getDocumentsByUserId(userId: string): Promise<Document[]> {
+  async getDocumentsByUserId(userId: string): Promise<DocumentDB[]> {
     return db
       .select()
       .from(documents)
@@ -50,17 +55,17 @@ class DatabaseStorage implements IStorage {
       .orderBy(desc(documents.createdAt));
   }
 
-  async getDocumentById(id: string): Promise<Document | undefined> {
+  async getDocumentById(id: string): Promise<DocumentDB | undefined> {
     const [doc] = await db.select().from(documents).where(eq(documents.id, id));
     return doc;
   }
 
-  async getDocumentByShareId(shareId: string): Promise<Document | undefined> {
+  async getDocumentByShareId(shareId: string): Promise<DocumentDB | undefined> {
     const [doc] = await db.select().from(documents).where(eq(documents.shareId, shareId));
     return doc;
   }
 
-  async createDocument(doc: InsertDocument): Promise<Document> {
+  async createDocument(doc: InsertDocument): Promise<DocumentDB> {
     const shareId = doc.shareId || generateShareId();
     const [newDoc] = await db
       .insert(documents)
@@ -69,7 +74,7 @@ class DatabaseStorage implements IStorage {
     return newDoc;
   }
 
-  async updateDocument(id: string, data: Partial<InsertDocument>): Promise<Document | undefined> {
+  async updateDocument(id: string, data: Partial<InsertDocument>): Promise<DocumentDB | undefined> {
     const [updatedDoc] = await db
       .update(documents)
       .set({ ...data, updatedAt: new Date() })
@@ -261,12 +266,49 @@ class DatabaseStorage implements IStorage {
     return result.length > 0;
   }
 
-  async getDocumentsByFolderId(folderId: string): Promise<Document[]> {
+  async getDocumentsByFolderId(folderId: string): Promise<DocumentDB[]> {
     return db
       .select()
       .from(documents)
       .where(eq(documents.folderId, folderId))
       .orderBy(desc(documents.createdAt));
+  }
+
+  async getSignatureRecord(shareId: string, signerEmail: string): Promise<SignatureRecord | undefined> {
+    const [record] = await db
+      .select()
+      .from(signatureRecords)
+      .where(and(
+        eq(signatureRecords.shareId, shareId),
+        eq(signatureRecords.signerEmail, signerEmail),
+        eq(signatureRecords.status, "completed")
+      ));
+    return record;
+  }
+
+  async getSignatureRecordByEnvelopeId(envelopeId: string): Promise<SignatureRecord | undefined> {
+    const [record] = await db
+      .select()
+      .from(signatureRecords)
+      .where(eq(signatureRecords.envelopeId, envelopeId));
+    return record;
+  }
+
+  async createSignatureRecord(record: InsertSignatureRecord): Promise<SignatureRecord> {
+    const [newRecord] = await db
+      .insert(signatureRecords)
+      .values(record)
+      .returning();
+    return newRecord;
+  }
+
+  async updateSignatureRecord(id: string, data: Partial<InsertSignatureRecord>): Promise<SignatureRecord | undefined> {
+    const [updatedRecord] = await db
+      .update(signatureRecords)
+      .set(data)
+      .where(eq(signatureRecords.id, id))
+      .returning();
+    return updatedRecord;
   }
 }
 

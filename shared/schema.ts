@@ -20,6 +20,7 @@ export const folders = pgTable("folders", {
   allowCopying: boolean("allow_copying").notNull().default(true),
   allowEmbedding: boolean("allow_embedding").notNull().default(false),
   requiresNda: boolean("requires_nda").notNull().default(false),
+  requiresSignature: boolean("requires_signature").notNull().default(false),
   ndaText: text("nda_text"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -39,6 +40,7 @@ export const documents = pgTable("documents", {
   accessPassword: text("access_password"), // for private visibility
   allowedEmails: text("allowed_emails").array(), // for limited visibility
   requiresNda: boolean("requires_nda").notNull().default(false),
+  requiresSignature: boolean("requires_signature").notNull().default(false),
   ndaText: text("nda_text"),
   viewCount: integer("view_count").notNull().default(0),
   downloadCount: integer("download_count").notNull().default(0),
@@ -103,3 +105,23 @@ export type DocumentDB = typeof documents.$inferSelect;
 export type Document = Omit<DocumentDB, 'allowEmbedding'> & { allowEmbedding: boolean };
 export type InsertDocumentView = z.infer<typeof insertDocumentViewSchema>;
 export type DocumentView = typeof documentViews.$inferSelect;
+
+export const signatureRecords = pgTable("signature_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: varchar("document_id").references(() => documents.id, { onDelete: "cascade" }),
+  shareId: varchar("share_id").notNull(),
+  signerEmail: text("signer_email").notNull(),
+  signerName: text("signer_name"),
+  envelopeId: text("envelope_id").notNull(),
+  status: text("status").notNull().default("pending"),
+  signedAt: timestamp("signed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSignatureRecordSchema = createInsertSchema(signatureRecords).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSignatureRecord = z.infer<typeof insertSignatureRecordSchema>;
+export type SignatureRecord = typeof signatureRecords.$inferSelect;
