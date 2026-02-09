@@ -1,13 +1,22 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import express, { Express } from "express";
 import session from "express-session";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
+import { scrypt, randomBytes, timingSafeEqual, createHash } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
+import appleSignin from "apple-signin-auth";
+
+declare module 'express-session' {
+  interface SessionData {
+    appleOAuthState?: string;
+    appleOAuthNonce?: string;
+  }
+}
 
 declare global {
   namespace Express {
@@ -61,6 +70,7 @@ export function setupAuth(app: Express) {
   };
 
   app.set("trust proxy", 1);
+  app.use(express.urlencoded({ extended: true }));
   app.use(session(sessionSettings));
   app.use(passport.initialize());
   app.use(passport.session());
@@ -85,6 +95,58 @@ export function setupAuth(app: Express) {
       }
     )
   );
+
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    const callbackURL = process.env.GOOGLE_CALLBACK_URL || "/api/auth/google/callback";
+    passport.use(
+      new GoogleStrategy(
+        {
+          clientID: process.env.GOOGLE_CLIENT_ID,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          callbackURL,
+          scope: ["profile", "email"],
+        },
+        async (_accessToken, _refreshToken, profile, done) => {
+          try {
+            const googleId = profile.id;
+            const email = profile.emails?.[0]?.value;
+            const firstName = profile.name?.givenName || null;
+            const lastName = profile.name?.familyName || null;
+            const profileImageUrl = profile.photos?.[0]?.value || null;
+
+            let user = await storage.getUserByGoogleId(googleId);
+
+            if (user) {
+              return done(null, user);
+            }
+
+            if (email) {
+              user = await storage.getUserByEmail(email);
+              if (user) {
+                const updatedUser = await storage.updateUser(user.id, {
+                  googleId,
+                  profileImageUrl: user.profileImageUrl || profileImageUrl,
+                });
+                return done(null, updatedUser || user);
+              }
+            }
+
+            const newUser = await storage.createUser({
+              email: email || null,
+              googleId,
+              firstName,
+              lastName,
+              profileImageUrl,
+              password: null,
+            });
+            return done(null, newUser);
+          } catch (err) {
+            return done(err as Error);
+          }
+        }
+      )
+    );
+  }
 
   passport.serializeUser((user, done) => done(null, user.id));
   
@@ -162,6 +224,132 @@ export function registerAuthRoutes(app: Express) {
     }
     const { password: _, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
+  });
+
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    app.get("/api/auth/google", passport.authenticate("google", {
+      scope: ["profile", "email"],
+    }));
+
+    app.get("/api/auth/google/callback",
+      passport.authenticate("google", { failureRedirect: "/auth?error=google_failed" }),
+      (req, res) => {
+        res.redirect("/auth?oauth=success");
+      }
+    );
+  }
+
+  app.get("/api/auth/google/available", (_req, res) => {
+    res.json({ available: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) });
+  });
+
+  app.get("/api/auth/apple/init", (req, res) => {
+    if (!process.env.APPLE_CLIENT_ID) {
+      return res.status(400).json({ message: "Apple Sign-In non configurato" });
+    }
+    const state = randomBytes(32).toString("hex");
+    const nonce = randomBytes(32).toString("hex");
+    req.session.appleOAuthState = state;
+    req.session.appleOAuthNonce = nonce;
+    req.session.save((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Failed to initialize Apple auth" });
+      }
+      res.json({ state, nonce });
+    });
+  });
+
+  app.post("/api/auth/apple/callback", async (req, res) => {
+    try {
+      const { id_token, user: userInfo, state } = req.body;
+
+      const savedState = req.session.appleOAuthState;
+      const savedNonce = req.session.appleOAuthNonce;
+
+      delete req.session.appleOAuthState;
+      delete req.session.appleOAuthNonce;
+
+      if (!state || !savedState || state !== savedState) {
+        return res.redirect("/auth?error=apple_failed");
+      }
+
+      if (!id_token) {
+        return res.redirect("/auth?error=apple_failed");
+      }
+
+      const appleClientId = process.env.APPLE_CLIENT_ID;
+      if (!appleClientId) {
+        return res.redirect("/auth?error=apple_not_configured");
+      }
+
+      const hashedNonce = savedNonce
+        ? createHash("sha256").update(savedNonce).digest("hex")
+        : undefined;
+
+      const payload = await appleSignin.verifyIdToken(id_token, {
+        audience: appleClientId,
+        ignoreExpiration: false,
+        nonce: hashedNonce,
+      });
+
+      const appleId = payload.sub;
+      const email = payload.email || null;
+
+      let parsedUserInfo: { firstName?: string; lastName?: string } = {};
+      if (userInfo) {
+        try {
+          const parsed = typeof userInfo === "string" ? JSON.parse(userInfo) : userInfo;
+          parsedUserInfo = {
+            firstName: parsed?.name?.firstName,
+            lastName: parsed?.name?.lastName,
+          };
+        } catch {}
+      }
+
+      let user = await storage.getUserByAppleId(appleId);
+
+      if (user) {
+        req.login(user, (err) => {
+          if (err) return res.redirect("/auth?error=apple_failed");
+          res.redirect("/auth?oauth=success");
+        });
+        return;
+      }
+
+      if (email) {
+        user = await storage.getUserByEmail(email);
+        if (user) {
+          const updatedUser = await storage.updateUser(user.id, { appleId });
+          const finalUser = updatedUser || user;
+          req.login(finalUser, (err) => {
+            if (err) return res.redirect("/auth?error=apple_failed");
+            res.redirect("/auth?oauth=success");
+          });
+          return;
+        }
+      }
+
+      const newUser = await storage.createUser({
+        email,
+        appleId,
+        firstName: parsedUserInfo.firstName || null,
+        lastName: parsedUserInfo.lastName || null,
+        password: null,
+      });
+
+      req.login(newUser, (err) => {
+        if (err) return res.redirect("/auth?error=apple_failed");
+        res.redirect("/auth?oauth=success");
+      });
+    } catch (error) {
+      console.error("Apple Sign-In error:", error);
+      res.redirect("/auth?error=apple_failed");
+    }
+  });
+
+  app.get("/api/auth/apple/available", (_req, res) => {
+    const clientId = process.env.APPLE_CLIENT_ID || null;
+    res.json({ available: !!clientId, clientId });
   });
 }
 

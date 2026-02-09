@@ -143,9 +143,12 @@ Uppy library handles the upload UI with AWS S3-compatible presigned URL flow.
 - Uses Replit sidecar endpoint for credential management
 
 ### Authentication
-- **Replit Auth**: OpenID Connect-based authentication
+- **Local Auth**: Email/password with passport-local strategy
+- **Google OAuth**: Optional sign-in via passport-google-oauth20 (requires GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
+- **Apple Sign-In**: Optional sign-in via apple-signin-auth (requires APPLE_CLIENT_ID)
+- Account linking: OAuth providers link to existing accounts by email
 - Session storage in PostgreSQL `sessions` table
-- User data stored in `users` table
+- User data stored in `users` table (with googleId, appleId fields for OAuth linking)
 
 ### SignatureAPI Integration
 - **SignatureAPI**: Electronic signature service for legally binding MNDAs
@@ -157,8 +160,10 @@ Uppy library handles the upload UI with AWS S3-compatible presigned URL flow.
 - `DATABASE_URL` - PostgreSQL connection string
 - `SESSION_SECRET` - Session encryption key
 - `SIGNATUREAPI_KEY` - SignatureAPI API key for MNDA signatures
-- `ISSUER_URL` - OpenID Connect issuer (defaults to Replit)
-- `REPL_ID` - Replit environment identifier
+- `GOOGLE_CLIENT_ID` - Google OAuth client ID (optional, enables Google login)
+- `GOOGLE_CLIENT_SECRET` - Google OAuth client secret (optional)
+- `GOOGLE_CALLBACK_URL` - Google OAuth callback URL (defaults to /api/auth/google/callback)
+- `APPLE_CLIENT_ID` - Apple Sign-In client/service ID (optional, enables Apple login)
 
 ### Key NPM Packages
 - `express` - Web server framework

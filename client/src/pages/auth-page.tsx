@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,12 +9,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FileText, Loader2, Mail, Lock, User } from "lucide-react";
+import { SiGoogle, SiApple } from "react-icons/si";
 import { useLocation, Link } from "wouter";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AuthPage() {
   usePageMeta("Accedi | FoolShare", "Accedi a FoolShare per gestire e condividere i tuoi documenti in modo sicuro.");
   const { user, loginMutation, registerMutation, logoutMutation } = useAuth();
   const [, navigate] = useLocation();
+  const { toast } = useToast();
   
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -22,6 +27,43 @@ export default function AuthPage() {
   const [registerPassword, setRegisterPassword] = useState("");
   const [registerFirstName, setRegisterFirstName] = useState("");
   const [registerLastName, setRegisterLastName] = useState("");
+
+  const { data: googleAvailable } = useQuery<{ available: boolean }>({
+    queryKey: ["/api/auth/google/available"],
+    staleTime: Infinity,
+  });
+
+  const { data: appleAvailable } = useQuery<{ available: boolean; clientId: string | null }>({
+    queryKey: ["/api/auth/apple/available"],
+    staleTime: Infinity,
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauth = params.get("oauth");
+    const error = params.get("error");
+    
+    if (oauth === "success") {
+      queryClient.clear();
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      window.history.replaceState({}, "", "/auth");
+      navigate("/dashboard");
+    }
+    
+    if (error) {
+      const messages: Record<string, string> = {
+        google_failed: "Accesso con Google non riuscito. Riprova.",
+        apple_failed: "Accesso con Apple non riuscito. Riprova.",
+        apple_not_configured: "Accesso con Apple non configurato.",
+      };
+      toast({
+        title: "Errore di accesso",
+        description: messages[error] || "Si è verificato un errore. Riprova.",
+        variant: "destructive",
+      });
+      window.history.replaceState({}, "", "/auth");
+    }
+  }, []);
 
   if (user) {
     return (
@@ -104,6 +146,75 @@ export default function AuthPage() {
     }
   };
 
+  const handleGoogleLogin = () => {
+    window.location.href = "/api/auth/google";
+  };
+
+  const handleAppleLogin = async () => {
+    const clientId = appleAvailable?.clientId;
+    if (!clientId) return;
+    try {
+      const res = await fetch("/api/auth/apple/init", { credentials: "include" });
+      if (!res.ok) return;
+      const { state, nonce } = await res.json();
+      const redirectUri = encodeURIComponent(`${window.location.origin}/api/auth/apple/callback`);
+      const scope = "name email";
+      const responseType = "id_token";
+      const responseMode = "form_post";
+      const appleUrl = `https://appleid.apple.com/auth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=${scope}&response_type=${responseType}&response_mode=${responseMode}&state=${encodeURIComponent(state)}&nonce=${encodeURIComponent(nonce)}`;
+      window.location.href = appleUrl;
+    } catch {
+      toast({
+        title: "Errore",
+        description: "Impossibile avviare l'accesso con Apple. Riprova.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const showSocialButtons = googleAvailable?.available || appleAvailable?.available;
+
+  const SocialButtons = () => (
+    <>
+      {showSocialButtons && (
+        <div className="space-y-3">
+          {googleAvailable?.available && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleGoogleLogin}
+              data-testid="button-google-login"
+            >
+              <SiGoogle className="w-4 h-4 mr-2" />
+              Continua con Google
+            </Button>
+          )}
+          {appleAvailable?.available && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleAppleLogin}
+              data-testid="button-apple-login"
+            >
+              <SiApple className="w-4 h-4 mr-2" />
+              Continua con Apple
+            </Button>
+          )}
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">oppure</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
@@ -137,130 +248,136 @@ export default function AuthPage() {
                 </TabsList>
                 
                 <TabsContent value="login">
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">Email</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="login-email"
-                          type="email"
-                          placeholder="nome@esempio.com"
-                          value={loginEmail}
-                          onChange={(e) => setLoginEmail(e.target.value)}
-                          className="pl-10"
-                          required
-                          data-testid="input-login-email"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">Password</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="login-password"
-                          type="password"
-                          placeholder="••••••••"
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          className="pl-10"
-                          required
-                          data-testid="input-login-password"
-                        />
-                      </div>
-                    </div>
-                    <Button 
-                      type="submit" 
-                      className="w-full" 
-                      disabled={loginMutation.isPending}
-                      data-testid="button-login-submit"
-                    >
-                      {loginMutation.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        "Accedi"
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
-                
-                <TabsContent value="register">
-                  <form onSubmit={handleRegister} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    <SocialButtons />
+                    <form onSubmit={handleLogin} className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="register-firstname">Nome</Label>
+                        <Label htmlFor="login-email">Email</Label>
                         <div className="relative">
-                          <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                           <Input
-                            id="register-firstname"
-                            type="text"
-                            placeholder="Mario"
-                            value={registerFirstName}
-                            onChange={(e) => setRegisterFirstName(e.target.value)}
+                            id="login-email"
+                            type="email"
+                            placeholder="nome@esempio.com"
+                            value={loginEmail}
+                            onChange={(e) => setLoginEmail(e.target.value)}
                             className="pl-10"
-                            data-testid="input-register-firstname"
+                            required
+                            data-testid="input-login-email"
                           />
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="register-lastname">Cognome</Label>
-                        <Input
-                          id="register-lastname"
-                          type="text"
-                          placeholder="Rossi"
-                          value={registerLastName}
-                          onChange={(e) => setRegisterLastName(e.target.value)}
-                          data-testid="input-register-lastname"
-                        />
+                        <Label htmlFor="login-password">Password</Label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Input
+                            id="login-password"
+                            type="password"
+                            placeholder="••••••••"
+                            value={loginPassword}
+                            onChange={(e) => setLoginPassword(e.target.value)}
+                            className="pl-10"
+                            required
+                            data-testid="input-login-password"
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="register-email">Email</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="register-email"
-                          type="email"
-                          placeholder="nome@esempio.com"
-                          value={registerEmail}
-                          onChange={(e) => setRegisterEmail(e.target.value)}
-                          className="pl-10"
-                          required
-                          data-testid="input-register-email"
-                        />
+                      <Button 
+                        type="submit" 
+                        className="w-full" 
+                        disabled={loginMutation.isPending}
+                        data-testid="button-login-submit"
+                      >
+                        {loginMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          "Accedi"
+                        )}
+                      </Button>
+                    </form>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="register">
+                  <div className="space-y-4">
+                    <SocialButtons />
+                    <form onSubmit={handleRegister} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="register-firstname">Nome</Label>
+                          <div className="relative">
+                            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <Input
+                              id="register-firstname"
+                              type="text"
+                              placeholder="Mario"
+                              value={registerFirstName}
+                              onChange={(e) => setRegisterFirstName(e.target.value)}
+                              className="pl-10"
+                              data-testid="input-register-firstname"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="register-lastname">Cognome</Label>
+                          <Input
+                            id="register-lastname"
+                            type="text"
+                            placeholder="Rossi"
+                            value={registerLastName}
+                            onChange={(e) => setRegisterLastName(e.target.value)}
+                            data-testid="input-register-lastname"
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="register-password">Password</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="register-password"
-                          type="password"
-                          placeholder="Minimo 6 caratteri"
-                          value={registerPassword}
-                          onChange={(e) => setRegisterPassword(e.target.value)}
-                          className="pl-10"
-                          required
-                          minLength={6}
-                          data-testid="input-register-password"
-                        />
+                      <div className="space-y-2">
+                        <Label htmlFor="register-email">Email</Label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Input
+                            id="register-email"
+                            type="email"
+                            placeholder="nome@esempio.com"
+                            value={registerEmail}
+                            onChange={(e) => setRegisterEmail(e.target.value)}
+                            className="pl-10"
+                            required
+                            data-testid="input-register-email"
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <Button 
-                      type="submit" 
-                      className="w-full" 
-                      disabled={registerMutation.isPending}
-                      data-testid="button-register-submit"
-                    >
-                      {registerMutation.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        "Crea account"
-                      )}
-                    </Button>
-                  </form>
+                      <div className="space-y-2">
+                        <Label htmlFor="register-password">Password</Label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Input
+                            id="register-password"
+                            type="password"
+                            placeholder="Minimo 6 caratteri"
+                            value={registerPassword}
+                            onChange={(e) => setRegisterPassword(e.target.value)}
+                            className="pl-10"
+                            required
+                            minLength={6}
+                            data-testid="input-register-password"
+                          />
+                        </div>
+                      </div>
+                      <Button 
+                        type="submit" 
+                        className="w-full" 
+                        disabled={registerMutation.isPending}
+                        data-testid="button-register-submit"
+                      >
+                        {registerMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          "Crea account"
+                        )}
+                      </Button>
+                    </form>
+                  </div>
                 </TabsContent>
               </Tabs>
             </CardContent>
