@@ -3,9 +3,10 @@ import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Upload, Check, X, ArrowRight, Zap, Lock, BarChart3 } from "lucide-react";
+import { FileText, Upload, Check, X, ArrowRight, Zap, Lock, BarChart3, LayoutDashboard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function LandingPage() {
   usePageMeta("FoolShare - Condivisione Documenti Sicura e Professionale", "Condividi documenti PDF, PowerPoint, Excel e Word in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti.");
@@ -15,6 +16,7 @@ export default function LandingPage() {
   const [progress, setProgress] = useState(0);
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const { user } = useAuth();
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -97,7 +99,7 @@ export default function LandingPage() {
       });
 
       if (!urlResponse.ok) {
-        window.location.href = "/api/login";
+        navigate("/auth");
         return;
       }
 
@@ -147,7 +149,7 @@ export default function LandingPage() {
         description: "Effettua il login per caricare documenti",
       });
       setTimeout(() => {
-        window.location.href = "/api/login";
+        navigate("/auth");
       }, 1500);
     }
   };
@@ -182,17 +184,28 @@ export default function LandingPage() {
             </Link>
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <a href="/auth">
-                <Button variant="ghost" size="sm" data-testid="button-login">
-                  Accedi
-                </Button>
-              </a>
-              <a href="/auth">
-                <Button size="sm" data-testid="button-signup">
-                  Inizia gratis
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
-              </a>
+              {user ? (
+                <Link href="/dashboard">
+                  <Button size="sm" data-testid="button-go-dashboard">
+                    <LayoutDashboard className="w-3.5 h-3.5 mr-1" />
+                    Dashboard
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/auth">
+                    <Button variant="ghost" size="sm" data-testid="button-login">
+                      Accedi
+                    </Button>
+                  </Link>
+                  <Link href="/auth">
+                    <Button size="sm" data-testid="button-signup">
+                      Inizia gratis
+                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -367,11 +380,11 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <a href="/auth" className="block">
+                <Link href={user ? "/dashboard" : "/auth"} className="block">
                   <Button variant="outline" className="w-full" data-testid="button-plan-free">
-                    Inizia gratis
+                    {user ? "Vai alla Dashboard" : "Inizia gratis"}
                   </Button>
-                </a>
+                </Link>
               </div>
 
               {/* Premium */}
@@ -399,16 +412,16 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <a href="/auth" className="block">
+                <Link href={user ? "/settings" : "/auth"} className="block">
                   <Button 
                     variant="secondary" 
                     className="w-full bg-background text-foreground hover:bg-background/90" 
                     data-testid="button-plan-premium"
                   >
-                    Prova Premium
+                    {user ? "Gestisci Piano" : "Prova Premium"}
                     <ArrowRight className="w-4 h-4 ml-1" />
                   </Button>
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -423,12 +436,12 @@ export default function LandingPage() {
             <p className="text-muted-foreground mb-8">
               Inizia subito, è gratuito. Nessuna carta di credito richiesta.
             </p>
-            <a href="/auth">
+            <Link href={user ? "/dashboard" : "/auth"}>
               <Button size="lg" data-testid="button-cta-bottom">
-                Inizia gratis
+                {user ? "Vai alla Dashboard" : "Inizia gratis"}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
-            </a>
+            </Link>
           </div>
         </section>
       </main>

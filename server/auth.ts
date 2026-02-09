@@ -38,13 +38,22 @@ export function setupAuth(app: Express) {
     throw new Error("SESSION_SECRET environment variable is required in production");
   }
   
+  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 7 days
+  
   const sessionSettings: session.SessionOptions = {
     secret: sessionSecret || "foolshare-dev-secret-key",
     resave: false,
     saveUninitialized: false,
-    store: new PostgresSessionStore({ pool, tableName: "sessions", createTableIfMissing: false }),
+    rolling: true,
+    store: new PostgresSessionStore({
+      pool,
+      tableName: "sessions",
+      createTableIfMissing: false,
+      ttl: Math.floor(sessionTtl / 1000),
+      pruneSessionInterval: 60 * 15,
+    }),
     cookie: {
-      maxAge: 24 * 60 * 60 * 1000,
+      maxAge: sessionTtl,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

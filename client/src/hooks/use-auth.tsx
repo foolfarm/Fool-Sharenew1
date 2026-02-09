@@ -44,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<UserWithoutPassword | undefined, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   const loginMutation = useMutation({
