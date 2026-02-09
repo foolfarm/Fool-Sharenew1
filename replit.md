@@ -70,6 +70,19 @@ SignatureRecords table tracks MNDA signatures:
 - Status tracking (pending, completed, declined, expired)
 - Timestamps for creation and completion
 
+NdaTokens table persists NDA acceptance tokens:
+- Token string (unique, 32-byte hex)
+- Share ID reference
+- Expiration timestamp (24 hours)
+- Created at timestamp
+
+AccessTokens table persists password/email access tokens:
+- Token string (unique, 32-byte hex)
+- Share ID reference
+- Token type (private or limited)
+- Expiration timestamp (24 hours)
+- Created at timestamp
+
 DocumentViews table tracks individual views:
 - Document reference
 - IP hash (privacy-preserving)

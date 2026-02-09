@@ -8,13 +8,15 @@ import {
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
 import { sendDocumentInvitation, sendFolderInvitation } from "./sendgrid";
-import { insertDocumentSchema, signatureRecords } from "@shared/schema";
+import { insertDocumentSchema, signatureRecords, ndaTokens, accessTokens as accessTokensTable } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
 import { signatureApiService } from "./signatureapi";
 import { convertToPdf, isConvertibleType } from "./pdf-converter";
 import { objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
+import { db } from "./db";
+import { eq, and, gt } from "drizzle-orm";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -33,25 +35,23 @@ const isAdmin = async (req: any, res: any, next: any) => {
   next();
 };
 
-// Store NDA acceptances in memory (in production, use Redis or DB)
-const ndaAcceptances = new Map<string, { shareId: string; expiresAt: number }>();
-
-function generateNdaToken(shareId: string): string {
+async function generateNdaToken(shareId: string): Promise<string> {
   const token = crypto.randomBytes(32).toString("hex");
-  // Token valid for 24 hours
-  ndaAcceptances.set(token, { shareId, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await db.insert(ndaTokens).values({ token, shareId, expiresAt });
   return token;
 }
 
-function verifyNdaToken(token: string | undefined, shareId: string): boolean {
+async function verifyNdaToken(token: string | undefined, shareId: string): Promise<boolean> {
   if (!token) return false;
-  const acceptance = ndaAcceptances.get(token);
-  if (!acceptance) return false;
-  if (acceptance.shareId !== shareId) return false;
-  if (acceptance.expiresAt < Date.now()) {
-    ndaAcceptances.delete(token);
-    return false;
-  }
+  const [record] = await db.select().from(ndaTokens).where(
+    and(
+      eq(ndaTokens.token, token),
+      eq(ndaTokens.shareId, shareId),
+      gt(ndaTokens.expiresAt, new Date())
+    )
+  ).limit(1);
+  if (!record) return false;
   return true;
 }
 
@@ -64,26 +64,24 @@ function normalizeDocumentResponse(doc: any) {
   };
 }
 
-// Access tokens for private/limited visibility
-const accessTokens = new Map<string, { shareId: string; type: string; email?: string; expiresAt: number }>();
-
-function generateAccessToken(shareId: string, type: "private" | "limited", email?: string): string {
+async function generateAccessToken(shareId: string, type: "private" | "limited", email?: string): Promise<string> {
   const token = crypto.randomBytes(32).toString("hex");
-  // Token valid for 24 hours
-  accessTokens.set(token, { shareId, type, email, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await db.insert(accessTokensTable).values({ token, shareId, type, email: email || null, expiresAt });
   return token;
 }
 
-function verifyAccessToken(token: string | undefined, shareId: string, type: string): boolean {
+async function verifyAccessToken(token: string | undefined, shareId: string, type: string): Promise<boolean> {
   if (!token) return false;
-  const access = accessTokens.get(token);
-  if (!access) return false;
-  if (access.shareId !== shareId) return false;
-  if (access.type !== type) return false;
-  if (access.expiresAt < Date.now()) {
-    accessTokens.delete(token);
-    return false;
-  }
+  const [record] = await db.select().from(accessTokensTable).where(
+    and(
+      eq(accessTokensTable.token, token),
+      eq(accessTokensTable.shareId, shareId),
+      eq(accessTokensTable.type, type),
+      gt(accessTokensTable.expiresAt, new Date())
+    )
+  ).limit(1);
+  if (!record) return false;
   return true;
 }
 
@@ -798,7 +796,7 @@ export async function registerRoutes(
       // Get effective settings (from folder if applicable)
       const effectiveSettings = await getEffectiveSettings(doc);
 
-      // Return document with effective settings merged
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
       res.json({
         ...doc,
         visibility: effectiveSettings.visibility,
@@ -832,7 +830,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Document does not require NDA" });
       }
 
-      const token = generateNdaToken(req.params.shareId);
+      const token = await generateNdaToken(req.params.shareId);
       
       // Increment view count when NDA is accepted
       await storage.incrementViewCount(req.params.shareId);
@@ -864,7 +862,7 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Invalid password" });
       }
 
-      const accessToken = generateAccessToken(req.params.shareId, "private");
+      const accessToken = await generateAccessToken(req.params.shareId, "private");
       res.json({ accessToken });
     } catch (error) {
       console.error("Error verifying password:", error);
@@ -904,7 +902,7 @@ export async function registerRoutes(
         return res.status(403).json({ error: "email_not_allowed", email: normalizedEmail, message: "Email not authorized to access this document" });
       }
 
-      const accessToken = generateAccessToken(req.params.shareId, "limited", normalizedEmail);
+      const accessToken = await generateAccessToken(req.params.shareId, "limited", normalizedEmail);
       res.json({ accessToken });
     } catch (error) {
       console.error("Error verifying email:", error);
@@ -927,28 +925,24 @@ export async function registerRoutes(
       
       if (effectiveSettings.visibility === "private") {
         // For private docs, check password token
-        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "private")) {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
           return res.status(403).json({ error: "Password required", visibility: "private" });
         }
       } else if (effectiveSettings.visibility === "limited") {
-        // For limited docs, check email access token
-        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "limited")) {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
           return res.status(403).json({ error: "Access restricted", visibility: "limited" });
         }
       }
 
-      // Check NDA token if required
       if (effectiveSettings.requiresNda) {
         const token = req.query.token as string | undefined;
-        if (!verifyNdaToken(token, req.params.shareId)) {
+        if (!(await verifyNdaToken(token, req.params.shareId))) {
           return res.status(403).json({ error: "NDA acceptance required" });
         }
       } else {
-        // Increment view count for non-NDA documents
         await storage.incrementViewCount(req.params.shareId);
       }
 
-      // Check signature requirement
       if (effectiveSettings.requiresSignature) {
         const signerEmail = req.query.signerEmail as string;
         if (!signerEmail) {
@@ -960,14 +954,8 @@ export async function registerRoutes(
         }
       }
 
-      const objectFile = await objectStorageService.getObjectEntityFile(doc.objectPath);
-
-      if (!effectiveSettings.allowDownload) {
-        res.setHeader("Content-Disposition", "inline");
-        res.setHeader("X-Content-Type-Options", "nosniff");
-      }
-
-      await objectStorageService.downloadObject(objectFile, res);
+      const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
+      res.redirect(signedUrl);
     } catch (error) {
       console.error("Error viewing document:", error);
       if (error instanceof ObjectNotFoundError) {
@@ -996,24 +984,22 @@ export async function registerRoutes(
       const accessToken = req.query.accessToken as string | undefined;
       
       if (effectiveSettings.visibility === "private") {
-        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "private")) {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
           return res.status(403).json({ error: "Password required", visibility: "private" });
         }
       } else if (effectiveSettings.visibility === "limited") {
-        if (!accessToken || !verifyAccessToken(accessToken, req.params.shareId, "limited")) {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
           return res.status(403).json({ error: "Access restricted", visibility: "limited" });
         }
       }
 
-      // Check NDA token if required
       if (effectiveSettings.requiresNda) {
         const token = req.query.token as string | undefined;
-        if (!verifyNdaToken(token, req.params.shareId)) {
+        if (!(await verifyNdaToken(token, req.params.shareId))) {
           return res.status(403).json({ error: "NDA acceptance required" });
         }
       }
 
-      // Check signature requirement
       if (effectiveSettings.requiresSignature) {
         const signerEmail = req.query.signerEmail as string;
         if (!signerEmail) {
@@ -1027,10 +1013,8 @@ export async function registerRoutes(
 
       await storage.incrementDownloadCount(req.params.shareId);
 
-      const objectFile = await objectStorageService.getObjectEntityFile(doc.objectPath);
-      
-      res.setHeader("Content-Disposition", `attachment; filename="${doc.originalFilename}"`);
-      await objectStorageService.downloadObject(objectFile, res);
+      const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
+      res.redirect(signedUrl);
     } catch (error) {
       console.error("Error downloading document:", error);
       if (error instanceof ObjectNotFoundError) {
