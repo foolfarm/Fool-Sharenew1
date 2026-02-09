@@ -1030,7 +1030,9 @@ export async function registerRoutes(
   app.get("/api/me", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUserById(req.user.id);
-      res.json(user);
+      if (!user) return res.status(404).json({ error: "User not found" });
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ error: "Failed to fetch user" });
@@ -1077,6 +1079,30 @@ export async function registerRoutes(
   });
 
   // ============ STRIPE ROUTES ============
+
+  // Create portal session for managing subscription
+  app.post("/api/stripe/create-portal-session", isAuthenticated, async (req: any, res) => {
+    if (!stripe) {
+      return res.status(503).json({ error: "Stripe not configured" });
+    }
+
+    try {
+      const user = await storage.getUserById(req.user.id);
+      if (!user || !user.stripeCustomerId) {
+        return res.status(400).json({ error: "No Stripe customer found" });
+      }
+
+      const session = await stripe.billingPortal.sessions.create({
+        customer: user.stripeCustomerId,
+        return_url: `${req.headers.origin}/settings`,
+      });
+
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Error creating portal session:", error);
+      res.status(500).json({ error: "Failed to create portal session" });
+    }
+  });
 
   // Create checkout session for premium subscription
   app.post("/api/stripe/create-checkout", isAuthenticated, async (req: any, res) => {

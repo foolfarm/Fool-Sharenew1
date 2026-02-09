@@ -39,7 +39,7 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<SettingsSection>("email");
 
   const { data: userData, isLoading: userLoading } = useQuery<UserType>({
-    queryKey: ["/api/auth/user"],
+    queryKey: ["/api/user"],
     enabled: !!user,
   });
 
@@ -195,7 +195,28 @@ function EmailSection({ user }: { user?: UserType }) {
 function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
   const { toast } = useToast();
 
-  const createPortalMutation = useMutation({
+  const hasStripe = !!user?.stripeSubscriptionId;
+
+  const upgradeMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/stripe/create-checkout");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Errore",
+        description: "Impossibile avviare il processo di pagamento.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const portalMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/stripe/create-portal-session");
       return res.json();
@@ -207,15 +228,15 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Could not open billing portal.",
+        title: "Errore",
+        description: "Impossibile aprire il portale di fatturazione.",
         variant: "destructive",
       });
     },
   });
 
   const trialEnd = user?.subscriptionExpiresAt
-    ? new Date(user.subscriptionExpiresAt).toLocaleDateString("en-US", {
+    ? new Date(user.subscriptionExpiresAt).toLocaleDateString("it-IT", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -225,43 +246,57 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Billing</CardTitle>
-        <CardDescription>Manage your subscription and payment details.</CardDescription>
+        <CardTitle>Fatturazione</CardTitle>
+        <CardDescription>Gestisci il tuo abbonamento e i dettagli di pagamento.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-3 p-4 rounded-lg bg-muted/50">
           <Crown className={`h-5 w-5 ${isPro ? "text-yellow-500" : "text-muted-foreground"}`} />
           <div className="flex-1">
             <p className="font-medium">
-              {isPro ? "Premium Plan" : "Free Plan"}
+              {isPro ? "Piano Premium" : "Piano Free"}
             </p>
             {user?.subscriptionStatus === "trialing" && trialEnd && (
               <p className="text-sm text-muted-foreground">
-                Trial period ends on <strong>{trialEnd}</strong>
+                Il periodo di prova scade il <strong>{trialEnd}</strong>
               </p>
             )}
             {user?.subscriptionStatus === "premium" && (
               <p className="text-sm text-muted-foreground">
-                Your subscription is active.
+                Il tuo abbonamento è attivo.
               </p>
             )}
             {!isPro && (
               <p className="text-sm text-muted-foreground">
-                Upgrade to unlock all Pro features.
+                Passa a Premium per sbloccare tutte le funzionalità Pro.
               </p>
             )}
           </div>
         </div>
 
-        <Button
-          onClick={() => createPortalMutation.mutate()}
-          disabled={createPortalMutation.isPending}
-          className="w-full"
-          data-testid="button-manage-subscription"
-        >
-          {createPortalMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-          {isPro ? "Manage Subscription" : "Upgrade to Premium"}
-        </Button>
+        {!isPro && (
+          <Button
+            onClick={() => upgradeMutation.mutate()}
+            disabled={upgradeMutation.isPending}
+            className="w-full"
+            data-testid="button-upgrade-premium"
+          >
+            {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Passa a Premium
+          </Button>
+        )}
+        {isPro && hasStripe && (
+          <Button
+            onClick={() => portalMutation.mutate()}
+            disabled={portalMutation.isPending}
+            variant="outline"
+            className="w-full"
+            data-testid="button-manage-subscription"
+          >
+            {portalMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Gestisci abbonamento
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -351,7 +386,7 @@ function UploadSettingsSection({ user, isPro }: { user?: UserType; isPro: boolea
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Settings saved", description: "Your upload defaults have been updated." });
     },
     onError: () => {
@@ -489,7 +524,7 @@ function AppearanceSection({ user, isPro }: { user?: UserType; isPro: boolean })
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Settings saved", description: "Your appearance settings have been updated." });
     },
     onError: () => {
@@ -666,7 +701,7 @@ function DomainSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Settings saved", description: "Your domain settings have been updated." });
     },
     onError: () => {
