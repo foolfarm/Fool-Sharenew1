@@ -103,9 +103,9 @@ export default function AdminPage() {
           <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
           <h1 className="text-lg font-medium mb-2">Accesso richiesto</h1>
           <p className="text-sm text-muted-foreground mb-4">Effettua il login per continuare</p>
-          <a href="/api/login">
+          <Link href="/auth">
             <Button size="sm">Accedi</Button>
-          </a>
+          </Link>
         </div>
       </div>
     );

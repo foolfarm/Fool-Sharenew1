@@ -44,6 +44,7 @@ import {
   Folder,
   ArrowLeft,
   FolderPlus,
+  Shield,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -277,6 +278,16 @@ export default function DashboardPage() {
                 <AvatarImage src={user?.profileImageUrl || undefined} />
                 <AvatarFallback className="text-xs">{userInitials}</AvatarFallback>
               </Avatar>
+              {user?.isAdmin === "true" && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => navigate("/admin")}
+                  data-testid="button-admin"
+                >
+                  <Shield className="w-4 h-4" />
+                </Button>
+              )}
               <Button
                 size="icon"
                 variant="ghost"
