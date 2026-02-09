@@ -8,11 +8,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FileText, Loader2, Mail, Lock, User } from "lucide-react";
-import { useLocation, Link, Redirect } from "wouter";
+import { useLocation, Link } from "wouter";
 
 export default function AuthPage() {
   usePageMeta("Accedi | FoolShare", "Accedi a FoolShare per gestire e condividere i tuoi documenti in modo sicuro.");
-  const { user, loginMutation, registerMutation } = useAuth();
+  const { user, loginMutation, registerMutation, logoutMutation } = useAuth();
   const [, navigate] = useLocation();
   
   const [loginEmail, setLoginEmail] = useState("");
@@ -24,7 +24,61 @@ export default function AuthPage() {
   const [registerLastName, setRegisterLastName] = useState("");
 
   if (user) {
-    return <Redirect to="/dashboard" />;
+    return (
+      <div className="min-h-screen bg-background">
+        <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
+          <div className="max-w-6xl mx-auto px-6">
+            <div className="flex items-center justify-between h-16">
+              <Link href="/" className="flex items-center gap-2.5 group">
+                <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
+                  <FileText className="w-4 h-4 text-background" />
+                </div>
+                <span className="font-semibold text-lg tracking-tight">FoolShare</span>
+              </Link>
+              <ThemeToggle />
+            </div>
+          </div>
+        </nav>
+        <div className="flex min-h-screen pt-16 items-center justify-center p-6">
+          <Card className="w-full max-w-md">
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl">Sei già connesso</CardTitle>
+              <CardDescription>
+                Hai effettuato l'accesso come <strong>{user.email}</strong>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button
+                className="w-full"
+                onClick={() => navigate("/dashboard")}
+                data-testid="button-go-dashboard"
+              >
+                Vai alla Dashboard
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  logoutMutation.mutate(undefined, {
+                    onSuccess: () => {
+                      navigate("/auth");
+                    },
+                  });
+                }}
+                disabled={logoutMutation.isPending}
+                data-testid="button-logout-switch"
+              >
+                {logoutMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Esci e accedi con un altro account"
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   const handleLogin = async (e: React.FormEvent) => {
