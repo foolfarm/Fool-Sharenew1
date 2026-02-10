@@ -796,14 +796,29 @@ export default function DocumentViewPage() {
               </div>
               <h1 className="text-xl font-medium mb-2">{document.title}</h1>
               <p className="text-sm text-muted-foreground">
-                To view this document you must accept the following terms
+                Per visualizzare questo documento devi accettare i seguenti termini
               </p>
             </div>
 
             <div className="border rounded-lg p-4 mb-6">
-              <h3 className="font-medium text-sm mb-3">Non-Disclosure Agreement (NDA)</h3>
-              <div className="text-xs text-muted-foreground whitespace-pre-wrap max-h-48 overflow-y-auto">
-                {document.ndaText || "This document is confidential. By accepting, you agree not to disclose, copy, or distribute its content."}
+              <h3 className="font-semibold text-sm mb-3">Non-Disclosure Agreement (NDA) — Accordo di Riservatezza</h3>
+              <div className="text-xs text-muted-foreground whitespace-pre-wrap max-h-64 overflow-y-auto leading-relaxed">
+                {document.ndaText || `Accedendo a questo documento, l'utente riconosce che le informazioni contenute sono confidenziali, proprietarie e strategiche.
+
+Accettando questi termini, l'utente si impegna a:
+
+1. Non divulgare, copiare, riprodurre, fotografare, registrare o distribuire il contenuto, in tutto o in parte, a soggetti terzi, in qualsiasi forma.
+2. Utilizzare le informazioni esclusivamente per gli scopi autorizzati e concordati con il titolare.
+3. Non utilizzare i contenuti per finalità competitive, speculative o commerciali non autorizzate.
+4. Non condividere credenziali, link di accesso o contenuti con persone non espressamente autorizzate.
+5. Adottare tutte le misure ragionevoli per proteggere la riservatezza delle informazioni.
+6. Riconoscere che i contenuti possono includere know-how, strategie, dati sensibili, proprietà intellettuale e informazioni riservate.
+7. Accettare che ogni violazione potrà comportare responsabilità civile, penale e risarcitoria.
+8. Mantenere l'obbligo di riservatezza anche dopo la cessazione del rapporto o dell'accesso alla piattaforma.
+
+La violazione di uno o più punti potrà comportare azioni legali, richieste di risarcimento danni e l'immediata revoca dell'accesso.
+
+Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
               </div>
             </div>
 
@@ -815,14 +830,14 @@ export default function DocumentViewPage() {
                 data-testid="checkbox-accept-nda"
               />
               <label htmlFor="accept-nda" className="text-sm cursor-pointer">
-                I have read and accept the terms of the non-disclosure agreement
+                Ho letto e accetto i termini dell'accordo di riservatezza
               </label>
             </div>
 
             <div className="flex gap-3">
               <Link href="/" className="flex-1">
                 <Button variant="outline" className="w-full" size="sm">
-                  Cancel
+                  Annulla
                 </Button>
               </Link>
               <Button
@@ -832,7 +847,7 @@ export default function DocumentViewPage() {
                 size="sm"
                 data-testid="button-accept-nda"
               >
-                {acceptNdaMutation.isPending ? "Accepting..." : "Accept and view"}
+                {acceptNdaMutation.isPending ? "Accettazione..." : "Accetta e visualizza"}
               </Button>
             </div>
           </div>
