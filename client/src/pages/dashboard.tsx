@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
@@ -51,6 +51,7 @@ import {
   ArrowUp,
   ArrowDown,
   Filter,
+  GripVertical,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -118,6 +119,9 @@ export default function DashboardPage() {
   const [sortColumn, setSortColumn] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [visibilityFilter, setVisibilityFilter] = useState<string>("all");
+  const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
+  const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
+  const [dragOverRoot, setDragOverRoot] = useState(false);
 
   type DocumentWithTags = Document & { tags?: Tag[] };
   const { data: documents, isLoading: docsLoading } = useQuery<DocumentWithTags[]>({
@@ -202,6 +206,82 @@ export default function DashboardPage() {
       toast({ title: "Errore", description: "Impossibile aggiornare il preferito", variant: "destructive" });
     },
   });
+
+  const moveToFolderMutation = useMutation({
+    mutationFn: async ({ docId, folderId }: { docId: string; folderId: string | null }) => {
+      await apiRequest("PATCH", `/api/documents/${docId}`, { folderId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      toast({ title: "Documento spostato" });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile spostare il documento", variant: "destructive" });
+    },
+  });
+
+  const handleDragStart = useCallback((e: React.DragEvent, docId: string) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, label, [role="checkbox"], a')) {
+      e.preventDefault();
+      return;
+    }
+    setDraggedDocId(docId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", docId);
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = "0.5";
+    }
+  }, []);
+
+  const handleDragEnd = useCallback((e: React.DragEvent) => {
+    setDraggedDocId(null);
+    setDragOverFolderId(null);
+    setDragOverRoot(false);
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = "1";
+    }
+  }, []);
+
+  const handleFolderDragOver = useCallback((e: React.DragEvent, folderId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverFolderId(folderId);
+  }, []);
+
+  const handleFolderDragLeave = useCallback(() => {
+    setDragOverFolderId(null);
+  }, []);
+
+  const handleFolderDrop = useCallback((e: React.DragEvent, folderId: string) => {
+    e.preventDefault();
+    const docId = e.dataTransfer.getData("text/plain");
+    if (docId) {
+      moveToFolderMutation.mutate({ docId, folderId });
+    }
+    setDragOverFolderId(null);
+    setDraggedDocId(null);
+  }, [moveToFolderMutation]);
+
+  const handleRootDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverRoot(true);
+  }, []);
+
+  const handleRootDragLeave = useCallback(() => {
+    setDragOverRoot(false);
+  }, []);
+
+  const handleRootDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    const docId = e.dataTransfer.getData("text/plain");
+    if (docId) {
+      moveToFolderMutation.mutate({ docId, folderId: null });
+    }
+    setDragOverRoot(false);
+    setDraggedDocId(null);
+  }, [moveToFolderMutation]);
 
   const handleDelete = (id: string) => {
     if (confirm("Eliminare questo documento?")) {
@@ -503,8 +583,11 @@ export default function DashboardPage() {
                   {filteredFolders.map((folder) => (
                     <div
                       key={folder.id}
-                      className="border rounded-lg p-4 hover-elevate cursor-pointer group"
+                      className={`border rounded-lg p-4 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
                       onClick={() => setCurrentFolderId(folder.id)}
+                      onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+                      onDragLeave={handleFolderDragLeave}
+                      onDrop={(e) => handleFolderDrop(e, folder.id)}
                       data-testid={`folder-${folder.id}`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -549,6 +632,20 @@ export default function DashboardPage() {
                 <span className="text-sm text-muted-foreground">
                   I documenti ereditano: {currentFolder.visibility === "public" ? "Pubblico" : currentFolder.visibility === "private" ? "Privato" : "Limitato"}
                 </span>
+              </div>
+            )}
+
+            {/* Drop zone to move documents back to root when inside a folder */}
+            {currentFolder && draggedDocId && (
+              <div
+                className={`mb-4 p-4 border-2 border-dashed rounded-lg text-center transition-colors ${dragOverRoot ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 text-muted-foreground"}`}
+                onDragOver={handleRootDragOver}
+                onDragLeave={handleRootDragLeave}
+                onDrop={handleRootDrop}
+                data-testid="drop-zone-root"
+              >
+                <FolderOpen className="w-5 h-5 mx-auto mb-1" />
+                <p className="text-sm font-medium">Sposta fuori dalla cartella</p>
               </div>
             )}
 
@@ -623,13 +720,23 @@ export default function DashboardPage() {
                     </TableHeader>
                     <TableBody>
                       {filteredDocuments.map((doc) => (
-                        <TableRow key={doc.id} data-testid={`row-document-${doc.id}`}>
+                        <TableRow
+                          key={doc.id}
+                          data-testid={`row-document-${doc.id}`}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, doc.id)}
+                          onDragEnd={handleDragEnd}
+                          className={`${draggedDocId === doc.id ? "opacity-50" : ""} cursor-grab active:cursor-grabbing`}
+                        >
                           <TableCell>
-                            <Checkbox
-                              checked={selectedIds.has(doc.id)}
-                              onCheckedChange={(checked) => handleSelectOne(doc.id, !!checked)}
-                              data-testid={`checkbox-document-${doc.id}`}
-                            />
+                            <div className="flex items-center gap-1">
+                              <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
+                              <Checkbox
+                                checked={selectedIds.has(doc.id)}
+                                onCheckedChange={(checked) => handleSelectOne(doc.id, !!checked)}
+                                data-testid={`checkbox-document-${doc.id}`}
+                              />
+                            </div>
                           </TableCell>
                           <TableCell className="w-10">
                             <button
