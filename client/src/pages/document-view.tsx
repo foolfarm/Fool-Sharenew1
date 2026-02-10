@@ -8,12 +8,202 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX } from "lucide-react";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { SignatureModal } from "@/components/SignatureModal";
 import { useAuth } from "@/hooks/use-auth";
-import type { Document } from "@shared/schema";
+import type { Document, DocumentField } from "@shared/schema";
+import * as pdfjsLib from "pdfjs-dist";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).href;
+
+function FieldInput({
+  field,
+  value,
+  onChange,
+  color,
+}: {
+  field: DocumentField;
+  value: any;
+  onChange: (val: any) => void;
+  color: string;
+}) {
+  const baseStyle = {
+    borderColor: color,
+    backgroundColor: `${color}08`,
+  };
+
+  switch (field.type) {
+    case "checkbox":
+      return (
+        <label
+          className="flex items-center gap-2 h-full px-1 rounded border cursor-pointer"
+          style={baseStyle}
+        >
+          <input
+            type="checkbox"
+            checked={!!value}
+            onChange={(e) => onChange(e.target.checked)}
+            className="rounded"
+            data-testid={`input-field-${field.id}`}
+          />
+          <span className="text-xs truncate">{field.label}</span>
+        </label>
+      );
+    case "textarea":
+      return (
+        <div className="h-full">
+          <textarea
+            value={value || ""}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={field.label + (field.required ? " *" : "")}
+            className="w-full h-full text-xs p-1 rounded border resize-none bg-transparent focus:outline-none focus:ring-1"
+            style={{ ...baseStyle, outlineColor: color }}
+            data-testid={`input-field-${field.id}`}
+          />
+        </div>
+      );
+    case "signature":
+      return (
+        <div
+          className="h-full rounded border flex items-center justify-center cursor-pointer"
+          style={baseStyle}
+          onClick={() => {
+            const name = prompt("Inserisci la tua firma (nome completo):");
+            if (name) onChange(name);
+          }}
+          data-testid={`input-field-${field.id}`}
+        >
+          {value ? (
+            <span className="text-sm italic font-serif">{value}</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">{field.label + (field.required ? " *" : "")}</span>
+          )}
+        </div>
+      );
+    case "date":
+      return (
+        <input
+          type="date"
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full h-full text-xs px-1 rounded border bg-transparent focus:outline-none focus:ring-1"
+          style={{ ...baseStyle, outlineColor: color }}
+          data-testid={`input-field-${field.id}`}
+        />
+      );
+    default:
+      return (
+        <input
+          type={field.type === "email" ? "email" : "text"}
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={field.label + (field.required ? " *" : "")}
+          className="w-full h-full text-xs px-2 rounded border bg-transparent focus:outline-none focus:ring-1"
+          style={{ ...baseStyle, outlineColor: color }}
+          data-testid={`input-field-${field.id}`}
+        />
+      );
+  }
+}
+
+function PdfWithFields({
+  pdfUrl,
+  fields,
+  formValues,
+  onValueChange,
+}: {
+  pdfUrl: string;
+  fields: DocumentField[];
+  formValues: Record<string, any>;
+  onValueChange: (fieldId: string, value: any) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<{ canvas: HTMLCanvasElement; width: number; height: number }[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadPdf = async () => {
+      try {
+        const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+        const rendered: typeof pages = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = window.document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d")!;
+          await page.render({ canvasContext: ctx, viewport, canvas } as any).promise;
+          rendered.push({ canvas, width: viewport.width, height: viewport.height });
+        }
+        if (!cancelled) setPages(rendered);
+      } catch (e) {
+        console.error("PDF load error:", e);
+      }
+    };
+    loadPdf();
+    return () => { cancelled = true; };
+  }, [pdfUrl]);
+
+  const fieldColors: Record<string, string> = {
+    text: "#3b82f6",
+    email: "#10b981",
+    date: "#f59e0b",
+    signature: "#8b5cf6",
+    checkbox: "#ef4444",
+    textarea: "#06b6d4",
+  };
+
+  return (
+    <div ref={containerRef} className="flex-1 overflow-auto bg-muted/30 p-4">
+      <div className="max-w-3xl mx-auto space-y-4">
+        {pages.map((pg, pageIdx) => {
+          const pageNum = pageIdx + 1;
+          const pageFields = fields.filter((f) => f.page === pageNum);
+          return (
+            <div key={pageIdx} className="relative bg-white shadow-sm rounded-md overflow-hidden" style={{ aspectRatio: `${pg.width}/${pg.height}` }}>
+              <canvas
+                ref={(el) => {
+                  if (el && el !== pg.canvas) {
+                    const parent = el.parentElement;
+                    if (parent) parent.replaceChild(pg.canvas, el);
+                  }
+                }}
+                className="w-full h-full block"
+                style={{ display: "block", width: "100%", height: "100%" }}
+              />
+              {pageFields.map((field) => (
+                <div
+                  key={field.id}
+                  className="absolute"
+                  style={{
+                    left: `${field.x}%`,
+                    top: `${field.y}%`,
+                    width: `${field.width}%`,
+                    height: `${field.height}%`,
+                  }}
+                  data-testid={`field-input-${field.id}`}
+                >
+                  <FieldInput
+                    field={field}
+                    value={formValues[field.id]}
+                    onChange={(val) => onValueChange(field.id, val)}
+                    color={fieldColors[field.type] || "#3b82f6"}
+                  />
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function DocumentViewPage() {
   usePageMeta("Visualizza Documento | FoolShare", "Visualizza il documento condiviso in modo sicuro.");
@@ -55,6 +245,45 @@ export default function DocumentViewPage() {
       return res.json();
     },
     enabled: !!shareId,
+  });
+
+  const { data: fields } = useQuery<DocumentField[]>({
+    queryKey: ["/api/documents/share", shareId, "fields", accessToken],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (accessToken) params.set("accessToken", accessToken);
+      const url = `/api/documents/share/${shareId}/fields${params.toString() ? `?${params.toString()}` : ""}`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!shareId,
+  });
+
+  const [formValues, setFormValues] = useState<Record<string, any>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [submitterName, setSubmitterName] = useState("");
+  const [submitterEmail, setSubmitterEmail] = useState("");
+
+  const submitFieldsMutation = useMutation({
+    mutationFn: async () => {
+      const params = new URLSearchParams();
+      if (accessToken) params.set("accessToken", accessToken);
+      const url = `/api/documents/share/${shareId}/submit${params.toString() ? `?${params.toString()}` : ""}`;
+      const res = await apiRequest("POST", url, {
+        submitterName: submitterName || undefined,
+        submitterEmail: submitterEmail || undefined,
+        data: formValues,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      setSubmitted(true);
+      toast({ title: "Modulo inviato con successo" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Errore", description: error.message || "Invio non riuscito", variant: "destructive" });
+    },
   });
 
   const acceptNdaMutation = useMutation({
@@ -625,6 +854,7 @@ export default function DocumentViewPage() {
   };
 
   const pdfUrl = buildPdfUrl();
+  const hasFields = fields && fields.length > 0;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -688,25 +918,84 @@ export default function DocumentViewPage() {
         </div>
       </header>
 
-      <main className="flex-1 bg-muted/30 relative">
-        <iframe
-          ref={iframeRef}
-          src={pdfUrl}
-          className="w-full h-full min-h-[calc(100vh-3.5rem)]"
-          title={document.title}
-          data-testid="iframe-pdf-viewer"
-        />
-        {!document.allowCopying && (
-          <div
-            className="absolute inset-0 z-10"
-            style={{ userSelect: "none", cursor: "default" }}
-            onMouseDown={(e) => e.preventDefault()}
-            onContextMenu={(e) => e.preventDefault()}
-            onWheel={handleOverlayWheel}
-            data-testid="overlay-copy-protection"
+      {hasFields && !submitted ? (
+        <main className="flex-1 flex flex-col overflow-hidden">
+          <PdfWithFields
+            pdfUrl={pdfUrl}
+            fields={fields!}
+            formValues={formValues}
+            onValueChange={(fieldId, value) => setFormValues(prev => ({ ...prev, [fieldId]: value }))}
           />
-        )}
-      </main>
+          <div className="border-t bg-background p-4">
+            <div className="max-w-2xl mx-auto flex items-end gap-3 flex-wrap">
+              <div className="flex-1 min-w-[150px]">
+                <label className="text-xs text-muted-foreground mb-1 block">Nome (opzionale)</label>
+                <Input
+                  value={submitterName}
+                  onChange={(e) => setSubmitterName(e.target.value)}
+                  placeholder="Il tuo nome"
+                  data-testid="input-submitter-name"
+                />
+              </div>
+              <div className="flex-1 min-w-[150px]">
+                <label className="text-xs text-muted-foreground mb-1 block">Email (opzionale)</label>
+                <Input
+                  value={submitterEmail}
+                  onChange={(e) => setSubmitterEmail(e.target.value)}
+                  placeholder="La tua email"
+                  type="email"
+                  data-testid="input-submitter-email"
+                />
+              </div>
+              <Button
+                onClick={() => {
+                  if (fields) {
+                    const missing = fields.filter(f => f.required && (!formValues[f.id] || formValues[f.id] === ""));
+                    if (missing.length > 0) {
+                      toast({ title: `Il campo "${missing[0].label}" è obbligatorio`, variant: "destructive" });
+                      return;
+                    }
+                  }
+                  submitFieldsMutation.mutate();
+                }}
+                disabled={submitFieldsMutation.isPending}
+                data-testid="button-submit-fields"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                {submitFieldsMutation.isPending ? "Invio..." : "Invia"}
+              </Button>
+            </div>
+          </div>
+        </main>
+      ) : hasFields && submitted ? (
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+            <h2 className="text-lg font-medium mb-2">Modulo inviato con successo</h2>
+            <p className="text-sm text-muted-foreground">Grazie per aver compilato il documento.</p>
+          </div>
+        </main>
+      ) : (
+        <main className="flex-1 bg-muted/30 relative">
+          <iframe
+            ref={iframeRef}
+            src={pdfUrl}
+            className="w-full h-full min-h-[calc(100vh-3.5rem)]"
+            title={document.title}
+            data-testid="iframe-pdf-viewer"
+          />
+          {!document.allowCopying && (
+            <div
+              className="absolute inset-0 z-10"
+              style={{ userSelect: "none", cursor: "default" }}
+              onMouseDown={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              onWheel={handleOverlayWheel}
+              data-testid="overlay-copy-protection"
+            />
+          )}
+        </main>
+      )}
     </div>
   );
 }

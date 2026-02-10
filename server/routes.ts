@@ -1035,6 +1035,158 @@ export async function registerRoutes(
     }
   });
 
+  // ============ DOCUMENT FIELDS (Fillable Forms) ============
+
+  app.get("/api/documents/:id/fields", isAuthenticated, async (req: any, res) => {
+    try {
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+      const fields = await storage.getDocumentFields(req.params.id);
+      res.json(fields);
+    } catch (error) {
+      console.error("Error fetching document fields:", error);
+      res.status(500).json({ error: "Failed to fetch fields" });
+    }
+  });
+
+  app.put("/api/documents/:id/fields", isAuthenticated, async (req: any, res) => {
+    try {
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+
+      const fieldsSchema = z.array(z.object({
+        id: z.string().optional(),
+        type: z.enum(["text", "email", "date", "signature", "checkbox", "textarea"]),
+        label: z.string().min(1),
+        required: z.boolean().optional().default(false),
+        page: z.number().int().min(1),
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+        width: z.number().min(1).max(100),
+        height: z.number().min(1).max(100),
+        sortOrder: z.number().int().optional().default(0),
+      }));
+
+      const parsed = fieldsSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid fields", details: parsed.error });
+
+      await storage.deleteDocumentFields(req.params.id);
+
+      const created = [];
+      for (const field of parsed.data) {
+        const newField = await storage.createDocumentField({
+          documentId: req.params.id,
+          type: field.type,
+          label: field.label,
+          required: field.required,
+          page: field.page,
+          x: Math.round(field.x),
+          y: Math.round(field.y),
+          width: Math.round(field.width),
+          height: Math.round(field.height),
+          sortOrder: field.sortOrder,
+        });
+        created.push(newField);
+      }
+
+      res.json(created);
+    } catch (error) {
+      console.error("Error saving document fields:", error);
+      res.status(500).json({ error: "Failed to save fields" });
+    }
+  });
+
+  app.get("/api/documents/share/:shareId/fields", async (req, res) => {
+    try {
+      const doc = await storage.getDocumentByShareId(req.params.shareId);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+
+      const effectiveSettings = await getEffectiveSettings(doc);
+      const accessToken = req.query.accessToken as string | undefined;
+
+      if (effectiveSettings.visibility === "private") {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
+          return res.status(403).json({ error: "Access restricted", visibility: "private" });
+        }
+      } else if (effectiveSettings.visibility === "limited") {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
+          return res.status(403).json({ error: "Access restricted", visibility: "limited" });
+        }
+      }
+
+      const fields = await storage.getDocumentFields(doc.id);
+      res.json(fields);
+    } catch (error) {
+      console.error("Error fetching public fields:", error);
+      res.status(500).json({ error: "Failed to fetch fields" });
+    }
+  });
+
+  app.post("/api/documents/share/:shareId/submit", async (req, res) => {
+    try {
+      const doc = await storage.getDocumentByShareId(req.params.shareId);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+
+      const effectiveSettings = await getEffectiveSettings(doc);
+      const accessToken = req.query.accessToken as string | undefined;
+
+      if (effectiveSettings.visibility === "private") {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
+          return res.status(403).json({ error: "Access restricted" });
+        }
+      } else if (effectiveSettings.visibility === "limited") {
+        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
+          return res.status(403).json({ error: "Access restricted" });
+        }
+      }
+
+      const submitSchema = z.object({
+        submitterName: z.string().optional(),
+        submitterEmail: z.string().email().optional(),
+        data: z.record(z.string(), z.any()),
+      });
+
+      const parsed = submitSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Invalid submission", details: parsed.error });
+
+      const fields = await storage.getDocumentFields(doc.id);
+      const requiredFields = fields.filter(f => f.required);
+      for (const rf of requiredFields) {
+        const val = parsed.data.data[rf.id];
+        if (val === undefined || val === null || val === "") {
+          return res.status(400).json({ error: `Il campo "${rf.label}" è obbligatorio` });
+        }
+      }
+
+      const submission = await storage.createFieldSubmission({
+        documentId: doc.id,
+        submitterName: parsed.data.submitterName || null,
+        submitterEmail: parsed.data.submitterEmail || null,
+        data: JSON.stringify(parsed.data.data),
+      });
+
+      res.status(201).json(submission);
+    } catch (error) {
+      console.error("Error submitting fields:", error);
+      res.status(500).json({ error: "Failed to submit" });
+    }
+  });
+
+  app.get("/api/documents/:id/submissions", isAuthenticated, async (req: any, res) => {
+    try {
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+      const submissions = await storage.getFieldSubmissions(req.params.id);
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching submissions:", error);
+      res.status(500).json({ error: "Failed to fetch submissions" });
+    }
+  });
+
   // ============ ADMIN ROUTES ============
 
   // Get current user info (with admin status)

@@ -167,10 +167,42 @@ export const accessTokens = pgTable("access_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const documentFields = pgTable("document_fields", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: varchar("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
+  type: text("type").notNull(), // "text", "email", "date", "signature", "checkbox", "textarea"
+  label: text("label").notNull(),
+  required: boolean("required").notNull().default(false),
+  page: integer("page").notNull().default(1),
+  x: integer("x").notNull(), // percentage position (0-100)
+  y: integer("y").notNull(), // percentage position (0-100)
+  width: integer("width").notNull().default(20), // percentage width
+  height: integer("height").notNull().default(5), // percentage height
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const fieldSubmissions = pgTable("field_submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: varchar("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
+  submitterName: text("submitter_name"),
+  submitterEmail: text("submitter_email"),
+  data: text("data").notNull(), // JSON stringified { fieldId: value }
+  submittedAt: timestamp("submitted_at").defaultNow(),
+});
+
 export const insertTagSchema = createInsertSchema(tags).omit({
   id: true,
   createdAt: true,
 });
+
+export const insertDocumentFieldSchema = createInsertSchema(documentFields).omit({ id: true, createdAt: true });
+export type InsertDocumentField = z.infer<typeof insertDocumentFieldSchema>;
+export type DocumentField = typeof documentFields.$inferSelect;
+
+export const insertFieldSubmissionSchema = createInsertSchema(fieldSubmissions).omit({ id: true, submittedAt: true });
+export type InsertFieldSubmission = z.infer<typeof insertFieldSubmissionSchema>;
+export type FieldSubmission = typeof fieldSubmissions.$inferSelect;
 
 export type InsertTag = z.infer<typeof insertTagSchema>;
 export type Tag = typeof tags.$inferSelect;

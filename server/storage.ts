@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -51,6 +51,15 @@ export interface IStorage {
   getDocumentTags(documentId: string): Promise<Tag[]>;
   setDocumentTags(documentId: string, tagIds: string[]): Promise<void>;
   toggleDocumentFavorite(id: string, userId: string): Promise<DocumentDB | undefined>;
+  // Document fields
+  getDocumentFields(documentId: string): Promise<DocumentField[]>;
+  createDocumentField(field: InsertDocumentField): Promise<DocumentField>;
+  updateDocumentField(id: string, data: Partial<InsertDocumentField>): Promise<DocumentField | undefined>;
+  deleteDocumentField(id: string): Promise<boolean>;
+  deleteDocumentFields(documentId: string): Promise<void>;
+  // Field submissions
+  getFieldSubmissions(documentId: string): Promise<FieldSubmission[]>;
+  createFieldSubmission(submission: InsertFieldSubmission): Promise<FieldSubmission>;
 }
 
 function generateShareId(): string {
@@ -391,6 +400,38 @@ class DatabaseStorage implements IStorage {
       .where(eq(documents.id, id))
       .returning();
     return updated;
+  }
+
+  async getDocumentFields(documentId: string): Promise<DocumentField[]> {
+    return db.select().from(documentFields).where(eq(documentFields.documentId, documentId)).orderBy(documentFields.sortOrder);
+  }
+
+  async createDocumentField(field: InsertDocumentField): Promise<DocumentField> {
+    const [newField] = await db.insert(documentFields).values(field).returning();
+    return newField;
+  }
+
+  async updateDocumentField(id: string, data: Partial<InsertDocumentField>): Promise<DocumentField | undefined> {
+    const [updated] = await db.update(documentFields).set(data).where(eq(documentFields.id, id)).returning();
+    return updated;
+  }
+
+  async deleteDocumentField(id: string): Promise<boolean> {
+    const result = await db.delete(documentFields).where(eq(documentFields.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async deleteDocumentFields(documentId: string): Promise<void> {
+    await db.delete(documentFields).where(eq(documentFields.documentId, documentId));
+  }
+
+  async getFieldSubmissions(documentId: string): Promise<FieldSubmission[]> {
+    return db.select().from(fieldSubmissions).where(eq(fieldSubmissions.documentId, documentId)).orderBy(desc(fieldSubmissions.submittedAt));
+  }
+
+  async createFieldSubmission(submission: InsertFieldSubmission): Promise<FieldSubmission> {
+    const [newSubmission] = await db.insert(fieldSubmissions).values(submission).returning();
+    return newSubmission;
   }
 }
 

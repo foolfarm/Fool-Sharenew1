@@ -11,6 +11,7 @@ import DashboardPage from "@/pages/dashboard";
 import DocumentViewPage from "@/pages/document-view";
 import SettingsPage from "@/pages/settings";
 import AdminPage from "@/pages/admin";
+import FieldEditorPage from "@/pages/field-editor";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/d/:shareId" component={DocumentViewPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />
       <ProtectedRoute path="/admin" component={AdminPage} />
+      <ProtectedRoute path="/documents/:id/fields" component={FieldEditorPage} />
       <Route component={NotFound} />
     </Switch>
   );

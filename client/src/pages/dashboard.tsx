@@ -25,6 +25,7 @@ import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDoc
 import { AnalyticsModal } from "@/components/AnalyticsModal";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { EditFolderModal } from "@/components/EditFolderModal";
+import { SubmissionsModal } from "@/components/SubmissionsModal";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   FileText,
@@ -52,6 +53,8 @@ import {
   ArrowDown,
   Filter,
   GripVertical,
+  FormInput,
+  ClipboardList,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -112,6 +115,11 @@ export default function DashboardPage() {
     folder: null,
   });
   const [analyticsState, setAnalyticsState] = useState<{ open: boolean; documentId: string | null; title: string }>({
+    open: false,
+    documentId: null,
+    title: "",
+  });
+  const [submissionsState, setSubmissionsState] = useState<{ open: boolean; documentId: string | null; title: string }>({
     open: false,
     documentId: null,
     title: "",
@@ -812,6 +820,25 @@ export default function DashboardPage() {
                                   <Share2 className="h-4 w-4" />
                                 </Button>
                               </ShareDropdown>
+                              <Link href={`/documents/${doc.id}/fields`}>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  title="Campi compilabili"
+                                  data-testid={`button-fields-${doc.id}`}
+                                >
+                                  <FormInput className="h-4 w-4" />
+                                </Button>
+                              </Link>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                title="Compilazioni ricevute"
+                                onClick={() => setSubmissionsState({ open: true, documentId: doc.id, title: doc.title })}
+                                data-testid={`button-submissions-${doc.id}`}
+                              >
+                                <ClipboardList className="h-4 w-4" />
+                              </Button>
                               <Button
                                 size="icon"
                                 variant="ghost"
@@ -945,6 +972,13 @@ export default function DashboardPage() {
         onOpenChange={(open) => setAnalyticsState((s) => ({ ...s, open }))}
         documentId={analyticsState.documentId}
         documentTitle={analyticsState.title}
+      />
+
+      <SubmissionsModal
+        open={submissionsState.open}
+        onOpenChange={(open) => setSubmissionsState((s) => ({ ...s, open }))}
+        documentId={submissionsState.documentId}
+        documentTitle={submissionsState.title}
       />
     </div>
   );
