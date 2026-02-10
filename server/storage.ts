@@ -50,6 +50,7 @@ export interface IStorage {
   deleteTag(id: string): Promise<boolean>;
   getDocumentTags(documentId: string): Promise<Tag[]>;
   setDocumentTags(documentId: string, tagIds: string[]): Promise<void>;
+  toggleDocumentFavorite(id: string, userId: string): Promise<DocumentDB | undefined>;
 }
 
 function generateShareId(): string {
@@ -379,6 +380,17 @@ class DatabaseStorage implements IStorage {
         tagIds.map(tagId => ({ documentId, tagId }))
       );
     }
+  }
+
+  async toggleDocumentFavorite(id: string, userId: string): Promise<DocumentDB | undefined> {
+    const doc = await this.getDocumentById(id);
+    if (!doc || doc.userId !== userId) return undefined;
+    const [updated] = await db
+      .update(documents)
+      .set({ isFavorite: !doc.isFavorite })
+      .where(eq(documents.id, id))
+      .returning();
+    return updated;
   }
 }
 

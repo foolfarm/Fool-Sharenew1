@@ -25,6 +25,7 @@ import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDoc
 import { AnalyticsModal } from "@/components/AnalyticsModal";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { EditFolderModal } from "@/components/EditFolderModal";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   FileText,
   Plus,
@@ -45,6 +46,11 @@ import {
   ArrowLeft,
   FolderPlus,
   Shield,
+  Star,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Filter,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -109,6 +115,9 @@ export default function DashboardPage() {
     documentId: null,
     title: "",
   });
+  const [sortColumn, setSortColumn] = useState<string>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [visibilityFilter, setVisibilityFilter] = useState<string>("all");
 
   type DocumentWithTags = Document & { tags?: Tag[] };
   const { data: documents, isLoading: docsLoading } = useQuery<DocumentWithTags[]>({
@@ -182,6 +191,18 @@ export default function DashboardPage() {
     },
   });
 
+  const favoriteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("PATCH", `/api/documents/${id}/favorite`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile aggiornare il preferito", variant: "destructive" });
+    },
+  });
+
   const handleDelete = (id: string) => {
     if (confirm("Eliminare questo documento?")) {
       deleteMutation.mutate(id);
@@ -227,15 +248,56 @@ export default function DashboardPage() {
   const isLoading = docsLoading || foldersLoading;
   const currentFolder = currentFolderId ? folders?.find(f => f.id === currentFolderId) : null;
 
-  // Filter documents by current folder, search, and tags
   const filteredDocuments = documents?.filter((doc) => {
     const matchesFolder = currentFolderId ? doc.folderId === currentFolderId : !doc.folderId;
     const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       doc.originalFilename.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (doc.tags || []).some(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesTags = selectedTagIds.size === 0 || (doc.tags || []).some(t => selectedTagIds.has(t.id));
-    return matchesFolder && matchesSearch && matchesTags;
+    const matchesVisibility = visibilityFilter === "all" || doc.visibility === visibilityFilter;
+    return matchesFolder && matchesSearch && matchesTags && matchesVisibility;
+  })?.sort((a, b) => {
+    let comparison = 0;
+    switch (sortColumn) {
+      case "title":
+        comparison = a.title.localeCompare(b.title);
+        break;
+      case "visibility":
+        comparison = (a.visibility || "").localeCompare(b.visibility || "");
+        break;
+      case "createdAt":
+        comparison = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+        break;
+      case "viewCount":
+        comparison = (a.viewCount || 0) - (b.viewCount || 0);
+        break;
+      case "downloadCount":
+        comparison = (a.downloadCount || 0) - (b.downloadCount || 0);
+        break;
+      case "isFavorite":
+        comparison = (a.isFavorite ? 1 : 0) - (b.isFavorite ? 1 : 0);
+        break;
+      default:
+        comparison = 0;
+    }
+    return sortDirection === "asc" ? comparison : -comparison;
   });
+
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(prev => prev === "asc" ? "desc" : "asc");
+    } else {
+      setSortColumn(column);
+      setSortDirection("asc");
+    }
+  };
+
+  const SortIcon = ({ column }: { column: string }) => {
+    if (sortColumn !== column) return <ArrowUpDown className="h-3 w-3 ml-1 opacity-40" />;
+    return sortDirection === "asc"
+      ? <ArrowUp className="h-3 w-3 ml-1" />
+      : <ArrowDown className="h-3 w-3 ml-1" />;
+  };
 
   // Filter folders by search (only show at root level)
   const filteredFolders = !currentFolderId ? folders?.filter((f) =>
@@ -394,6 +456,35 @@ export default function DashboardPage() {
           </div>
         )}
 
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Stato:</span>
+            <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
+              <SelectTrigger className="w-[140px] h-9" data-testid="select-visibility-filter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tutti</SelectItem>
+                <SelectItem value="public">Public</SelectItem>
+                <SelectItem value="private">Private</SelectItem>
+                <SelectItem value="limited">Limited</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {visibilityFilter !== "all" && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setVisibilityFilter("all")}
+              className="text-xs"
+              data-testid="button-clear-visibility-filter"
+            >
+              Pulisci
+            </Button>
+          )}
+        </div>
+
         {isLoading ? (
           <div className="border rounded-lg">
             <div className="p-4 space-y-3">
@@ -468,7 +559,7 @@ export default function DashboardPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-12">
+                        <TableHead className="w-10">
                           <Checkbox
                             checked={allSelected}
                             onCheckedChange={handleSelectAll}
@@ -476,11 +567,57 @@ export default function DashboardPage() {
                             {...(someSelected ? { "data-state": "indeterminate" } : {})}
                           />
                         </TableHead>
-                        <TableHead>Documento</TableHead>
-                        <TableHead className="w-24">Stato</TableHead>
-                        <TableHead className="w-32">Caricato</TableHead>
-                        <TableHead className="w-20 text-center">Visite</TableHead>
-                        <TableHead className="w-24 text-center">Download</TableHead>
+                        <TableHead className="w-10"></TableHead>
+                        <TableHead>
+                          <button
+                            className="flex items-center text-xs font-medium hover:text-foreground transition-colors"
+                            onClick={() => handleSort("title")}
+                            data-testid="sort-title"
+                          >
+                            Documento
+                            <SortIcon column="title" />
+                          </button>
+                        </TableHead>
+                        <TableHead className="w-24">
+                          <button
+                            className="flex items-center text-xs font-medium hover:text-foreground transition-colors"
+                            onClick={() => handleSort("visibility")}
+                            data-testid="sort-visibility"
+                          >
+                            Stato
+                            <SortIcon column="visibility" />
+                          </button>
+                        </TableHead>
+                        <TableHead className="w-32">
+                          <button
+                            className="flex items-center text-xs font-medium hover:text-foreground transition-colors"
+                            onClick={() => handleSort("createdAt")}
+                            data-testid="sort-date"
+                          >
+                            Caricato
+                            <SortIcon column="createdAt" />
+                          </button>
+                        </TableHead>
+                        <TableHead className="w-20 text-center">
+                          <button
+                            className="flex items-center justify-center text-xs font-medium hover:text-foreground transition-colors w-full"
+                            onClick={() => handleSort("viewCount")}
+                            data-testid="sort-views"
+                          >
+                            Visite
+                            <SortIcon column="viewCount" />
+                          </button>
+                        </TableHead>
+                        <TableHead className="w-24 text-center">
+                          <button
+                            className="flex items-center justify-center text-xs font-medium hover:text-foreground transition-colors w-full"
+                            onClick={() => handleSort("downloadCount")}
+                            data-testid="sort-downloads"
+                          >
+                            Download
+                            <SortIcon column="downloadCount" />
+                          </button>
+                        </TableHead>
                         <TableHead className="w-40 text-right">Azioni</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -493,6 +630,18 @@ export default function DashboardPage() {
                               onCheckedChange={(checked) => handleSelectOne(doc.id, !!checked)}
                               data-testid={`checkbox-document-${doc.id}`}
                             />
+                          </TableCell>
+                          <TableCell className="w-10">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                favoriteMutation.mutate(doc.id);
+                              }}
+                              className="text-muted-foreground hover:text-yellow-500 transition-colors"
+                              data-testid={`button-favorite-${doc.id}`}
+                            >
+                              <Star className={`h-4 w-4 ${doc.isFavorite ? "fill-yellow-500 text-yellow-500" : ""}`} />
+                            </button>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-3">

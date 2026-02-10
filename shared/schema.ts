@@ -53,6 +53,7 @@ export const documents = pgTable("documents", {
   allowCopying: boolean("allow_copying").notNull().default(true),
   allowEmbedding: text("allow_embedding").notNull().default("none"),
   uniqueViewCount: integer("unique_view_count").notNull().default(0),
+  isFavorite: boolean("is_favorite").notNull().default(false),
   signatureFields: text("signature_fields"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

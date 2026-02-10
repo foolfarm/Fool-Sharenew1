@@ -308,6 +308,17 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/documents/:id/favorite", isAuthenticated, async (req: any, res) => {
+    try {
+      const doc = await storage.toggleDocumentFavorite(req.params.id, req.user.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      res.json(doc);
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      res.status(500).json({ error: "Failed to toggle favorite" });
+    }
+  });
+
   app.patch("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
