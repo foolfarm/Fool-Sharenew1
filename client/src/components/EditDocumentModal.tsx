@@ -467,9 +467,9 @@ export function EditDocumentModal({
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
-                    <FormLabel className="text-base">Require NDA</FormLabel>
+                    <FormLabel className="text-base">Richiedi accettazione NDA</FormLabel>
                     <FormDescription className="text-xs">
-                      Viewers must accept terms before viewing
+                      Il visitatore compila un form con nome, email e cellulare e accetta i termini
                     </FormDescription>
                   </div>
                   <FormControl>

@@ -213,6 +213,9 @@ export default function DocumentViewPage() {
   const { user, isAuthenticated, isLoading: authLoading, loginMutation, registerMutation } = useAuth();
   const [ndaAccepted, setNdaAccepted] = useState(false);
   const [ndaToken, setNdaToken] = useState<string | null>(null);
+  const [ndaName, setNdaName] = useState("");
+  const [ndaEmail, setNdaEmail] = useState("");
+  const [ndaPhone, setNdaPhone] = useState("");
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -288,7 +291,11 @@ export default function DocumentViewPage() {
 
   const acceptNdaMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", `/api/documents/accept-nda/${shareId}`);
+      const res = await apiRequest("POST", `/api/documents/accept-nda/${shareId}`, {
+        name: ndaName,
+        email: ndaEmail,
+        phone: ndaPhone,
+      });
       return res.json();
     },
     onSuccess: (data) => {
@@ -296,8 +303,8 @@ export default function DocumentViewPage() {
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Unable to accept terms",
+        title: "Errore",
+        description: "Impossibile accettare i termini",
         variant: "destructive",
       });
     },
@@ -390,7 +397,7 @@ export default function DocumentViewPage() {
   };
 
   const handleAcceptNda = () => {
-    if (ndaAccepted) {
+    if (ndaAccepted && ndaName.trim() && ndaEmail.trim() && ndaPhone.trim()) {
       acceptNdaMutation.mutate();
     }
   };
@@ -843,6 +850,47 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
               </div>
             </div>
 
+            <div className="space-y-3 mb-6">
+              <div>
+                <label htmlFor="nda-name" className="text-sm font-medium mb-1 block">
+                  Nome e Cognome *
+                </label>
+                <Input
+                  id="nda-name"
+                  value={ndaName}
+                  onChange={(e) => setNdaName(e.target.value)}
+                  placeholder="Mario Rossi"
+                  data-testid="input-nda-name"
+                />
+              </div>
+              <div>
+                <label htmlFor="nda-email" className="text-sm font-medium mb-1 block">
+                  Email *
+                </label>
+                <Input
+                  id="nda-email"
+                  type="email"
+                  value={ndaEmail}
+                  onChange={(e) => setNdaEmail(e.target.value)}
+                  placeholder="mario@esempio.it"
+                  data-testid="input-nda-email"
+                />
+              </div>
+              <div>
+                <label htmlFor="nda-phone" className="text-sm font-medium mb-1 block">
+                  Numero di cellulare *
+                </label>
+                <Input
+                  id="nda-phone"
+                  type="tel"
+                  value={ndaPhone}
+                  onChange={(e) => setNdaPhone(e.target.value)}
+                  placeholder="+39 333 1234567"
+                  data-testid="input-nda-phone"
+                />
+              </div>
+            </div>
+
             <div className="flex items-start gap-3 mb-6">
               <Checkbox
                 id="accept-nda"
@@ -863,7 +911,7 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
               </Link>
               <Button
                 onClick={handleAcceptNda}
-                disabled={!ndaAccepted || acceptNdaMutation.isPending}
+                disabled={!ndaAccepted || !ndaName.trim() || !ndaEmail.trim() || !ndaPhone.trim() || acceptNdaMutation.isPending}
                 className="flex-1"
                 size="sm"
                 data-testid="button-accept-nda"

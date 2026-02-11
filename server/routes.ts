@@ -16,7 +16,7 @@ import { signatureApiService } from "./signatureapi";
 import { convertToPdf, isConvertibleType } from "./pdf-converter";
 import { objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 import { db } from "./db";
-import { eq, and, gt } from "drizzle-orm";
+import { eq, and, gt, desc } from "drizzle-orm";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -451,6 +451,36 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/documents/:id/nda-acceptances", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+      
+      const acceptances = await storage.getNdaAcceptancesByDocumentId(req.params.id);
+      res.json(acceptances);
+    } catch (error) {
+      console.error("Error fetching NDA acceptances:", error);
+      res.status(500).json({ error: "Failed to fetch NDA acceptances" });
+    }
+  });
+
+  app.get("/api/documents/:id/signatures", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const doc = await storage.getDocumentById(req.params.id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+      
+      const signatures = await db.select().from(signatureRecords).where(eq(signatureRecords.documentId, req.params.id)).orderBy(desc(signatureRecords.createdAt));
+      res.json(signatures);
+    } catch (error) {
+      console.error("Error fetching signatures:", error);
+      res.status(500).json({ error: "Failed to fetch signatures" });
+    }
+  });
+
   // Folder CRUD routes
   app.get("/api/folders", isAuthenticated, async (req: any, res) => {
     try {
@@ -848,6 +878,20 @@ export async function registerRoutes(
       if (!effectiveSettings.requiresNda) {
         return res.status(400).json({ error: "Document does not require NDA" });
       }
+
+      const { name, email, phone } = req.body;
+      if (!name || !email || !phone) {
+        return res.status(400).json({ error: "Name, email and phone are required" });
+      }
+
+      await storage.createNdaAcceptance({
+        shareId: req.params.shareId,
+        documentId: doc.id,
+        name,
+        email,
+        phone,
+        ipAddress: (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || null,
+      });
 
       const token = await generateNdaToken(req.params.shareId);
       

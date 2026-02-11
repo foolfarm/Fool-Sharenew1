@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -60,6 +60,10 @@ export interface IStorage {
   // Field submissions
   getFieldSubmissions(documentId: string): Promise<FieldSubmission[]>;
   createFieldSubmission(submission: InsertFieldSubmission): Promise<FieldSubmission>;
+  // NDA acceptances
+  createNdaAcceptance(data: InsertNdaAcceptance): Promise<NdaAcceptance>;
+  getNdaAcceptancesByDocumentId(documentId: string): Promise<NdaAcceptance[]>;
+  getNdaAcceptancesByShareId(shareId: string): Promise<NdaAcceptance[]>;
 }
 
 function generateShareId(): string {
@@ -432,6 +436,19 @@ class DatabaseStorage implements IStorage {
   async createFieldSubmission(submission: InsertFieldSubmission): Promise<FieldSubmission> {
     const [newSubmission] = await db.insert(fieldSubmissions).values(submission).returning();
     return newSubmission;
+  }
+
+  async createNdaAcceptance(data: InsertNdaAcceptance): Promise<NdaAcceptance> {
+    const [record] = await db.insert(ndaAcceptances).values(data).returning();
+    return record;
+  }
+
+  async getNdaAcceptancesByDocumentId(documentId: string): Promise<NdaAcceptance[]> {
+    return db.select().from(ndaAcceptances).where(eq(ndaAcceptances.documentId, documentId)).orderBy(desc(ndaAcceptances.createdAt));
+  }
+
+  async getNdaAcceptancesByShareId(shareId: string): Promise<NdaAcceptance[]> {
+    return db.select().from(ndaAcceptances).where(eq(ndaAcceptances.shareId, shareId)).orderBy(desc(ndaAcceptances.createdAt));
   }
 }
 

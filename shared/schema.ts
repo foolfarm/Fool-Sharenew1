@@ -157,6 +157,21 @@ export const ndaTokens = pgTable("nda_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const ndaAcceptances = pgTable("nda_acceptances", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  shareId: varchar("share_id").notNull(),
+  documentId: varchar("document_id").references(() => documents.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  ipAddress: text("ip_address"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertNdaAcceptanceSchema = createInsertSchema(ndaAcceptances).omit({ id: true, createdAt: true });
+export type InsertNdaAcceptance = z.infer<typeof insertNdaAcceptanceSchema>;
+export type NdaAcceptance = typeof ndaAcceptances.$inferSelect;
+
 export const accessTokens = pgTable("access_tokens", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   token: text("token").notNull().unique(),

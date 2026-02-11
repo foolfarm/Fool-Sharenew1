@@ -38,6 +38,23 @@ interface AnalyticsData {
   countries: { country: string; views: number }[];
 }
 
+interface NdaAcceptanceRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  createdAt: string;
+}
+
+interface SignatureRecordData {
+  id: string;
+  signerName: string | null;
+  signerEmail: string;
+  status: string;
+  signedAt: string | null;
+  createdAt: string;
+}
+
 interface AnalyticsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -89,6 +106,26 @@ export function AnalyticsModal({
   documentId,
   documentTitle,
 }: AnalyticsModalProps) {
+  const { data: ndaAcceptances } = useQuery<NdaAcceptanceRecord[]>({
+    queryKey: ["/api/documents", documentId, "nda-acceptances"],
+    queryFn: async () => {
+      const res = await fetch(`/api/documents/${documentId}/nda-acceptances`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!documentId && open,
+  });
+
+  const { data: signatureRecords } = useQuery<SignatureRecordData[]>({
+    queryKey: ["/api/documents", documentId, "signatures"],
+    queryFn: async () => {
+      const res = await fetch(`/api/documents/${documentId}/signatures`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!documentId && open,
+  });
+
   const { data: analytics, isLoading } = useQuery<AnalyticsData>({
     queryKey: ["/api/documents", documentId, "analytics"],
     queryFn: async () => {
@@ -262,6 +299,81 @@ export function AnalyticsModal({
                 </div>
               )}
             </div>
+
+            {ndaAcceptances && ndaAcceptances.length > 0 && (
+              <div>
+                <h3 className="text-sm font-medium mb-3">Accettazioni NDA</h3>
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Cellulare</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {ndaAcceptances.map((item) => (
+                        <TableRow key={item.id} data-testid={`row-nda-acceptance-${item.id}`}>
+                          <TableCell className="text-xs">
+                            {item.createdAt ? format(parseISO(item.createdAt), "dd/MM/yyyy HH:mm") : "-"}
+                          </TableCell>
+                          <TableCell>{item.name}</TableCell>
+                          <TableCell>{item.email}</TableCell>
+                          <TableCell>{item.phone}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
+            {signatureRecords && signatureRecords.length > 0 && (
+              <div>
+                <h3 className="text-sm font-medium mb-3">Firme NDA</h3>
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Stato</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {signatureRecords.map((item) => (
+                        <TableRow key={item.id} data-testid={`row-signature-${item.id}`}>
+                          <TableCell className="text-xs">
+                            {item.signedAt
+                              ? format(parseISO(item.signedAt), "dd/MM/yyyy HH:mm")
+                              : item.createdAt
+                              ? format(parseISO(item.createdAt), "dd/MM/yyyy HH:mm")
+                              : "-"}
+                          </TableCell>
+                          <TableCell>{item.signerName || "-"}</TableCell>
+                          <TableCell>{item.signerEmail}</TableCell>
+                          <TableCell>
+                            <span className={`text-xs font-medium ${
+                              item.status === "completed" ? "text-green-600" :
+                              item.status === "pending" ? "text-yellow-600" :
+                              "text-red-600"
+                            }`}>
+                              {item.status === "completed" ? "Firmato" :
+                               item.status === "pending" ? "In attesa" :
+                               item.status === "declined" ? "Rifiutato" :
+                               item.status === "expired" ? "Scaduto" : item.status}
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="h-48 flex items-center justify-center">
