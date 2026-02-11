@@ -103,34 +103,12 @@ interface EffectiveSettings {
 }
 
 async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
-  // If document is in a folder, use folder's settings
-  if (doc.folderId) {
-    const folder = await storage.getFolderById(doc.folderId);
-    if (folder) {
-      return {
-        visibility: folder.visibility,
-        accessPassword: folder.accessPassword,
-        allowedEmails: folder.allowedEmails,
-        allowDownload: folder.allowDownload,
-        allowPrint: folder.allowPrint,
-        allowIndexing: folder.allowIndexing,
-        allowCopying: folder.allowCopying,
-        allowEmbedding: folder.allowEmbedding,
-        requiresNda: folder.requiresNda,
-        requiresSignature: folder.requiresSignature,
-        ndaText: folder.ndaText,
-        ndaDocumentPath: folder.ndaDocumentPath,
-        signatureFields: folder.signatureFields,
-      };
-    }
-  }
-  // Use document's own settings
-  // Convert text "any"/"none" to boolean for consistency
   const docAllowEmbedding = typeof doc.allowEmbedding === 'string' 
     ? doc.allowEmbedding === 'any' 
     : doc.allowEmbedding ?? false;
-  
-  return {
+
+  // Document's own settings always take priority for feature toggles
+  const docSettings: EffectiveSettings = {
     visibility: doc.visibility,
     accessPassword: doc.accessPassword,
     allowedEmails: doc.allowedEmails,
@@ -145,6 +123,29 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
     ndaDocumentPath: doc.ndaDocumentPath,
     signatureFields: doc.signatureFields,
   };
+
+  // If document is in a folder, inherit only access-control settings (visibility, password, emails)
+  // Document's own feature toggles (NDA, signature, download, print, etc.) always take priority
+  if (doc.folderId) {
+    const folder = await storage.getFolderById(doc.folderId);
+    if (folder) {
+      docSettings.visibility = folder.visibility;
+      docSettings.accessPassword = folder.accessPassword;
+      docSettings.allowedEmails = folder.allowedEmails;
+      // Use folder's NDA text/document/signatureFields as fallback when document enables NDA but has no custom text
+      if (docSettings.requiresNda && !docSettings.ndaText && folder.ndaText) {
+        docSettings.ndaText = folder.ndaText;
+      }
+      if (docSettings.requiresNda && !docSettings.ndaDocumentPath && folder.ndaDocumentPath) {
+        docSettings.ndaDocumentPath = folder.ndaDocumentPath;
+      }
+      if (docSettings.requiresSignature && !docSettings.signatureFields && folder.signatureFields) {
+        docSettings.signatureFields = folder.signatureFields;
+      }
+    }
+  }
+
+  return docSettings;
 }
 
 export async function registerRoutes(
