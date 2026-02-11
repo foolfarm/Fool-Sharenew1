@@ -184,6 +184,7 @@ export default function DashboardPage() {
         requiresSignature: data.requiresSignature,
         ndaText: data.ndaText,
         ndaDocumentPath: data.ndaDocumentPath,
+        signatureFields: data.signatureFields,
         allowDownload: data.allowDownload,
         allowPrint: data.allowPrint,
         allowIndexing: data.allowIndexing,

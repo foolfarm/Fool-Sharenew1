@@ -809,6 +809,13 @@ export async function registerRoutes(
       const effectiveSettings = await getEffectiveSettings(doc);
 
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      if (!effectiveSettings.allowIndexing) {
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      }
+      if (!effectiveSettings.allowEmbedding) {
+        res.setHeader("X-Frame-Options", "DENY");
+        res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
+      }
       res.json({
         ...doc,
         visibility: effectiveSettings.visibility,
@@ -964,6 +971,14 @@ export async function registerRoutes(
         if (!signatureRecord || signatureRecord.status !== "completed") {
           return res.status(403).json({ error: "Signature required to view this document" });
         }
+      }
+
+      if (!effectiveSettings.allowIndexing) {
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      }
+      if (!effectiveSettings.allowEmbedding) {
+        res.setHeader("X-Frame-Options", "DENY");
+        res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
       }
 
       const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);

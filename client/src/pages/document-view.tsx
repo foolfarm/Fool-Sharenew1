@@ -395,24 +395,45 @@ export default function DocumentViewPage() {
     }
   };
 
-  // Disable context menu and keyboard shortcuts if copying not allowed
-  // This hook must be before any early returns to satisfy React's rules of hooks
   useEffect(() => {
     if (!document?.allowCopying) {
       const handleContextMenu = (e: MouseEvent) => e.preventDefault();
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "p")) {
+      const handleCopyKeyDown = (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "c") {
           e.preventDefault();
         }
       };
       window.addEventListener("contextmenu", handleContextMenu);
-      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keydown", handleCopyKeyDown);
       return () => {
         window.removeEventListener("contextmenu", handleContextMenu);
-        window.removeEventListener("keydown", handleKeyDown);
+        window.removeEventListener("keydown", handleCopyKeyDown);
       };
     }
   }, [document?.allowCopying]);
+
+  useEffect(() => {
+    if (!document?.allowPrint) {
+      const handlePrintKeyDown = (e: KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "p") {
+          e.preventDefault();
+        }
+      };
+      const handleBeforePrint = (e: Event) => {
+        e.preventDefault();
+      };
+      const style = window.document.createElement("style");
+      style.textContent = "@media print { body { display: none !important; } }";
+      window.document.head.appendChild(style);
+      window.addEventListener("keydown", handlePrintKeyDown);
+      window.addEventListener("beforeprint", handleBeforePrint);
+      return () => {
+        window.removeEventListener("keydown", handlePrintKeyDown);
+        window.removeEventListener("beforeprint", handleBeforePrint);
+        if (style.parentNode) style.parentNode.removeChild(style);
+      };
+    }
+  }, [document?.allowPrint]);
 
   if (!match) {
     return null;
