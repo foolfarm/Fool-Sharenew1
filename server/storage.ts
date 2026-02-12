@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -64,6 +64,24 @@ export interface IStorage {
   createNdaAcceptance(data: InsertNdaAcceptance): Promise<NdaAcceptance>;
   getNdaAcceptancesByDocumentId(documentId: string): Promise<NdaAcceptance[]>;
   getNdaAcceptancesByShareId(shareId: string): Promise<NdaAcceptance[]>;
+  // Project Rooms
+  getProjectRoomsByUserId(userId: string): Promise<ProjectRoom[]>;
+  getProjectRoomById(id: string): Promise<ProjectRoom | undefined>;
+  getProjectRoomByShareId(shareId: string): Promise<ProjectRoom | undefined>;
+  createProjectRoom(room: InsertProjectRoom): Promise<ProjectRoom>;
+  updateProjectRoom(id: string, data: Partial<InsertProjectRoom>): Promise<ProjectRoom | undefined>;
+  deleteProjectRoom(id: string): Promise<boolean>;
+  // Project Commitments
+  getCommitmentsByProjectId(projectRoomId: string): Promise<ProjectCommitment[]>;
+  getCommitmentById(id: string): Promise<ProjectCommitment | undefined>;
+  createCommitment(commitment: InsertProjectCommitment): Promise<ProjectCommitment>;
+  updateCommitment(id: string, data: Partial<InsertProjectCommitment>): Promise<ProjectCommitment | undefined>;
+  deleteCommitment(id: string): Promise<boolean>;
+  getProjectRoomAnalytics(projectRoomId: string): Promise<{
+    totalCommitments: number;
+    totalAmount: number;
+    commitmentsByStatus: { status: string; count: number; amount: number }[];
+  }>;
 }
 
 function generateShareId(): string {
@@ -449,6 +467,84 @@ class DatabaseStorage implements IStorage {
 
   async getNdaAcceptancesByShareId(shareId: string): Promise<NdaAcceptance[]> {
     return db.select().from(ndaAcceptances).where(eq(ndaAcceptances.shareId, shareId)).orderBy(desc(ndaAcceptances.createdAt));
+  }
+
+  // Project Room methods
+  async getProjectRoomsByUserId(userId: string): Promise<ProjectRoom[]> {
+    return db.select().from(projectRooms).where(eq(projectRooms.userId, userId)).orderBy(desc(projectRooms.createdAt));
+  }
+
+  async getProjectRoomById(id: string): Promise<ProjectRoom | undefined> {
+    const [room] = await db.select().from(projectRooms).where(eq(projectRooms.id, id));
+    return room;
+  }
+
+  async getProjectRoomByShareId(shareId: string): Promise<ProjectRoom | undefined> {
+    const [room] = await db.select().from(projectRooms).where(eq(projectRooms.shareId, shareId));
+    return room;
+  }
+
+  async createProjectRoom(room: InsertProjectRoom): Promise<ProjectRoom> {
+    const shareId = randomBytes(8).toString("base64url");
+    const [newRoom] = await db.insert(projectRooms).values({ ...room, shareId }).returning();
+    return newRoom;
+  }
+
+  async updateProjectRoom(id: string, data: Partial<InsertProjectRoom>): Promise<ProjectRoom | undefined> {
+    const [updated] = await db.update(projectRooms).set({ ...data, updatedAt: new Date() }).where(eq(projectRooms.id, id)).returning();
+    return updated;
+  }
+
+  async deleteProjectRoom(id: string): Promise<boolean> {
+    const result = await db.delete(projectRooms).where(eq(projectRooms.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // Project Commitment methods
+  async getCommitmentsByProjectId(projectRoomId: string): Promise<ProjectCommitment[]> {
+    return db.select().from(projectCommitments).where(eq(projectCommitments.projectRoomId, projectRoomId)).orderBy(desc(projectCommitments.createdAt));
+  }
+
+  async getCommitmentById(id: string): Promise<ProjectCommitment | undefined> {
+    const [commitment] = await db.select().from(projectCommitments).where(eq(projectCommitments.id, id));
+    return commitment;
+  }
+
+  async createCommitment(commitment: InsertProjectCommitment): Promise<ProjectCommitment> {
+    const [newCommitment] = await db.insert(projectCommitments).values(commitment).returning();
+    return newCommitment;
+  }
+
+  async updateCommitment(id: string, data: Partial<InsertProjectCommitment>): Promise<ProjectCommitment | undefined> {
+    const [updated] = await db.update(projectCommitments).set({ ...data, updatedAt: new Date() }).where(eq(projectCommitments.id, id)).returning();
+    return updated;
+  }
+
+  async deleteCommitment(id: string): Promise<boolean> {
+    const result = await db.delete(projectCommitments).where(eq(projectCommitments.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getProjectRoomAnalytics(projectRoomId: string): Promise<{
+    totalCommitments: number;
+    totalAmount: number;
+    commitmentsByStatus: { status: string; count: number; amount: number }[];
+  }> {
+    const commitments = await this.getCommitmentsByProjectId(projectRoomId);
+    const statusMap = new Map<string, { count: number; amount: number }>();
+    let totalAmount = 0;
+    
+    commitments.forEach(c => {
+      totalAmount += c.amount;
+      const existing = statusMap.get(c.status) || { count: 0, amount: 0 };
+      statusMap.set(c.status, { count: existing.count + 1, amount: existing.amount + c.amount });
+    });
+
+    return {
+      totalCommitments: commitments.length,
+      totalAmount,
+      commitmentsByStatus: Array.from(statusMap.entries()).map(([status, data]) => ({ status, ...data })),
+    };
   }
 }
 

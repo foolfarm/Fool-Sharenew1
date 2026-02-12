@@ -8,7 +8,7 @@ import {
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
 import { sendDocumentInvitation, sendFolderInvitation } from "./sendgrid";
-import { insertDocumentSchema, signatureRecords, ndaTokens, accessTokens as accessTokensTable } from "@shared/schema";
+import { insertDocumentSchema, signatureRecords, ndaTokens, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
@@ -1781,6 +1781,262 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error checking signature status:", error);
       res.status(500).json({ error: "Failed to check signature status" });
+    }
+  });
+
+  // ==========================================
+  // PROJECT ROOMS
+  // ==========================================
+
+  // Get all project rooms for the authenticated user
+  app.get("/api/project-rooms", isAuthenticated, async (req: any, res) => {
+    try {
+      const rooms = await storage.getProjectRoomsByUserId(req.user.id);
+      res.json(rooms);
+    } catch (error) {
+      console.error("Error fetching project rooms:", error);
+      res.status(500).json({ error: "Failed to fetch project rooms" });
+    }
+  });
+
+  // Public view of a project room (for investors) - MUST be before :id route
+  app.get("/api/project-rooms/share/:shareId", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomByShareId(req.params.shareId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.status === "draft") return res.status(404).json({ error: "Project room not found" });
+
+      const owner = await storage.getUserById(room.userId);
+      
+      let documents: any[] = [];
+      let folder = null;
+      if (room.folderId) {
+        folder = await storage.getFolderById(room.folderId);
+        const docs = await storage.getDocumentsByFolderId(room.folderId);
+        const folderRequiresNda = folder?.requiresNda || folder?.requiresSignature;
+        documents = docs.map(d => ({
+          id: d.id,
+          title: d.title,
+          originalFilename: d.originalFilename,
+          shareId: folderRequiresNda ? undefined : d.shareId,
+          requiresNda: d.requiresNda || folderRequiresNda,
+          requiresSignature: d.requiresSignature || (folder?.requiresSignature ?? false),
+          fileSize: d.fileSize,
+          mimeType: d.mimeType,
+          gated: !!(folderRequiresNda || d.requiresNda || d.requiresSignature),
+        }));
+      }
+
+      const allCommitments = await storage.getCommitmentsByProjectId(room.id);
+      const analytics = await storage.getProjectRoomAnalytics(room.id);
+      
+      let visibleCommitments: any[] = [];
+      if (room.showCommitments) {
+        visibleCommitments = allCommitments
+          .filter(c => c.displayPreference !== "founder_only")
+          .map(c => ({
+            id: c.id,
+            investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
+            amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
+            status: c.status,
+            createdAt: c.createdAt,
+          }));
+      }
+
+      const publicRoom = {
+        id: room.id,
+        name: room.name,
+        oneLiner: room.oneLiner,
+        description: room.description,
+        teamMembers: room.teamMembers,
+        kpis: room.kpis,
+        targetRaise: room.targetRaise,
+        instrument: room.instrument,
+        valuationType: room.valuationType,
+        valuation: room.valuation,
+        capDiscount: room.capDiscount,
+        minTicket: room.minTicket,
+        maxTicket: room.maxTicket,
+        useOfFunds: room.useOfFunds,
+        shareId: room.shareId,
+        showCommitments: room.showCommitments,
+        commitmentVisibility: room.commitmentVisibility,
+        status: room.status,
+        ownerName: owner?.companyName || owner?.firstName || "Unknown",
+        folder: folder ? { id: folder.id, name: folder.name, requiresNda: folder.requiresNda, requiresSignature: folder.requiresSignature, shareId: folder.shareId } : null,
+        documents,
+        commitments: visibleCommitments,
+        totalCommitted: room.showCommitments && room.commitmentVisibility !== "hidden" ? analytics.totalAmount : undefined,
+        totalCommitments: room.showCommitments ? analytics.totalCommitments : undefined,
+      };
+
+      res.json(publicRoom);
+    } catch (error) {
+      console.error("Error fetching public project room:", error);
+      res.status(500).json({ error: "Failed to fetch project room" });
+    }
+  });
+
+  // Get a single project room by ID (owner only)
+  app.get("/api/project-rooms/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+      
+      const commitments = await storage.getCommitmentsByProjectId(room.id);
+      const analytics = await storage.getProjectRoomAnalytics(room.id);
+      
+      let folder = null;
+      let documents: any[] = [];
+      if (room.folderId) {
+        folder = await storage.getFolderById(room.folderId);
+        documents = await storage.getDocumentsByFolderId(room.folderId);
+      }
+      
+      res.json({ ...room, commitments, analytics, folder, documents });
+    } catch (error) {
+      console.error("Error fetching project room:", error);
+      res.status(500).json({ error: "Failed to fetch project room" });
+    }
+  });
+
+  // Create a new project room
+  app.post("/api/project-rooms", isAuthenticated, async (req: any, res) => {
+    try {
+      const data = insertProjectRoomSchema.parse({ ...req.body, userId: req.user.id });
+      const room = await storage.createProjectRoom(data);
+      res.status(201).json(room);
+    } catch (error: any) {
+      console.error("Error creating project room:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Invalid data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create project room" });
+    }
+  });
+
+  // Update a project room
+  app.patch("/api/project-rooms/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const allowedFields = [
+        "name", "oneLiner", "description", "teamMembers", "kpis",
+        "targetRaise", "instrument", "valuationType", "valuation", 
+        "capDiscount", "minTicket", "maxTicket", "useOfFunds",
+        "visibility", "accessPassword", "allowedEmails", "folderId",
+        "showCommitments", "commitmentVisibility", "status"
+      ];
+      const updateData: Record<string, any> = {};
+      for (const key of allowedFields) {
+        if (key in req.body) {
+          updateData[key] = req.body[key];
+        }
+      }
+
+      const updated = await storage.updateProjectRoom(req.params.id, updateData);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating project room:", error);
+      res.status(500).json({ error: "Failed to update project room" });
+    }
+  });
+
+  // Delete a project room
+  app.delete("/api/project-rooms/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      await storage.deleteProjectRoom(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting project room:", error);
+      res.status(500).json({ error: "Failed to delete project room" });
+    }
+  });
+
+  // Submit a commitment (public, no auth required)
+  app.post("/api/project-rooms/:shareId/commit", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomByShareId(req.params.shareId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.status !== "active") return res.status(400).json({ error: "Project room is not accepting commitments" });
+
+      const data = insertProjectCommitmentSchema.parse({
+        ...req.body,
+        projectRoomId: room.id,
+        ipAddress: req.ip || req.headers["x-forwarded-for"] || "unknown",
+      });
+
+      const commitment = await storage.createCommitment(data);
+      res.status(201).json(commitment);
+    } catch (error: any) {
+      console.error("Error creating commitment:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Invalid data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create commitment" });
+    }
+  });
+
+  // Update commitment status (owner only)
+  app.patch("/api/project-rooms/:roomId/commitments/:commitmentId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const allowedCommitmentFields = ["status", "note", "displayPreference"];
+      const commitmentUpdate: Record<string, any> = {};
+      for (const key of allowedCommitmentFields) {
+        if (key in req.body) {
+          commitmentUpdate[key] = req.body[key];
+        }
+      }
+
+      const updated = await storage.updateCommitment(req.params.commitmentId, commitmentUpdate);
+      if (!updated) return res.status(404).json({ error: "Commitment not found" });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating commitment:", error);
+      res.status(500).json({ error: "Failed to update commitment" });
+    }
+  });
+
+  // Delete commitment (owner only)
+  app.delete("/api/project-rooms/:roomId/commitments/:commitmentId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      await storage.deleteCommitment(req.params.commitmentId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting commitment:", error);
+      res.status(500).json({ error: "Failed to delete commitment" });
+    }
+  });
+
+  // Get project room analytics (owner only)
+  app.get("/api/project-rooms/:id/analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const analytics = await storage.getProjectRoomAnalytics(room.id);
+      const commitments = await storage.getCommitmentsByProjectId(room.id);
+      
+      res.json({ ...analytics, commitments });
+    } catch (error) {
+      console.error("Error fetching project room analytics:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 

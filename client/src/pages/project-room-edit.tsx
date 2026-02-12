@@ -1,0 +1,880 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation, useParams } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  ArrowLeft,
+  Loader2,
+  Plus,
+  Trash2,
+  Save,
+  FileText,
+  Users,
+  DollarSign,
+  FolderOpen,
+  Settings,
+  Link as LinkIcon,
+  BarChart3,
+  Eye,
+  EyeOff,
+  Lock,
+  Globe,
+  UserCheck,
+} from "lucide-react";
+import { Link } from "wouter";
+import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
+
+type TeamMember = { name: string; role: string; linkedIn: string };
+type KPI = { label: string; value: string };
+type UseOfFundsItem = { category: string; percentage: string; description: string };
+type CapDiscount = { cap: string; discount: string };
+
+function centsToEur(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return "";
+  return (cents / 100).toString();
+}
+
+function eurToCents(eur: string): number | null {
+  if (!eur || eur.trim() === "") return null;
+  const val = parseFloat(eur);
+  if (isNaN(val)) return null;
+  return Math.round(val * 100);
+}
+
+function parseJsonField<T>(json: string | null | undefined, fallback: T): T {
+  if (!json) return fallback;
+  try {
+    return JSON.parse(json);
+  } catch {
+    return fallback;
+  }
+}
+
+export default function ProjectRoomEditPage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
+  const params = useParams<{ id?: string }>();
+  const id = params?.id;
+  const isEditing = !!id;
+
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const [name, setName] = useState("");
+  const [oneLiner, setOneLiner] = useState("");
+  const [description, setDescription] = useState("");
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [kpis, setKpis] = useState<KPI[]>([]);
+
+  const [targetRaise, setTargetRaise] = useState("");
+  const [instrument, setInstrument] = useState("");
+  const [valuationType, setValuationType] = useState("");
+  const [valuation, setValuation] = useState("");
+  const [capDiscount, setCapDiscount] = useState<CapDiscount>({ cap: "", discount: "" });
+  const [minTicket, setMinTicket] = useState("");
+  const [maxTicket, setMaxTicket] = useState("");
+  const [useOfFunds, setUseOfFunds] = useState<UseOfFundsItem[]>([]);
+
+  const [folderId, setFolderId] = useState<string | null>(null);
+
+  const [visibility, setVisibility] = useState("public");
+  const [accessPassword, setAccessPassword] = useState("");
+  const [showCommitments, setShowCommitments] = useState(true);
+  const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
+  const [status, setStatus] = useState("draft");
+
+  const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom>({
+    queryKey: ["/api/project-rooms", id],
+    enabled: isEditing,
+  });
+
+  const { data: folders, isLoading: foldersLoading } = useQuery<FolderType[]>({
+    queryKey: ["/api/folders"],
+  });
+
+  const { data: folderDocuments } = useQuery<(Document & { tags?: unknown[] })[]>({
+    queryKey: ["/api/documents"],
+    enabled: !!folderId,
+  });
+
+  const linkedDocuments = folderDocuments?.filter((d) => d.folderId === folderId) || [];
+
+  useEffect(() => {
+    if (room && isEditing) {
+      setName(room.name || "");
+      setOneLiner(room.oneLiner || "");
+      setDescription(room.description || "");
+      setTeamMembers(parseJsonField<TeamMember[]>(room.teamMembers, []));
+      setKpis(parseJsonField<KPI[]>(room.kpis, []));
+      setTargetRaise(centsToEur(room.targetRaise));
+      setInstrument(room.instrument || "");
+      setValuationType(room.valuationType || "");
+      setValuation(centsToEur(room.valuation));
+      setCapDiscount(parseJsonField<CapDiscount>(room.capDiscount, { cap: "", discount: "" }));
+      setMinTicket(centsToEur(room.minTicket));
+      setMaxTicket(centsToEur(room.maxTicket));
+      setUseOfFunds(parseJsonField<UseOfFundsItem[]>(room.useOfFunds, []));
+      setFolderId(room.folderId || null);
+      setVisibility(room.visibility || "public");
+      setAccessPassword(room.accessPassword || "");
+      setShowCommitments(room.showCommitments ?? true);
+      setCommitmentVisibility(room.commitmentVisibility || "amount_only");
+      setStatus(room.status || "draft");
+    }
+  }, [room, isEditing]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        userId: user?.id,
+        name,
+        oneLiner: oneLiner || null,
+        description: description || null,
+        teamMembers: teamMembers.length > 0 ? JSON.stringify(teamMembers) : null,
+        kpis: kpis.length > 0 ? JSON.stringify(kpis) : null,
+        targetRaise: eurToCents(targetRaise),
+        instrument: instrument || null,
+        valuationType: valuationType || null,
+        valuation: eurToCents(valuation),
+        capDiscount: (capDiscount.cap || capDiscount.discount) ? JSON.stringify(capDiscount) : null,
+        minTicket: eurToCents(minTicket),
+        maxTicket: eurToCents(maxTicket),
+        useOfFunds: useOfFunds.length > 0 ? JSON.stringify(useOfFunds) : null,
+        folderId: folderId || null,
+        visibility,
+        accessPassword: visibility === "private" ? accessPassword : null,
+        showCommitments,
+        commitmentVisibility,
+        status,
+      };
+
+      if (isEditing) {
+        await apiRequest("PATCH", `/api/project-rooms/${id}`, payload);
+      } else {
+        await apiRequest("POST", "/api/project-rooms", payload);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms"] });
+      toast({
+        title: isEditing ? "Project Room updated" : "Project Room created",
+        description: isEditing ? "Your changes have been saved." : "Your project room is ready.",
+      });
+      navigate("/dashboard");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Could not save the project room.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (authLoading || (isEditing && roomLoading)) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-muted-foreground">Please log in to access this page.</p>
+      </div>
+    );
+  }
+
+  const addTeamMember = () => setTeamMembers([...teamMembers, { name: "", role: "", linkedIn: "" }]);
+  const removeTeamMember = (index: number) => setTeamMembers(teamMembers.filter((_, i) => i !== index));
+  const updateTeamMember = (index: number, field: keyof TeamMember, value: string) => {
+    const updated = [...teamMembers];
+    updated[index] = { ...updated[index], [field]: value };
+    setTeamMembers(updated);
+  };
+
+  const addKpi = () => setKpis([...kpis, { label: "", value: "" }]);
+  const removeKpi = (index: number) => setKpis(kpis.filter((_, i) => i !== index));
+  const updateKpi = (index: number, field: keyof KPI, value: string) => {
+    const updated = [...kpis];
+    updated[index] = { ...updated[index], [field]: value };
+    setKpis(updated);
+  };
+
+  const addUseOfFunds = () => setUseOfFunds([...useOfFunds, { category: "", percentage: "", description: "" }]);
+  const removeUseOfFunds = (index: number) => setUseOfFunds(useOfFunds.filter((_, i) => i !== index));
+  const updateUseOfFunds = (index: number, field: keyof UseOfFundsItem, value: string) => {
+    const updated = [...useOfFunds];
+    updated[index] = { ...updated[index], [field]: value };
+    setUseOfFunds(updated);
+  };
+
+  const linkedFolder = folderId ? folders?.find((f) => f.id === folderId) : null;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card/50">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-4">
+              <Link href="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+                <ArrowLeft className="h-4 w-4" />
+                <span className="text-sm">Back to Dashboard</span>
+              </Link>
+              <Separator orientation="vertical" className="h-4" />
+              <h1 className="text-lg font-semibold">
+                {isEditing ? "Edit Project Room" : "Create Project Room"}
+              </h1>
+            </div>
+            <Button
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending || !name.trim()}
+              data-testid="button-save-project-room"
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {isEditing ? "Save Changes" : "Create Project Room"}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-6 py-8 max-w-3xl">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="w-full grid grid-cols-4" data-testid="tabs-project-room">
+            <TabsTrigger value="overview" data-testid="tab-overview">
+              <FileText className="h-4 w-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="funding" data-testid="tab-funding">
+              <DollarSign className="h-4 w-4 mr-2" />
+              Funding
+            </TabsTrigger>
+            <TabsTrigger value="documents" data-testid="tab-documents">
+              <FolderOpen className="h-4 w-4 mr-2" />
+              Documents
+            </TabsTrigger>
+            <TabsTrigger value="settings" data-testid="tab-settings">
+              <Settings className="h-4 w-4 mr-2" />
+              Settings
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="mt-6">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Basic Information</CardTitle>
+                  <CardDescription>Set up the core details of your project room.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Project Name *</Label>
+                    <Input
+                      id="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Acme Corp Series A"
+                      data-testid="input-name"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="oneLiner">One-Liner</Label>
+                    <Input
+                      id="oneLiner"
+                      value={oneLiner}
+                      onChange={(e) => setOneLiner(e.target.value)}
+                      placeholder="A short tagline for your project"
+                      data-testid="input-one-liner"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Describe your project, vision, and what makes it unique..."
+                      rows={5}
+                      data-testid="input-description"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <CardTitle>Team Members</CardTitle>
+                      <CardDescription>Add your team members and their roles.</CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={addTeamMember} data-testid="button-add-team-member">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Member
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {teamMembers.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No team members added yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      {teamMembers.map((member, index) => (
+                        <div key={index} className="flex items-start gap-3">
+                          <div className="flex-1 grid grid-cols-3 gap-3">
+                            <Input
+                              value={member.name}
+                              onChange={(e) => updateTeamMember(index, "name", e.target.value)}
+                              placeholder="Name"
+                              data-testid={`input-team-name-${index}`}
+                            />
+                            <Input
+                              value={member.role}
+                              onChange={(e) => updateTeamMember(index, "role", e.target.value)}
+                              placeholder="Role"
+                              data-testid={`input-team-role-${index}`}
+                            />
+                            <Input
+                              value={member.linkedIn}
+                              onChange={(e) => updateTeamMember(index, "linkedIn", e.target.value)}
+                              placeholder="LinkedIn URL"
+                              data-testid={`input-team-linkedin-${index}`}
+                            />
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => removeTeamMember(index)}
+                            data-testid={`button-remove-team-${index}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <CardTitle>Key Performance Indicators</CardTitle>
+                      <CardDescription>Highlight your most important metrics.</CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={addKpi} data-testid="button-add-kpi">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add KPI
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {kpis.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No KPIs added yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {kpis.map((kpi, index) => (
+                        <div key={index} className="flex items-center gap-3">
+                          <div className="flex-1 grid grid-cols-2 gap-3">
+                            <Input
+                              value={kpi.label}
+                              onChange={(e) => updateKpi(index, "label", e.target.value)}
+                              placeholder="Label (e.g. MRR)"
+                              data-testid={`input-kpi-label-${index}`}
+                            />
+                            <Input
+                              value={kpi.value}
+                              onChange={(e) => updateKpi(index, "value", e.target.value)}
+                              placeholder="Value (e.g. 50k EUR)"
+                              data-testid={`input-kpi-value-${index}`}
+                            />
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => removeKpi(index)}
+                            data-testid={`button-remove-kpi-${index}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="funding" className="mt-6">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Raise Details</CardTitle>
+                  <CardDescription>Define the terms of your fundraise.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="targetRaise">Target Raise (EUR)</Label>
+                      <Input
+                        id="targetRaise"
+                        type="number"
+                        value={targetRaise}
+                        onChange={(e) => setTargetRaise(e.target.value)}
+                        placeholder="e.g. 500000"
+                        data-testid="input-target-raise"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="instrument">Instrument</Label>
+                      <Select value={instrument} onValueChange={setInstrument}>
+                        <SelectTrigger data-testid="select-instrument">
+                          <SelectValue placeholder="Select instrument" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SAFE">SAFE</SelectItem>
+                          <SelectItem value="AUCAP">AUCAP</SelectItem>
+                          <SelectItem value="Equity">Equity</SelectItem>
+                          <SelectItem value="Convertible Note">Convertible Note</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="valuationType">Valuation Type</Label>
+                      <Select value={valuationType} onValueChange={setValuationType}>
+                        <SelectTrigger data-testid="select-valuation-type">
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pre-money">Pre-Money</SelectItem>
+                          <SelectItem value="post-money">Post-Money</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="valuation">Valuation (EUR)</Label>
+                      <Input
+                        id="valuation"
+                        type="number"
+                        value={valuation}
+                        onChange={(e) => setValuation(e.target.value)}
+                        placeholder="e.g. 5000000"
+                        data-testid="input-valuation"
+                      />
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="cap">Valuation Cap (EUR)</Label>
+                      <Input
+                        id="cap"
+                        type="number"
+                        value={capDiscount.cap}
+                        onChange={(e) => setCapDiscount({ ...capDiscount, cap: e.target.value })}
+                        placeholder="e.g. 8000000"
+                        data-testid="input-cap"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="discount">Discount (%)</Label>
+                      <Input
+                        id="discount"
+                        type="number"
+                        value={capDiscount.discount}
+                        onChange={(e) => setCapDiscount({ ...capDiscount, discount: e.target.value })}
+                        placeholder="e.g. 20"
+                        data-testid="input-discount"
+                      />
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="minTicket">Min Ticket (EUR)</Label>
+                      <Input
+                        id="minTicket"
+                        type="number"
+                        value={minTicket}
+                        onChange={(e) => setMinTicket(e.target.value)}
+                        placeholder="e.g. 10000"
+                        data-testid="input-min-ticket"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="maxTicket">Max Ticket (EUR)</Label>
+                      <Input
+                        id="maxTicket"
+                        type="number"
+                        value={maxTicket}
+                        onChange={(e) => setMaxTicket(e.target.value)}
+                        placeholder="e.g. 100000"
+                        data-testid="input-max-ticket"
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <CardTitle>Use of Funds</CardTitle>
+                      <CardDescription>How will you allocate the raised capital?</CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={addUseOfFunds} data-testid="button-add-use-of-funds">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Category
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {useOfFunds.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No fund allocation defined yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {useOfFunds.map((item, index) => (
+                        <div key={index} className="flex items-start gap-3">
+                          <div className="flex-1 grid grid-cols-3 gap-3">
+                            <Input
+                              value={item.category}
+                              onChange={(e) => updateUseOfFunds(index, "category", e.target.value)}
+                              placeholder="Category"
+                              data-testid={`input-fund-category-${index}`}
+                            />
+                            <Input
+                              type="number"
+                              value={item.percentage}
+                              onChange={(e) => updateUseOfFunds(index, "percentage", e.target.value)}
+                              placeholder="% (e.g. 40)"
+                              data-testid={`input-fund-percentage-${index}`}
+                            />
+                            <Input
+                              value={item.description}
+                              onChange={(e) => updateUseOfFunds(index, "description", e.target.value)}
+                              placeholder="Description"
+                              data-testid={`input-fund-description-${index}`}
+                            />
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => removeUseOfFunds(index)}
+                            data-testid={`button-remove-fund-${index}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-muted-foreground" />
+                          </Button>
+                        </div>
+                      ))}
+                      {useOfFunds.length > 0 && (
+                        <div className="flex justify-end">
+                          <Badge variant="secondary">
+                            Total: {useOfFunds.reduce((sum, item) => sum + (parseFloat(item.percentage) || 0), 0)}%
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="documents" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Linked Document Folder</CardTitle>
+                <CardDescription>
+                  Link a folder to your project room. The folder's NDA and signature settings will control document access for investors.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Select Folder</Label>
+                  {foldersLoading ? (
+                    <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Loading folders...
+                    </div>
+                  ) : (
+                    <Select
+                      value={folderId || "none"}
+                      onValueChange={(v) => setFolderId(v === "none" ? null : v)}
+                    >
+                      <SelectTrigger data-testid="select-folder">
+                        <SelectValue placeholder="No folder linked" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No folder linked</SelectItem>
+                        {folders?.map((folder) => (
+                          <SelectItem key={folder.id} value={folder.id}>
+                            {folder.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+
+                {linkedFolder && (
+                  <>
+                    <Separator />
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <FolderOpen className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium text-sm">{linkedFolder.name}</span>
+                        <Badge variant="secondary" className="text-xs">
+                          {linkedFolder.visibility}
+                        </Badge>
+                      </div>
+
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
+                        {linkedFolder.requiresNda && (
+                          <span className="flex items-center gap-1">
+                            <FileText className="h-3 w-3" />
+                            NDA Required
+                          </span>
+                        )}
+                        {linkedFolder.requiresSignature && (
+                          <span className="flex items-center gap-1">
+                            <UserCheck className="h-3 w-3" />
+                            Signature Required
+                          </span>
+                        )}
+                        {!linkedFolder.requiresNda && !linkedFolder.requiresSignature && (
+                          <span>No access restrictions on this folder.</span>
+                        )}
+                      </div>
+
+                      {linkedDocuments.length > 0 ? (
+                        <div className="space-y-2">
+                          <Label className="text-sm text-muted-foreground">Documents in this folder:</Label>
+                          <div className="space-y-1">
+                            {linkedDocuments.map((doc) => (
+                              <div
+                                key={doc.id}
+                                className="flex items-center gap-2 p-2 rounded-md bg-muted/50 text-sm"
+                                data-testid={`document-item-${doc.id}`}
+                              >
+                                <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                                <span className="truncate flex-1">{doc.title || doc.originalFilename}</span>
+                                <Badge variant="outline" className="text-xs flex-shrink-0">
+                                  {doc.visibility}
+                                </Badge>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No documents in this folder yet. Upload documents from the Dashboard.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {!linkedFolder && !foldersLoading && (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-muted-foreground mb-3">
+                      You can create a new folder from the Dashboard to organize your project documents.
+                    </p>
+                    <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} data-testid="button-go-to-dashboard">
+                      <FolderOpen className="h-4 w-4 mr-1" />
+                      Go to Dashboard
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="settings" className="mt-6">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Visibility & Access</CardTitle>
+                  <CardDescription>Control who can view your project room.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Visibility</Label>
+                    <Select value={visibility} onValueChange={setVisibility}>
+                      <SelectTrigger data-testid="select-visibility">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="public">
+                          <div className="flex items-center gap-2">
+                            <Globe className="h-4 w-4" />
+                            Public
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="private">
+                          <div className="flex items-center gap-2">
+                            <Lock className="h-4 w-4" />
+                            Private (Password)
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="invite_only">
+                          <div className="flex items-center gap-2">
+                            <UserCheck className="h-4 w-4" />
+                            Invite Only
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {visibility === "private" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="accessPassword">Access Password</Label>
+                      <Input
+                        id="accessPassword"
+                        type="password"
+                        value={accessPassword}
+                        onChange={(e) => setAccessPassword(e.target.value)}
+                        placeholder="Enter a password for access"
+                        data-testid="input-access-password"
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Commitments Display</CardTitle>
+                  <CardDescription>Configure how investor commitments are shown.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>Show Commitments</Label>
+                      <p className="text-sm text-muted-foreground">Display commitment progress to visitors</p>
+                    </div>
+                    <Switch
+                      checked={showCommitments}
+                      onCheckedChange={setShowCommitments}
+                      data-testid="switch-show-commitments"
+                    />
+                  </div>
+
+                  {showCommitments && (
+                    <div className="space-y-2">
+                      <Label>Commitment Visibility</Label>
+                      <Select value={commitmentVisibility} onValueChange={setCommitmentVisibility}>
+                        <SelectTrigger data-testid="select-commitment-visibility">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="full">
+                            <div className="flex items-center gap-2">
+                              <Eye className="h-4 w-4" />
+                              Full (names and amounts)
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="amount_only">
+                            <div className="flex items-center gap-2">
+                              <BarChart3 className="h-4 w-4" />
+                              Amount Only (anonymous)
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="hidden">
+                            <div className="flex items-center gap-2">
+                              <EyeOff className="h-4 w-4" />
+                              Hidden (only for founder)
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Project Status</CardTitle>
+                  <CardDescription>Set the current status of your fundraise.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Status</Label>
+                    <Select value={status} onValueChange={setStatus}>
+                      <SelectTrigger data-testid="select-status">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="closed">Closed</SelectItem>
+                        <SelectItem value="funded">Funded</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        <div className="mt-8 flex items-center justify-between gap-4 flex-wrap">
+          <Button variant="outline" onClick={() => navigate("/dashboard")} data-testid="button-cancel">
+            Cancel
+          </Button>
+          <Button
+            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending || !name.trim()}
+            data-testid="button-save-bottom"
+          >
+            {saveMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            {isEditing ? "Save Changes" : "Create Project Room"}
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
+}

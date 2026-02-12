@@ -55,8 +55,11 @@ import {
   GripVertical,
   FormInput,
   ClipboardList,
+  Briefcase,
+  Target,
+  TrendingUp,
 } from "lucide-react";
-import type { Document, Folder as FolderType, Tag } from "@shared/schema";
+import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
 import { format } from "date-fns";
 
@@ -138,6 +141,10 @@ export default function DashboardPage() {
 
   const { data: folders, isLoading: foldersLoading } = useQuery<FolderType[]>({
     queryKey: ["/api/folders"],
+  });
+
+  const { data: projectRooms } = useQuery<ProjectRoom[]>({
+    queryKey: ["/api/project-rooms"],
   });
 
   const { data: allTags } = useQuery<Tag[]>({
@@ -483,10 +490,16 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center gap-2">
             {!currentFolderId && isPro && (
-              <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
-                <FolderPlus className="w-4 h-4 mr-1" />
-                Cartella
-              </Button>
+              <>
+                <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
+                  <Briefcase className="w-4 h-4 mr-1" />
+                  Project Room
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
+                  <FolderPlus className="w-4 h-4 mr-1" />
+                  Cartella
+                </Button>
+              </>
             )}
             <Button 
               size="sm" 
@@ -619,6 +632,80 @@ export default function DashboardPage() {
                       </div>
                       <div className="mt-2">
                         <VisibilityBadge visibility={folder.visibility} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Project Rooms Section (only at root) */}
+            {!currentFolderId && projectRooms && projectRooms.length > 0 && (
+              <div className="mb-6">
+                <h2 className="text-sm font-medium text-muted-foreground mb-3">Project Rooms</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {projectRooms.map((room) => (
+                    <div
+                      key={room.id}
+                      className="border rounded-lg p-4 hover-elevate cursor-pointer group"
+                      onClick={() => navigate(`/project-rooms/${room.id}/edit`)}
+                      data-testid={`project-room-${room.id}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Briefcase className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                          <span className="font-medium text-sm truncate">{room.name}</span>
+                        </div>
+                        <Badge
+                          variant="secondary"
+                          className={
+                            room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
+                            room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
+                            room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
+                            "bg-muted text-muted-foreground"
+                          }
+                        >
+                          {room.status === "draft" ? "Bozza" : room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"}
+                        </Badge>
+                      </div>
+                      {room.oneLiner && (
+                        <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{room.oneLiner}</p>
+                      )}
+                      {room.targetRaise && (
+                        <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
+                          <Target className="w-3 h-3" />
+                          <span>{new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(room.targetRaise / 100)}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 mt-3">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const url = `${window.location.origin}/p/${room.shareId}`;
+                            navigator.clipboard.writeText(url);
+                            toast({ title: "Link copiato" });
+                          }}
+                          data-testid={`button-copy-project-link-${room.id}`}
+                        >
+                          <Share2 className="w-3 h-3 mr-1" />
+                          Copia link
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(`/p/${room.shareId}`, "_blank");
+                          }}
+                          data-testid={`button-view-project-${room.id}`}
+                        >
+                          <ExternalLink className="w-3 h-3 mr-1" />
+                          Anteprima
+                        </Button>
                       </div>
                     </div>
                   ))}

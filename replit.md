@@ -83,6 +83,21 @@ AccessTokens table persists password/email access tokens:
 - Expiration timestamp (24 hours)
 - Created at timestamp
 
+ProjectRooms table for fundraising OS feature:
+- User ownership and project metadata (name, oneLiner, description)
+- Team members and KPIs (JSON text fields)
+- Funding details (targetRaise, instrument, valuation, ticket range, useOfFunds)
+- Linked folder reference for document access with NDA gate
+- Commitment visibility settings (showCommitments, commitmentVisibility)
+- Shareable link ID with visibility controls
+- Status lifecycle (draft, active, closed, funded)
+
+ProjectCommitments table for investor soft commitments:
+- Project room reference (cascade delete)
+- Investor info (name, email, IP)
+- Amount in cents, status (interested/soft_committed/confirmed)
+- Display preference (full_name/anonymous/founder_only)
+
 DocumentViews table tracks individual views:
 - Document reference
 - IP hash (privacy-preserving)
@@ -103,6 +118,23 @@ RESTful API endpoints under `/api/`:
 - `/api/documents/request-signature/:shareId` - Initiate MNDA signing ceremony
 - `/api/webhooks/signatureapi` - SignatureAPI webhook for signature status updates
 - `/api/uploads/request-url` - Presigned URL generation for uploads
+- `/api/project-rooms` - CRUD operations for project rooms
+- `/api/project-rooms/:id` - GET/PATCH/DELETE project room (owner only)
+- `/api/project-rooms/share/:shareId` - Public project room view (investors)
+- `/api/project-rooms/:shareId/commit` - Submit soft commitment (public)
+- `/api/project-rooms/:roomId/commitments/:commitmentId` - Update/delete commitment (owner)
+- `/api/project-rooms/:id/analytics` - Project room analytics (owner only)
+
+### Project Room (Fundraising OS)
+Project Rooms combine secure document sharing with soft commitment tracking for startup fundraising:
+1. Founder creates Project Room with overview, funding details, and linked folder
+2. Documents in linked folder inherit NDA/signature requirements
+3. Investors access public page via `/p/:shareId`
+4. NDA-gated documents only show metadata; shareId is hidden until NDA is completed
+5. Investors can submit non-binding soft commitments with visibility preferences
+6. Founder sees commitment analytics, lead scoring, and progress vs target
+7. Status lifecycle: draft → active → closed/funded
+8. Frontend pages: `/project-rooms/new`, `/project-rooms/:id/edit`, `/p/:shareId`
 
 ### Electronic Signature (MNDA) Flow
 Documents/folders can require legally binding MNDA signatures via SignatureAPI:

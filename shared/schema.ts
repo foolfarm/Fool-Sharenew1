@@ -226,3 +226,88 @@ export type FieldSubmission = typeof fieldSubmissions.$inferSelect;
 export type InsertTag = z.infer<typeof insertTagSchema>;
 export type Tag = typeof tags.$inferSelect;
 export type DocumentTag = typeof documentTags.$inferSelect;
+
+export const projectRooms = pgTable("project_rooms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  name: text("name").notNull(),
+  oneLiner: text("one_liner"),
+  description: text("description"),
+  teamMembers: text("team_members"), // JSON string: [{name, role, linkedIn?}]
+  kpis: text("kpis"), // JSON string: [{label, value}]
+  
+  // Funding
+  targetRaise: integer("target_raise"), // in cents
+  instrument: text("instrument"), // SAFE, AUCAP, Equity, Convertible Note
+  valuationType: text("valuation_type"), // pre-money, post-money
+  valuation: integer("valuation"), // in cents
+  capDiscount: text("cap_discount"), // JSON: {cap?, discount?}
+  minTicket: integer("min_ticket"), // in cents
+  maxTicket: integer("max_ticket"), // in cents
+  useOfFunds: text("use_of_funds"), // JSON string: [{category, percentage, description?}]
+  
+  // Settings
+  shareId: varchar("share_id").notNull().unique(),
+  visibility: text("visibility").notNull().default("public"), // public, private, invite_only
+  accessPassword: text("access_password"),
+  allowedEmails: text("allowed_emails").array(),
+  folderId: varchar("folder_id").references(() => folders.id, { onDelete: "set null" }), // linked folder for documents
+  showCommitments: boolean("show_commitments").notNull().default(true),
+  commitmentVisibility: text("commitment_visibility").notNull().default("amount_only"), // full, amount_only, hidden
+  status: text("status").notNull().default("draft"), // draft, active, closed, funded
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const projectCommitments = pgTable("project_commitments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
+  investorName: text("investor_name").notNull(),
+  investorEmail: text("investor_email").notNull(),
+  amount: integer("amount").notNull(), // in cents
+  note: text("note"),
+  status: text("status").notNull().default("interested"), // interested, soft_committed, confirmed
+  displayPreference: text("display_preference").notNull().default("anonymous"), // full_name, anonymous, founder_only
+  ipAddress: text("ip_address"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
+  id: true,
+  shareId: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  visibility: z.enum(["public", "private", "invite_only"]).optional(),
+  status: z.enum(["draft", "active", "closed", "funded"]).optional(),
+  commitmentVisibility: z.enum(["full", "amount_only", "hidden"]).optional(),
+  accessPassword: z.string().nullable().optional(),
+  allowedEmails: z.array(z.string().email()).nullable().optional(),
+  teamMembers: z.string().nullable().optional(),
+  kpis: z.string().nullable().optional(),
+  capDiscount: z.string().nullable().optional(),
+  useOfFunds: z.string().nullable().optional(),
+  oneLiner: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  folderId: z.string().nullable().optional(),
+});
+
+export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;
+export type ProjectRoom = typeof projectRooms.$inferSelect;
+
+export const insertProjectCommitmentSchema = createInsertSchema(projectCommitments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  status: z.enum(["interested", "soft_committed", "confirmed"]).optional(),
+  displayPreference: z.enum(["full_name", "anonymous", "founder_only"]).optional(),
+  note: z.string().nullable().optional(),
+  ipAddress: z.string().nullable().optional(),
+});
+
+export type InsertProjectCommitment = z.infer<typeof insertProjectCommitmentSchema>;
+export type ProjectCommitment = typeof projectCommitments.$inferSelect;
