@@ -31,11 +31,12 @@ interface SignatureModalProps {
 }
 
 const STANDARD_FIELDS = [
-  { key: "receivingCompany", label: "Società / Company" },
-  { key: "receivingAddress", label: "Indirizzo / Address" },
-  { key: "receivingVat", label: "P.IVA o Codice Fiscale" },
-  { key: "receivingRole", label: "Ruolo / Title" },
-  { key: "signingPlace", label: "Luogo di firma / Signing Place" },
+  { key: "receivingCompany", label: "Società / Company", optional: false },
+  { key: "receivingAddress", label: "Indirizzo / Address", optional: false },
+  { key: "receivingVat", label: "P.IVA o Codice Fiscale", optional: false },
+  { key: "receivingRole", label: "Ruolo / Title", optional: false },
+  { key: "signingPlace", label: "Luogo di firma / Signing Place", optional: false },
+  { key: "receivingPec", label: "PEC (opzionale)", optional: true },
 ];
 
 export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onSignatureComplete, ndaTemplateFields, useStandardTemplate }: SignatureModalProps) {
@@ -141,6 +142,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         body.receivingVat = standardData.receivingVat;
         body.receivingRole = standardData.receivingRole;
         body.signingPlace = standardData.signingPlace;
+        body.receivingPec = standardData.receivingPec;
       } else if (tplData && Object.keys(tplData).length > 0) {
         body.templateData = tplData;
       }
@@ -172,7 +174,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
   const handleTemplateSubmit = () => {
     if (useStandardTemplate) {
       const missingStandard = STANDARD_FIELDS.filter(
-        (f) => !standardData[f.key] || standardData[f.key].trim() === ""
+        (f) => !f.optional && (!standardData[f.key] || standardData[f.key].trim() === "")
       );
       if (missingStandard.length > 0) {
         toast({
@@ -305,7 +307,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
                   <div key={field.key} className="space-y-1">
                     <Label htmlFor={`standard-${field.key}`}>
                       {field.label}
-                      <span className="text-destructive ml-1">*</span>
+                      {!field.optional && <span className="text-destructive ml-1">*</span>}
                     </Label>
                     <Input
                       id={`standard-${field.key}`}

@@ -4,9 +4,11 @@ export interface NdaTemplateData {
   disclosingCompany: string;
   disclosingAddress: string;
   disclosingVat: string;
+  disclosingTaxCode: string;
   disclosingRepresentative: string;
   disclosingRole: string;
   disclosingEmail: string;
+  disclosingPec: string;
 
   receivingFullname: string;
   receivingCompany: string;
@@ -14,6 +16,7 @@ export interface NdaTemplateData {
   receivingVat: string;
   receivingEmail: string;
   receivingRole: string;
+  receivingPec: string;
 
   effectiveDate: string;
   signingDate: string;
@@ -86,12 +89,14 @@ function renderParties(doc: typeof PDFDocument.prototype, data: NdaTemplateData)
   doc.moveDown(0.3);
 
   const partyFieldsDisclosing = [
-    ["Company / Società", data.disclosingCompany],
-    ["Registered Office / Sede Legale", data.disclosingAddress],
-    ["VAT / P.IVA / C.F.", data.disclosingVat],
+    ["Company name / Ragione Sociale", data.disclosingCompany],
+    ["Registered office / Sede Legale", data.disclosingAddress],
+    ["VAT / P.IVA", data.disclosingVat],
+    ["Tax Code / C.F.", data.disclosingTaxCode],
     ["Legal Representative / Legale Rappresentante", data.disclosingRepresentative],
     ["Role / Ruolo", data.disclosingRole],
     ["Email", data.disclosingEmail],
+    ["PEC", data.disclosingPec],
   ];
 
   doc.fontSize(10).font("Helvetica");
@@ -106,9 +111,10 @@ function renderParties(doc: typeof PDFDocument.prototype, data: NdaTemplateData)
   const partyFieldsReceiving = [
     ["Full Name / Nome e Cognome", data.receivingFullname],
     ["Company (if applicable) / Società", data.receivingCompany],
-    ["Address / Indirizzo", data.receivingAddress],
+    ["Address / Indirizzo e residenza", data.receivingAddress],
     ["VAT or Tax Code / P.IVA o C.F.", data.receivingVat],
     ["Email", data.receivingEmail],
+    ["PEC", data.receivingPec],
   ];
 
   doc.fontSize(10).font("Helvetica");

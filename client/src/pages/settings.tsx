@@ -792,8 +792,11 @@ function CompanySection({ user }: { user?: UserType }) {
   const [companyName, setCompanyName] = useState(user?.companyName || "");
   const [companyAddress, setCompanyAddress] = useState(user?.companyAddress || "");
   const [companyVat, setCompanyVat] = useState(user?.companyVat || "");
-  const [companyPec, setCompanyPec] = useState(user?.companyPec || "");
+  const [companyTaxCode, setCompanyTaxCode] = useState(user?.companyTaxCode || "");
+  const [companyLegalRep, setCompanyLegalRep] = useState(user?.companyLegalRep || "");
   const [companyRole, setCompanyRole] = useState(user?.companyRole || "");
+  const [companyEmail, setCompanyEmail] = useState(user?.companyEmail || "");
+  const [companyPec, setCompanyPec] = useState(user?.companyPec || "");
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -801,8 +804,11 @@ function CompanySection({ user }: { user?: UserType }) {
         companyName: companyName || null,
         companyAddress: companyAddress || null,
         companyVat: companyVat || null,
-        companyPec: companyPec || null,
+        companyTaxCode: companyTaxCode || null,
+        companyLegalRep: companyLegalRep || null,
         companyRole: companyRole || null,
+        companyEmail: companyEmail || null,
+        companyPec: companyPec || null,
       });
       return res.json();
     },
@@ -825,7 +831,7 @@ function CompanySection({ user }: { user?: UserType }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label>Società</Label>
+          <Label>Ragione Sociale</Label>
           <Input
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
@@ -845,13 +851,55 @@ function CompanySection({ user }: { user?: UserType }) {
         </div>
 
         <div className="space-y-2">
-          <Label>P.IVA / C.F.</Label>
+          <Label>P.IVA</Label>
           <Input
             value={companyVat}
             onChange={(e) => setCompanyVat(e.target.value)}
-            placeholder="Partita IVA o Codice Fiscale"
+            placeholder="Partita IVA"
             data-testid="input-company-vat"
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Codice Fiscale</Label>
+          <Input
+            value={companyTaxCode}
+            onChange={(e) => setCompanyTaxCode(e.target.value)}
+            placeholder="Codice Fiscale"
+            data-testid="input-company-tax-code"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Legale Rappresentante</Label>
+          <Input
+            value={companyLegalRep}
+            onChange={(e) => setCompanyLegalRep(e.target.value)}
+            placeholder="Nome e cognome del legale rappresentante"
+            data-testid="input-company-legal-rep"
+          />
+          <p className="text-sm text-muted-foreground">Se lasciato vuoto, verrà usato il nome dell'account ({user?.firstName} {user?.lastName}).</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Ruolo</Label>
+          <Input
+            value={companyRole}
+            onChange={(e) => setCompanyRole(e.target.value)}
+            placeholder="es. CEO, CTO, Amministratore Delegato"
+            data-testid="input-company-role"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Email</Label>
+          <Input
+            value={companyEmail}
+            onChange={(e) => setCompanyEmail(e.target.value)}
+            placeholder="Email aziendale"
+            data-testid="input-company-email"
+          />
+          <p className="text-sm text-muted-foreground">Se lasciato vuoto, verrà usata l'email dell'account ({user?.email}).</p>
         </div>
 
         <div className="space-y-2">
@@ -862,22 +910,8 @@ function CompanySection({ user }: { user?: UserType }) {
             placeholder="Indirizzo PEC (opzionale)"
             data-testid="input-company-pec"
           />
-          <p className="text-sm text-muted-foreground">Opzionale, non tutte le aziende hanno una PEC.</p>
+          <p className="text-sm text-muted-foreground">Opzionale.</p>
         </div>
-
-        <div className="space-y-2">
-          <Label>Ruolo del rappresentante</Label>
-          <Input
-            value={companyRole}
-            onChange={(e) => setCompanyRole(e.target.value)}
-            placeholder="es. CEO, CTO, Amministratore Delegato"
-            data-testid="input-company-role"
-          />
-        </div>
-
-        <p className="text-sm text-muted-foreground">
-          Il rappresentante legale sarà il tuo nome ({user?.firstName} {user?.lastName}) e l'email sarà quella del tuo account.
-        </p>
 
         <Button
           onClick={() => saveMutation.mutate()}

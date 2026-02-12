@@ -1464,6 +1464,9 @@ export async function registerRoutes(
         companyVat: z.string().nullable().optional(),
         companyPec: z.string().nullable().optional(),
         companyRole: z.string().nullable().optional(),
+        companyTaxCode: z.string().nullable().optional(),
+        companyLegalRep: z.string().nullable().optional(),
+        companyEmail: z.string().nullable().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -1587,6 +1590,7 @@ export async function registerRoutes(
         receivingVat: z.string().optional(),
         receivingRole: z.string().optional(),
         signingPlace: z.string().optional(),
+        receivingPec: z.string().optional(),
       });
 
       const parsed = schema.safeParse(req.body);
@@ -1660,15 +1664,18 @@ export async function registerRoutes(
             disclosingCompany: owner?.companyName || `${owner?.firstName || ''} ${owner?.lastName || ''}`.trim() || 'N/A',
             disclosingAddress: owner?.companyAddress || 'N/A',
             disclosingVat: owner?.companyVat || 'N/A',
-            disclosingRepresentative: `${owner?.firstName || ''} ${owner?.lastName || ''}`.trim() || 'N/A',
+            disclosingTaxCode: owner?.companyTaxCode || 'N/A',
+            disclosingRepresentative: owner?.companyLegalRep || `${owner?.firstName || ''} ${owner?.lastName || ''}`.trim() || 'N/A',
             disclosingRole: owner?.companyRole || 'N/A',
-            disclosingEmail: owner?.email || 'N/A',
+            disclosingEmail: owner?.companyEmail || owner?.email || 'N/A',
+            disclosingPec: owner?.companyPec || 'N/A',
             receivingFullname: parsed.data.name,
             receivingCompany: parsed.data.receivingCompany || 'N/A',
             receivingAddress: parsed.data.receivingAddress || 'N/A',
             receivingVat: parsed.data.receivingVat || 'N/A',
             receivingEmail: parsed.data.email,
             receivingRole: parsed.data.receivingRole || 'N/A',
+            receivingPec: parsed.data.receivingPec || 'N/A',
             effectiveDate: todayFormatted,
             signingDate: todayFormatted,
             signingPlace: parsed.data.signingPlace || 'N/A',

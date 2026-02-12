@@ -49,6 +49,9 @@ export const users = pgTable("users", {
   companyVat: varchar("company_vat"),
   companyPec: varchar("company_pec"),
   companyRole: varchar("company_role"),
+  companyTaxCode: varchar("company_tax_code"),
+  companyLegalRep: varchar("company_legal_rep"),
+  companyEmail: varchar("company_email"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
