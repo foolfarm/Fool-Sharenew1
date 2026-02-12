@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil } from "lucide-react";
+import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import type { User } from "@shared/schema";
 
@@ -65,6 +65,30 @@ export default function AdminPage() {
       toast({ title: "Errore", description: "Impossibile aggiornare l'utente", variant: "destructive" });
     },
   });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("DELETE", `/api/admin/users/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Utente eliminato" });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile eliminare l'utente", variant: "destructive" });
+    },
+  });
+
+  const handleDelete = (user: User) => {
+    if (user.id === authUser?.id) {
+      toast({ title: "Errore", description: "Non puoi eliminare il tuo stesso account", variant: "destructive" });
+      return;
+    }
+    if (window.confirm(`Sei sicuro di voler eliminare ${user.firstName} ${user.lastName} (${user.email})? Tutti i documenti e dati dell'utente verranno eliminati permanentemente.`)) {
+      deleteUserMutation.mutate(user.id);
+    }
+  };
 
   const handleEdit = (user: User) => {
     setEditingUser(user);
@@ -264,11 +288,19 @@ export default function AdminPage() {
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8"
                     onClick={() => handleEdit(user)}
                     data-testid={`button-edit-user-${user.id}`}
                   >
                     <Pencil className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => handleDelete(user)}
+                    disabled={user.id === authUser?.id || deleteUserMutation.isPending}
+                    data-testid={`button-delete-user-${user.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
               </div>

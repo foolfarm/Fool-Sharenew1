@@ -1385,6 +1385,22 @@ export async function registerRoutes(
     }
   });
 
+  app.delete("/api/admin/users/:id", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      if (req.params.id === req.user.id) {
+        return res.status(400).json({ error: "Non puoi eliminare il tuo stesso account" });
+      }
+      const deleted = await storage.deleteUser(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
   // ============ STRIPE ROUTES ============
 
   // Create portal session for managing subscription

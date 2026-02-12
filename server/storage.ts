@@ -30,6 +30,7 @@ export interface IStorage {
   getUserByStripeCustomerId(customerId: string): Promise<User | null>;
   createUser(data: Partial<User>): Promise<User>;
   updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
+  deleteUser(id: string): Promise<boolean>;
   // Folder management
   getFoldersByUserId(userId: string): Promise<Folder[]>;
   getFolderById(id: string): Promise<Folder | undefined>;
@@ -281,6 +282,15 @@ class DatabaseStorage implements IStorage {
       .where(eq(users.id, id))
       .returning();
     return updatedUser;
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    await db.delete(documents).where(eq(documents.userId, id));
+    await db.delete(folders).where(eq(folders.userId, id));
+    await db.delete(tags).where(eq(tags.userId, id));
+    await db.delete(projectRooms).where(eq(projectRooms.userId, id));
+    const [deleted] = await db.delete(users).where(eq(users.id, id)).returning();
+    return !!deleted;
   }
 
   // Folder management methods
