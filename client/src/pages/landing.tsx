@@ -20,6 +20,7 @@ import {
   Globe,
   Clock,
   ArrowDown,
+  Rocket,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -480,8 +481,8 @@ export default function LandingPage() {
               <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
                 Tutto cio di cui hai bisogno
               </h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Strumenti professionali per condividere documenti, proteggere informazioni sensibili e gestire il tuo fundraising
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Strumenti professionali per condividere documenti, proteggere informazioni sensibili e gestire il tuo fundraising in modo strutturato.
               </p>
             </div>
 
@@ -496,8 +497,7 @@ export default function LandingPage() {
                   </h3>
                   <p className="text-muted-foreground leading-relaxed mb-6">
                     Proteggi i tuoi documenti con NDA digitali, firme elettroniche e accesso controllato.
-                    Ogni documento viene condiviso con un link unico e tracciabile, garantendo che solo
-                    le persone autorizzate possano accedere ai tuoi contenuti sensibili.
+                    Ogni file viene condiviso con un link unico e tracciabile, accessibile solo agli utenti autorizzati.
                   </p>
                   <ul className="space-y-2.5">
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -511,6 +511,10 @@ export default function LandingPage() {
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
                       <Check className="w-4 h-4 shrink-0" />
                       Blocco download e copia
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Condivisione documenti sicura
                     </li>
                   </ul>
                 </div>
@@ -542,8 +546,7 @@ export default function LandingPage() {
                   </h3>
                   <p className="text-muted-foreground leading-relaxed mb-6">
                     Monitora chi visualizza i tuoi documenti, per quanto tempo e da dove.
-                    Ottieni insights dettagliati sulle visualizzazioni con grafici giornalieri,
-                    mappa delle pagine piu viste e dati di geolocalizzazione.
+                    Ottieni insight strategici per ottimizzare presentazioni e fundraising.
                   </p>
                   <ul className="space-y-2.5">
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -571,9 +574,8 @@ export default function LandingPage() {
                     Data Room Professionale
                   </h3>
                   <p className="text-muted-foreground leading-relaxed mb-6">
-                    Organizza documenti in cartelle condivisibili con permessi granulari.
-                    Crea data room strutturate per due diligence, presentazioni a investitori
-                    o condivisione di materiali con clienti e partner.
+                    Organizza i tuoi documenti in cartelle strutturate con permessi granulari.
+                    Perfetto per due diligence, investor relations e partnership.
                   </p>
                   <ul className="space-y-2.5">
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -587,6 +589,10 @@ export default function LandingPage() {
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
                       <Check className="w-4 h-4 shrink-0" />
                       Organizzazione con tag
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Data room per documentazione aziendale
                     </li>
                   </ul>
                 </div>
@@ -617,9 +623,8 @@ export default function LandingPage() {
                     Firma NDA Digitale
                   </h3>
                   <p className="text-muted-foreground leading-relaxed mb-6">
-                    Richiedi firma NDA legalmente vincolante prima dell'accesso ai documenti.
-                    Template standard bilingue IT/EN incluso, oppure carica il tuo NDA personalizzato
-                    con rilevamento automatico dei campi firma.
+                    Richiedi la firma di NDA legalmente vincolanti prima dell'accesso ai documenti.
+                    Template standard IT/EN incluso o caricamento di NDA personalizzati.
                   </p>
                   <ul className="space-y-2.5">
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -628,13 +633,69 @@ export default function LandingPage() {
                     </li>
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
                       <Check className="w-4 h-4 shrink-0" />
-                      Carica il tuo NDA personalizzato
+                      Caricamento NDA personalizzato
                     </li>
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
                       <Check className="w-4 h-4 shrink-0" />
                       Firma elettronica certificata
                     </li>
                   </ul>
+                </div>
+              </div>
+
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
+                    <Rocket className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
+                    Project Room & Fundraising
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Apri una Project Room dedicata, presenta la tua startup e gestisci il fundraising in modo professionale.
+                    Trasforma la condivisione documentale in uno strumento operativo per raccogliere capitali.
+                  </p>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Pagina progetto personalizzata
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Data Room integrata
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Accesso controllato per investitori
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Raccolta soft commitment
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Tracking dei ticket
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Barra di avanzamento verso il target
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Investitori visibili o anonimi
+                    </li>
+                  </ul>
+                </div>
+                <div className="rounded-md border bg-card/50 p-6 flex items-center justify-center min-h-[280px]">
+                  <div className="text-center space-y-4">
+                    <div className="w-16 h-16 rounded-md bg-muted flex items-center justify-center mx-auto">
+                      <Rocket className="w-8 h-8" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-lg">Fundraising OS</p>
+                      <p className="text-sm text-muted-foreground mt-1">Data Room + Soft Commitment + Investor Page</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
