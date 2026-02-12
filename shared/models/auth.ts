@@ -43,6 +43,12 @@ export const users = pgTable("users", {
   hideEmbedLink: varchar("hide_embed_link").default("false"),
   // Custom Domain (Pro feature)
   subdomain: varchar("subdomain"),
+  // NDA Disclosing Party Information
+  companyName: varchar("company_name"),
+  companyAddress: varchar("company_address"),
+  companyVat: varchar("company_vat"),
+  companyPec: varchar("company_pec"),
+  companyRole: varchar("company_role"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
