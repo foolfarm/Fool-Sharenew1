@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { SignatureModal } from "@/components/SignatureModal";
@@ -773,19 +776,40 @@ export default function DocumentViewPage() {
           </div>
         </header>
 
-        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
-          <div className="w-full max-w-md text-center">
-            <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
-              <PenTool className="w-6 h-6" />
-            </div>
-            <h1 className="text-xl font-medium mb-2">{document.title}</h1>
-            <p className="text-sm text-muted-foreground mb-6">
-              Per visualizzare questo documento è necessario firmare un accordo di non divulgazione (NDA)
-            </p>
-            <Button onClick={() => setSignatureModalOpen(true)} data-testid="button-open-signature">
-              <PenTool className="w-4 h-4 mr-2" />
-              Firma NDA
-            </Button>
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4 py-8">
+          <div className="w-full max-w-md flex flex-col items-center gap-6">
+            <Card className="w-full">
+              <CardContent className="pt-8 pb-8 px-8 flex flex-col items-center text-center gap-6">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Shield className="w-7 h-7 text-primary" />
+                </div>
+
+                <div className="space-y-2">
+                  <Badge variant="secondary" className="no-default-hover-elevate no-default-active-elevate mb-1">
+                    <Lock className="w-3 h-3 mr-1" />
+                    Documento protetto
+                  </Badge>
+                  <h1 className="text-xl font-semibold" data-testid="text-signature-title">{document.title}</h1>
+                </div>
+
+                <Separator />
+
+                <div className="flex items-start gap-3 rounded-md bg-muted/50 p-4 text-left w-full">
+                  <Info className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Questo documento è protetto. Per accedervi è necessario firmare un accordo di non divulgazione (NDA).
+                  </p>
+                </div>
+
+                <Button className="w-full" onClick={() => setSignatureModalOpen(true)} data-testid="button-open-signature">
+                  <PenTool className="w-4 h-4 mr-2" />
+                  Firma NDA
+                </Button>
+              </CardContent>
+            </Card>
+
+            <p className="text-xs text-muted-foreground">Powered by FoolShare</p>
+
             <SignatureModal
               open={signatureModalOpen}
               onOpenChange={setSignatureModalOpen}
@@ -818,22 +842,30 @@ export default function DocumentViewPage() {
           </div>
         </header>
 
-        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
-          <div className="w-full max-w-lg">
-            <div className="text-center mb-8">
-              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
-                <Shield className="w-6 h-6" />
-              </div>
-              <h1 className="text-xl font-medium mb-2">{document.title}</h1>
-              <p className="text-sm text-muted-foreground">
-                Per visualizzare questo documento devi accettare i seguenti termini
-              </p>
-            </div>
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4 py-8">
+          <div className="w-full max-w-xl flex flex-col items-center gap-6">
+            <Card className="w-full">
+              <CardContent className="p-0">
+                <div className="flex flex-col items-center text-center px-8 pt-8 pb-6 gap-3">
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Shield className="w-6 h-6 text-primary" />
+                  </div>
+                  <h1 className="text-xl font-semibold" data-testid="text-nda-title">{document.title}</h1>
+                  <p className="text-sm text-muted-foreground">
+                    Per visualizzare questo documento devi accettare i seguenti termini
+                  </p>
+                </div>
 
-            <div className="border rounded-lg p-4 mb-6">
-              <h3 className="font-semibold text-sm mb-3">Non-Disclosure Agreement (NDA) — Accordo di Riservatezza</h3>
-              <div className="text-xs text-muted-foreground whitespace-pre-wrap max-h-64 overflow-y-auto leading-relaxed">
-                {document.ndaText || `Accedendo a questo documento, l'utente riconosce che le informazioni contenute sono confidenziali, proprietarie e strategiche.
+                <Separator />
+
+                <div className="px-8 py-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <ScrollText className="w-4 h-4 text-muted-foreground" />
+                    <h3 className="font-semibold text-sm">Non-Disclosure Agreement (NDA) — Accordo di Riservatezza</h3>
+                  </div>
+                  <div className="rounded-md bg-muted/40 p-4">
+                    <div className="text-xs text-muted-foreground whitespace-pre-wrap max-h-56 overflow-y-auto leading-relaxed pr-2">
+                      {document.ndaText || `Accedendo a questo documento, l'utente riconosce che le informazioni contenute sono confidenziali, proprietarie e strategiche.
 
 Accettando questi termini, l'utente si impegna a:
 
@@ -849,78 +881,85 @@ Accettando questi termini, l'utente si impegna a:
 La violazione di uno o più punti potrà comportare azioni legali, richieste di risarcimento danni e l'immediata revoca dell'accesso.
 
 Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
-              </div>
-            </div>
+                    </div>
+                  </div>
+                </div>
 
-            <div className="space-y-3 mb-6">
-              <div>
-                <label htmlFor="nda-name" className="text-sm font-medium mb-1 block">
-                  Nome e Cognome *
-                </label>
-                <Input
-                  id="nda-name"
-                  value={ndaName}
-                  onChange={(e) => setNdaName(e.target.value)}
-                  placeholder="Mario Rossi"
-                  data-testid="input-nda-name"
-                />
-              </div>
-              <div>
-                <label htmlFor="nda-email" className="text-sm font-medium mb-1 block">
-                  Email *
-                </label>
-                <Input
-                  id="nda-email"
-                  type="email"
-                  value={ndaEmail}
-                  onChange={(e) => setNdaEmail(e.target.value)}
-                  placeholder="mario@esempio.it"
-                  data-testid="input-nda-email"
-                />
-              </div>
-              <div>
-                <label htmlFor="nda-phone" className="text-sm font-medium mb-1 block">
-                  Numero di cellulare *
-                </label>
-                <Input
-                  id="nda-phone"
-                  type="tel"
-                  value={ndaPhone}
-                  onChange={(e) => setNdaPhone(e.target.value)}
-                  placeholder="+39 333 1234567"
-                  data-testid="input-nda-phone"
-                />
-              </div>
-            </div>
+                <Separator />
 
-            <div className="flex items-start gap-3 mb-6">
-              <Checkbox
-                id="accept-nda"
-                checked={ndaAccepted}
-                onCheckedChange={(checked) => setNdaAccepted(checked === true)}
-                data-testid="checkbox-accept-nda"
-              />
-              <label htmlFor="accept-nda" className="text-sm cursor-pointer">
-                Ho letto e accetto i termini dell'accordo di riservatezza
-              </label>
-            </div>
+                <div className="px-8 py-6 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="nda-name">Nome e Cognome <span className="text-destructive">*</span></Label>
+                      <Input
+                        id="nda-name"
+                        value={ndaName}
+                        onChange={(e) => setNdaName(e.target.value)}
+                        placeholder="Mario Rossi"
+                        data-testid="input-nda-name"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="nda-email">Email <span className="text-destructive">*</span></Label>
+                      <Input
+                        id="nda-email"
+                        type="email"
+                        value={ndaEmail}
+                        onChange={(e) => setNdaEmail(e.target.value)}
+                        placeholder="mario@esempio.it"
+                        data-testid="input-nda-email"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nda-phone">Numero di cellulare <span className="text-destructive">*</span></Label>
+                    <Input
+                      id="nda-phone"
+                      type="tel"
+                      value={ndaPhone}
+                      onChange={(e) => setNdaPhone(e.target.value)}
+                      placeholder="+39 333 1234567"
+                      data-testid="input-nda-phone"
+                    />
+                  </div>
+                </div>
 
-            <div className="flex gap-3">
-              <Link href="/" className="flex-1">
-                <Button variant="outline" className="w-full" size="sm">
-                  Annulla
-                </Button>
-              </Link>
-              <Button
-                onClick={handleAcceptNda}
-                disabled={!ndaAccepted || !ndaName.trim() || !ndaEmail.trim() || !ndaPhone.trim() || acceptNdaMutation.isPending}
-                className="flex-1"
-                size="sm"
-                data-testid="button-accept-nda"
-              >
-                {acceptNdaMutation.isPending ? "Accettazione..." : "Accetta e visualizza"}
-              </Button>
-            </div>
+                <Separator />
+
+                <div className="px-8 py-6 space-y-5">
+                  <div className="flex items-start gap-3 rounded-md bg-muted/50 p-4">
+                    <Checkbox
+                      id="accept-nda"
+                      checked={ndaAccepted}
+                      onCheckedChange={(checked) => setNdaAccepted(checked === true)}
+                      className="mt-0.5"
+                      data-testid="checkbox-accept-nda"
+                    />
+                    <label htmlFor="accept-nda" className="text-sm cursor-pointer leading-relaxed">
+                      Ho letto e accetto i termini dell'accordo di riservatezza
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3">
+                    <Link href="/" className="flex-1">
+                      <Button variant="outline" className="w-full">
+                        Annulla
+                      </Button>
+                    </Link>
+                    <Button
+                      onClick={handleAcceptNda}
+                      disabled={!ndaAccepted || !ndaName.trim() || !ndaEmail.trim() || !ndaPhone.trim() || acceptNdaMutation.isPending}
+                      className="flex-1"
+                      data-testid="button-accept-nda"
+                    >
+                      {acceptNdaMutation.isPending ? "Accettazione..." : "Accetta e visualizza"}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <p className="text-xs text-muted-foreground">Powered by FoolShare</p>
           </div>
         </main>
       </div>

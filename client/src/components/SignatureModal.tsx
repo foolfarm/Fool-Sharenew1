@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PenTool, Loader2, ArrowLeft } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { PenTool, Loader2, ArrowLeft, Shield, User, FileText, Check } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,6 +39,54 @@ const STANDARD_FIELDS = [
   { key: "signingPlace", label: "Luogo di firma / Signing Place", optional: false },
   { key: "receivingPec", label: "PEC (opzionale)", optional: true },
 ];
+
+function StepIndicator({ currentStep, hasTemplate }: { currentStep: "form" | "template" | "signing"; hasTemplate: boolean }) {
+  const steps = hasTemplate
+    ? [
+        { key: "form", label: "Identità", icon: User },
+        { key: "template", label: "Dati", icon: FileText },
+        { key: "signing", label: "Firma", icon: PenTool },
+      ]
+    : [
+        { key: "form", label: "Identità", icon: User },
+        { key: "signing", label: "Firma", icon: PenTool },
+      ];
+
+  const currentIndex = steps.findIndex((s) => s.key === currentStep);
+
+  return (
+    <div className="flex items-center justify-center gap-2 py-4" data-testid="step-indicator">
+      {steps.map((s, i) => {
+        const isCompleted = i < currentIndex;
+        const isCurrent = s.key === currentStep;
+        const Icon = s.icon;
+        return (
+          <div key={s.key} className="flex items-center gap-2">
+            {i > 0 && (
+              <div className={`w-8 h-px ${isCompleted || isCurrent ? "bg-primary" : "bg-border"}`} />
+            )}
+            <div className="flex flex-col items-center gap-1">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
+                  isCompleted
+                    ? "bg-primary text-primary-foreground"
+                    : isCurrent
+                    ? "bg-primary/10 text-primary border border-primary"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isCompleted ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+              </div>
+              <span className={`text-[10px] font-medium ${isCurrent ? "text-foreground" : "text-muted-foreground"}`}>
+                {s.label}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onSignatureComplete, ndaTemplateFields, useStandardTemplate }: SignatureModalProps) {
   const { toast } = useToast();
@@ -237,44 +286,59 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
     }
   };
 
+  const showTemplate = useStandardTemplate || hasTemplateFields;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={step === "signing" ? "max-w-4xl h-[85vh]" : "max-w-md"}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <PenTool className="w-5 h-5" />
-            {getStepTitle()}
-          </DialogTitle>
-          <DialogDescription>
-            {getStepDescription()}
-          </DialogDescription>
+      <DialogContent className={step === "signing" ? "max-w-4xl h-[85vh] flex flex-col" : "max-w-md"}>
+        <DialogHeader className="space-y-0 pb-0">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Shield className="w-4 h-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <DialogTitle className="text-base">{getStepTitle()}</DialogTitle>
+              <DialogDescription className="text-xs mt-0.5">
+                {getStepDescription()}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
+        <StepIndicator currentStep={step} hasTemplate={showTemplate} />
+
+        <Separator />
+
         {step === "form" && (
-          <div className="space-y-4 mt-4">
-            <div className="space-y-2">
-              <Label htmlFor="signer-name">Nome completo</Label>
-              <Input
-                id="signer-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Mario Rossi"
-                data-testid="input-signer-name"
-              />
+          <div className="space-y-5 pt-2">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="signer-name">Nome completo</Label>
+                <Input
+                  id="signer-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Mario Rossi"
+                  data-testid="input-signer-name"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="signer-email">Email</Label>
+                <Input
+                  id="signer-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="mario@esempio.com"
+                  onKeyDown={(e) => e.key === "Enter" && handleFormSubmit()}
+                  data-testid="input-signer-email"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="signer-email">Email</Label>
-              <Input
-                id="signer-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="mario@esempio.com"
-                onKeyDown={(e) => e.key === "Enter" && handleFormSubmit()}
-                data-testid="input-signer-email"
-              />
-            </div>
-            <div className="flex gap-3 pt-2">
+
+            <Separator />
+
+            <div className="flex flex-wrap gap-3">
               <Button variant="outline" className="flex-1" onClick={() => handleOpenChange(false)} data-testid="button-cancel-signature">
                 Annulla
               </Button>
@@ -300,49 +364,56 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         )}
 
         {step === "template" && (
-          <div className="space-y-4 mt-4">
-            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+          <div className="space-y-5 pt-2">
+            <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1">
               {useStandardTemplate ? (
-                STANDARD_FIELDS.map((field) => (
-                  <div key={field.key} className="space-y-1">
-                    <Label htmlFor={`standard-${field.key}`}>
-                      {field.label}
-                      {!field.optional && <span className="text-destructive ml-1">*</span>}
-                    </Label>
-                    <Input
-                      id={`standard-${field.key}`}
-                      type="text"
-                      value={standardData[field.key] || ""}
-                      onChange={(e) =>
-                        setStandardData((prev) => ({ ...prev, [field.key]: e.target.value }))
-                      }
-                      placeholder={field.label}
-                      data-testid={`input-standard-${field.key}`}
-                    />
-                  </div>
-                ))
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {STANDARD_FIELDS.map((field) => (
+                    <div key={field.key} className="space-y-1.5">
+                      <Label htmlFor={`standard-${field.key}`}>
+                        {field.label}
+                        {!field.optional && <span className="text-destructive ml-1">*</span>}
+                      </Label>
+                      <Input
+                        id={`standard-${field.key}`}
+                        type="text"
+                        value={standardData[field.key] || ""}
+                        onChange={(e) =>
+                          setStandardData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                        }
+                        placeholder={field.label}
+                        data-testid={`input-standard-${field.key}`}
+                      />
+                    </div>
+                  ))}
+                </div>
               ) : (
-                parsedTemplateFields.map((field) => (
-                  <div key={field.key} className="space-y-1">
-                    <Label htmlFor={`template-${field.key}`}>
-                      {field.label}
-                      {field.required && <span className="text-destructive ml-1">*</span>}
-                    </Label>
-                    <Input
-                      id={`template-${field.key}`}
-                      type={field.type === "date" ? "date" : field.type === "email" ? "email" : "text"}
-                      value={templateData[field.key] || ""}
-                      onChange={(e) =>
-                        setTemplateData((prev) => ({ ...prev, [field.key]: e.target.value }))
-                      }
-                      placeholder={field.label}
-                      data-testid={`input-template-${field.key}`}
-                    />
-                  </div>
-                ))
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {parsedTemplateFields.map((field) => (
+                    <div key={field.key} className="space-y-1.5">
+                      <Label htmlFor={`template-${field.key}`}>
+                        {field.label}
+                        {field.required && <span className="text-destructive ml-1">*</span>}
+                      </Label>
+                      <Input
+                        id={`template-${field.key}`}
+                        type={field.type === "date" ? "date" : field.type === "email" ? "email" : "text"}
+                        value={templateData[field.key] || ""}
+                        onChange={(e) =>
+                          setTemplateData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                        }
+                        placeholder={field.label}
+                        data-testid={`input-template-${field.key}`}
+                      />
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
-            <div className="flex gap-3 pt-2">
+
+            <Separator />
+
+            <div className="flex flex-wrap gap-3">
               <Button
                 variant="outline"
                 className="flex-1"
@@ -364,7 +435,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
                     Preparazione...
                   </>
                 ) : (
-                  "Compila e procedi alla firma"
+                  "Procedi alla firma"
                 )}
               </Button>
             </div>
@@ -372,14 +443,17 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         )}
 
         {step === "signing" && ceremonyUrl && (
-          <div className="flex-1 mt-4" style={{ height: "calc(85vh - 120px)" }}>
-            <iframe
-              src={ceremonyUrl}
-              className="w-full h-full rounded-md border"
-              title="SignatureAPI Signing Ceremony"
-              allow="camera; microphone"
-              data-testid="iframe-signature-ceremony"
-            />
+          <div className="flex-1 min-h-0 pt-2">
+            <div className="rounded-md border bg-muted/20 p-1 h-full">
+              <iframe
+                src={ceremonyUrl}
+                className="w-full h-full rounded-md"
+                style={{ minHeight: "calc(85vh - 180px)" }}
+                title="SignatureAPI Signing Ceremony"
+                allow="camera; microphone"
+                data-testid="iframe-signature-ceremony"
+              />
+            </div>
           </div>
         )}
       </DialogContent>
