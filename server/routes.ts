@@ -625,6 +625,34 @@ export async function registerRoutes(
 
       const updated = await storage.updateFolder(req.params.id, parsed.data);
 
+      // Cascade folder settings to all documents in the folder
+      if (updated) {
+        const folderDocs = await storage.getDocumentsByFolderId(req.params.id);
+        if (folderDocs.length > 0) {
+          const cascadeFields: any = {};
+          if (parsed.data.visibility !== undefined) cascadeFields.visibility = parsed.data.visibility;
+          if (parsed.data.accessPassword !== undefined) cascadeFields.accessPassword = parsed.data.accessPassword;
+          if (parsed.data.allowedEmails !== undefined) cascadeFields.allowedEmails = parsed.data.allowedEmails;
+          if (parsed.data.allowDownload !== undefined) cascadeFields.allowDownload = parsed.data.allowDownload;
+          if (parsed.data.allowPrint !== undefined) cascadeFields.allowPrint = parsed.data.allowPrint;
+          if (parsed.data.allowIndexing !== undefined) cascadeFields.allowIndexing = parsed.data.allowIndexing;
+          if (parsed.data.allowCopying !== undefined) cascadeFields.allowCopying = parsed.data.allowCopying;
+          if (parsed.data.allowEmbedding !== undefined) cascadeFields.allowEmbedding = parsed.data.allowEmbedding;
+          if (parsed.data.requiresNda !== undefined) cascadeFields.requiresNda = parsed.data.requiresNda;
+          if (parsed.data.requiresSignature !== undefined) cascadeFields.requiresSignature = parsed.data.requiresSignature;
+          if (parsed.data.ndaText !== undefined) cascadeFields.ndaText = parsed.data.ndaText;
+          if (parsed.data.ndaDocumentPath !== undefined) cascadeFields.ndaDocumentPath = parsed.data.ndaDocumentPath;
+          if (parsed.data.signatureFields !== undefined) cascadeFields.signatureFields = parsed.data.signatureFields;
+
+          if (Object.keys(cascadeFields).length > 0) {
+            await Promise.all(
+              folderDocs.map(doc => storage.updateDocument(doc.id, cascadeFields))
+            );
+            console.log(`Cascaded folder settings to ${folderDocs.length} documents in folder ${req.params.id}`);
+          }
+        }
+      }
+
       if (updated && updated.visibility === "limited" && updated.allowedEmails?.length) {
         const previousEmails = (folder.allowedEmails || []).map((e: string) => e.toLowerCase().trim());
         const newEmails = updated.allowedEmails.filter(
