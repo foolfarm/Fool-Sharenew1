@@ -221,10 +221,10 @@ export default function LandingPage() {
   ];
 
   const trustPoints = [
-    { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i documenti" },
-    { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy" },
-    { icon: PenTool, title: "Firma Legalmente Vincolante", description: "NDA con valore legale riconosciuto" },
-    { icon: Clock, title: "99.9% Uptime", description: "Infrastruttura affidabile e sempre disponibile" },
+    { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i dati e i file." },
+    { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy." },
+    { icon: PenTool, title: "Firma Legalmente Vincolante", description: "NDA con valore legale riconosciuto." },
+    { icon: Clock, title: "99.9% Uptime", description: "Infrastruttura affidabile, scalabile e sempre disponibile." },
   ];
 
   return (
@@ -759,7 +759,7 @@ export default function LandingPage() {
                 <span className="text-muted-foreground">e aziende</span>
               </h2>
               <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Sicurezza di livello enterprise per i tuoi documenti piu sensibili
+                Sicurezza di livello enterprise per la protezione dei tuoi documenti piu sensibili.
               </p>
             </div>
 
@@ -778,6 +778,73 @@ export default function LandingPage() {
                   </Card>
                 );
               })}
+            </div>
+
+            <div className="mt-16">
+              <Card className="rounded-md overflow-visible">
+                <CardContent className="p-8 sm:p-10">
+                  <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-11 h-11 rounded-md bg-foreground flex items-center justify-center">
+                          <Rocket className="w-5 h-5 text-background" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-lg leading-tight">Powered by Fragmentalis Technology</h3>
+                          <p className="text-xs text-muted-foreground">Patented Distributed Architecture</p>
+                        </div>
+                      </div>
+                      <p className="text-muted-foreground leading-relaxed mb-4">
+                        FoolShare utilizza la tecnologia proprietaria <strong className="text-foreground">Fragmentalis Data Pulverization</strong>{" "}
+                        che frammenta i dati su nodi distribuiti e sicuri.
+                      </p>
+                      <p className="text-muted-foreground leading-relaxed mb-6">
+                        Le informazioni non vengono mai archiviate in un unico punto.
+                        Anche in caso di violazione, e matematicamente impossibile ricostruirle.
+                      </p>
+                      <ul className="space-y-2.5">
+                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0" />
+                          Nessun server centrale
+                        </li>
+                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0" />
+                          Nessun single point of failure
+                        </li>
+                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0" />
+                          Zero possibilita di ricostruzione dei dati
+                        </li>
+                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0" />
+                          Sicurezza by design
+                        </li>
+                      </ul>
+                    </div>
+                    <div className="lg:w-[320px] shrink-0">
+                      <div className="rounded-md bg-muted/50 p-6">
+                        <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                          WhatsApp, Telegram, Signal? Server centrali = punto unico di vulnerabilita.
+                        </p>
+                        <p className="font-semibold text-sm">
+                          FoolShare + Fragmentalis = sicurezza distribuita brevettata.
+                        </p>
+                        <div className="mt-4">
+                          <a
+                            href="https://fragmentalis.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-muted-foreground underline underline-offset-2"
+                            data-testid="link-fragmentalis"
+                          >
+                            fragmentalis.com
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </section>
