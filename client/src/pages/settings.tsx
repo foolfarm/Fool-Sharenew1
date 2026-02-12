@@ -29,15 +29,16 @@ import {
   Building2,
 } from "lucide-react";
 import { Link } from "wouter";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type { User as UserType } from "@shared/schema";
 
-type SettingsSection = "email" | "billing" | "delete" | "upload" | "appearance" | "domain" | "company";
+type SettingsSection = "account" | "email" | "billing" | "delete" | "upload" | "appearance" | "domain" | "company";
 
 export default function SettingsPage() {
   usePageMeta("Impostazioni | FoolShare", "Gestisci il tuo account, abbonamento e preferenze FoolShare.");
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
-  const [activeSection, setActiveSection] = useState<SettingsSection>("email");
+  const [activeSection, setActiveSection] = useState<SettingsSection>("account");
 
   const { data: userData, isLoading: userLoading } = useQuery<UserType>({
     queryKey: ["/api/user"],
@@ -63,6 +64,7 @@ export default function SettingsPage() {
   }
 
   const accountItems = [
+    { id: "account" as const, label: "Account", icon: User },
     { id: "email" as const, label: "Email", icon: Mail },
     { id: "billing" as const, label: "Billing", icon: CreditCard },
     { id: "delete" as const, label: "Delete", icon: Trash2 },
@@ -155,6 +157,7 @@ export default function SettingsPage() {
 
           {/* Main Content */}
           <main className="flex-1 max-w-2xl">
+            {activeSection === "account" && <AccountSection user={userData} />}
             {activeSection === "email" && <EmailSection user={userData} />}
             {activeSection === "billing" && <BillingSection user={userData} isPro={isPro} />}
             {activeSection === "delete" && <DeleteSection />}
@@ -165,6 +168,184 @@ export default function SettingsPage() {
           </main>
         </div>
       </div>
+    </div>
+  );
+}
+
+function AccountSection({ user }: { user?: UserType }) {
+  const { toast } = useToast();
+  const [firstName, setFirstName] = useState(user?.firstName || "");
+  const [lastName, setLastName] = useState(user?.lastName || "");
+  const [companyName, setCompanyName] = useState(user?.companyName || "");
+  const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PATCH", "/api/user/settings", {
+        firstName: firstName || null,
+        lastName: lastName || null,
+        companyName: companyName || null,
+        profileImageUrl: profileImageUrl || null,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Salvato", description: "I dati del profilo sono stati aggiornati." });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile salvare i dati del profilo.", variant: "destructive" });
+    },
+  });
+
+  const passwordMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/user/change-password", {
+        currentPassword: currentPassword || undefined,
+        newPassword,
+        confirmPassword,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Salvato", description: "La password è stata aggiornata." });
+    },
+    onError: (error: any) => {
+      const message = error?.message || "Impossibile aggiornare la password.";
+      toast({ title: "Errore", description: message, variant: "destructive" });
+    },
+  });
+
+  const initials = [firstName, lastName].filter(Boolean).map(n => n.charAt(0).toUpperCase()).join("") || (user?.email?.charAt(0).toUpperCase() || "U");
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Profilo</CardTitle>
+          <CardDescription>Gestisci le informazioni del tuo account.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-16 w-16">
+              {profileImageUrl && <AvatarImage src={profileImageUrl} alt="Foto profilo" data-testid="img-avatar" />}
+              <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 space-y-2">
+              <Label>URL foto profilo</Label>
+              <Input
+                value={profileImageUrl}
+                onChange={(e) => setProfileImageUrl(e.target.value)}
+                placeholder="https://esempio.com/foto.jpg"
+                data-testid="input-profile-image-url"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Nome</Label>
+              <Input
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="Nome"
+                data-testid="input-first-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Cognome</Label>
+              <Input
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="Cognome"
+                data-testid="input-last-name"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Ragione Sociale / Nome Account</Label>
+            <Input
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="es. Foolfarm Spa"
+              data-testid="input-account-company-name"
+            />
+            <p className="text-sm text-muted-foreground">
+              Questo nome verrà utilizzato come mittente nelle email di condivisione documenti.
+            </p>
+          </div>
+
+          <Button
+            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending}
+            className="w-full"
+            data-testid="button-save-account"
+          >
+            {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Salva profilo
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Cambia Password</CardTitle>
+          <CardDescription>
+            {user?.password ? "Aggiorna la tua password di accesso." : "Imposta una password per il tuo account."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {user?.password && (
+            <div className="space-y-2">
+              <Label>Password attuale</Label>
+              <Input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Inserisci la password attuale"
+                data-testid="input-current-password"
+              />
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label>Nuova password</Label>
+            <Input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Inserisci la nuova password"
+              data-testid="input-new-password"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Conferma password</Label>
+            <Input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Conferma la nuova password"
+              data-testid="input-confirm-password"
+            />
+          </div>
+          <Button
+            onClick={() => passwordMutation.mutate()}
+            disabled={passwordMutation.isPending || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+            className="w-full"
+            data-testid="button-change-password"
+          >
+            {passwordMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {user?.password ? "Aggiorna password" : "Imposta password"}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

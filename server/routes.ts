@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, registerAuthRoutes } from "./auth";
+import { setupAuth, isAuthenticated, registerAuthRoutes, hashPassword, comparePasswords } from "./auth";
 import { 
   registerObjectStorageRoutes, 
   ObjectStorageService, 
@@ -409,7 +409,7 @@ export async function registerRoutes(
         );
         
         if (newEmails.length > 0) {
-          const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+          const senderName = user?.companyName || (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : null) || user?.email;
           const baseUrl = `${req.protocol}://${req.get('host')}`;
           const shareUrl = `${baseUrl}/d/${updated.shareId}`;
           
@@ -632,7 +632,7 @@ export async function registerRoutes(
         );
         
         if (newEmails.length > 0) {
-          const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+          const senderName = user?.companyName || (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : null) || user?.email;
           const baseUrl = `${req.protocol}://${req.get('host')}`;
           const shareUrl = `${baseUrl}/d/${updated.shareId}`;
           
@@ -812,7 +812,7 @@ export async function registerRoutes(
       }
 
       const user = await storage.getUserById(userId);
-      const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+      const senderName = user?.companyName || (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : null) || user?.email;
       const baseUrl = `${req.protocol}://${req.get('host')}`;
       const shareUrl = `${baseUrl}/d/${doc.shareId}`;
 
@@ -853,7 +853,7 @@ export async function registerRoutes(
       }
 
       const user = await storage.getUserById(userId);
-      const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+      const senderName = user?.companyName || (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : null) || user?.email;
       const baseUrl = `${req.protocol}://${req.get('host')}`;
       const shareUrl = `${baseUrl}/d/${folder.shareId}`;
 
@@ -1555,6 +1555,10 @@ export async function registerRoutes(
         hideEmbedLink: z.enum(["true", "false"]).optional(),
         // Domain settings (Pro)
         subdomain: z.string().nullable().optional(),
+        // Account settings (available to all users)
+        firstName: z.string().nullable().optional(),
+        lastName: z.string().nullable().optional(),
+        profileImageUrl: z.string().nullable().optional(),
         // Company / NDA settings (available to all users)
         companyName: z.string().nullable().optional(),
         companyAddress: z.string().nullable().optional(),
@@ -1620,6 +1624,49 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error updating user settings:", error);
       res.status(500).json({ error: "Failed to update settings" });
+    }
+  });
+
+  app.post("/api/user/change-password", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const schema = z.object({
+        currentPassword: z.string().optional(),
+        newPassword: z.string().min(6),
+        confirmPassword: z.string().min(6),
+      });
+
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      if (parsed.data.newPassword !== parsed.data.confirmPassword) {
+        return res.status(400).json({ error: "Le password non corrispondono" });
+      }
+
+      if (user.password) {
+        if (!parsed.data.currentPassword) {
+          return res.status(400).json({ error: "La password attuale è obbligatoria" });
+        }
+        const isValid = await comparePasswords(parsed.data.currentPassword, user.password);
+        if (!isValid) {
+          return res.status(400).json({ error: "La password attuale non è corretta" });
+        }
+      }
+
+      const hashedPassword = await hashPassword(parsed.data.newPassword);
+      await storage.updateUser(userId, { password: hashedPassword });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ error: "Failed to change password" });
     }
   });
 
