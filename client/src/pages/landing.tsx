@@ -11,7 +11,6 @@ import {
   Upload,
   Check,
   ArrowRight,
-  Zap,
   Lock,
   BarChart3,
   LayoutDashboard,
@@ -20,13 +19,17 @@ import {
   Shield,
   Globe,
   Clock,
-  CheckCircle2,
-  Eye,
-  Users,
+  ArrowDown,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+
+import heroDashboardImg from "../assets/images/hero-dashboard.png";
+import featureSecurityImg from "../assets/images/feature-security.png";
+import featureAnalyticsImg from "../assets/images/feature-analytics.png";
+import featureDataroomImg from "../assets/images/feature-dataroom.png";
+import featureNdaImg from "../assets/images/feature-nda.png";
 
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
@@ -190,36 +193,6 @@ export default function LandingPage() {
     }
   };
 
-  const features = [
-    {
-      icon: Lock,
-      title: "Condivisione Sicura",
-      description: "Proteggi i tuoi documenti con NDA digitali, firme elettroniche e accesso controllato",
-    },
-    {
-      icon: BarChart3,
-      title: "Analytics Avanzati",
-      description: "Monitora chi visualizza i tuoi documenti, per quanto tempo e da dove",
-    },
-    {
-      icon: FolderOpen,
-      title: "Data Room Professionale",
-      description: "Organizza documenti in cartelle condivisibili con permessi granulari",
-    },
-    {
-      icon: PenTool,
-      title: "Firma NDA Digitale",
-      description: "Richiedi firma NDA legalmente vincolante prima dell'accesso ai documenti",
-    },
-  ];
-
-  const trustPoints = [
-    { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i documenti" },
-    { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy" },
-    { icon: PenTool, title: "Firma Legalmente Vincolante", description: "NDA con valore legale riconosciuto" },
-    { icon: Clock, title: "99.9% Uptime", description: "Infrastruttura affidabile e sempre disponibile" },
-  ];
-
   const freeFeatures = [
     "Upload 1 documento",
     "Link condivisibili",
@@ -234,6 +207,13 @@ export default function LandingPage() {
     "Condivisioni Documenti e Cartelle",
     "Rimozione branding",
     "Setting Avanzati",
+  ];
+
+  const trustPoints = [
+    { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i documenti" },
+    { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy" },
+    { icon: PenTool, title: "Firma Legalmente Vincolante", description: "NDA con valore legale riconosciuto" },
+    { icon: Clock, title: "99.9% Uptime", description: "Infrastruttura affidabile e sempre disponibile" },
   ];
 
   return (
@@ -302,18 +282,34 @@ export default function LandingPage() {
       </nav>
 
       <main>
-        <section className="relative pt-40 pb-28 px-6 overflow-hidden">
-          <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full blur-3xl opacity-10 bg-primary pointer-events-none" />
-          <div className="absolute top-40 left-1/4 w-[300px] h-[300px] rounded-full blur-3xl opacity-5 bg-muted-foreground pointer-events-none" />
+        <section className="relative pt-36 pb-16 px-6 overflow-hidden">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "radial-gradient(ellipse 80% 60% at 50% 0%, hsl(var(--primary) / 0.06), transparent 70%)",
+            }}
+          />
+          <div
+            className="absolute top-[30%] left-[10%] w-[400px] h-[400px] rounded-full pointer-events-none"
+            style={{
+              background: "radial-gradient(circle, hsl(var(--primary) / 0.04), transparent 70%)",
+            }}
+          />
+          <div
+            className="absolute top-[20%] right-[5%] w-[300px] h-[300px] rounded-full pointer-events-none"
+            style={{
+              background: "radial-gradient(circle, hsl(var(--muted-foreground) / 0.03), transparent 70%)",
+            }}
+          />
 
           <div className="relative max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-8">
-              <Zap className="w-3 h-3" />
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-8">
+              <Shield className="w-3.5 h-3.5" />
               Piattaforma di condivisione documenti professionale
             </div>
 
             <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.08] mb-6"
+              className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-6"
               style={{ letterSpacing: "-0.03em" }}
             >
               Condividi documenti
@@ -321,9 +317,9 @@ export default function LandingPage() {
               <span className="text-muted-foreground">con sicurezza professionale</span>
             </h1>
 
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-              La piattaforma sicura per professionisti e aziende. Condividi documenti con NDA digitali, analytics
-              avanzati e accesso controllato.
+            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
+              La piattaforma sicura per professionisti e aziende. Condividi documenti
+              con NDA digitali, analytics avanzati e accesso controllato.
             </p>
 
             <div className="flex items-center justify-center gap-3 flex-wrap mb-10">
@@ -340,29 +336,56 @@ export default function LandingPage() {
                 data-testid="button-scopri"
               >
                 Scopri di piu
+                <ArrowDown className="w-4 h-4 ml-2" />
               </Button>
             </div>
 
-            <div className="flex items-center justify-center gap-6 flex-wrap text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
+            <div className="flex items-center justify-center gap-6 flex-wrap text-sm text-muted-foreground mb-16">
+              <span className="flex items-center gap-1.5" data-testid="text-trust-1">
                 <Check className="w-4 h-4" />
                 Nessuna carta di credito
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5" data-testid="text-trust-2">
                 <Check className="w-4 h-4" />
                 Setup in 30 secondi
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5" data-testid="text-trust-3">
                 <Check className="w-4 h-4" />
                 GDPR compliant
               </span>
             </div>
           </div>
+
+          <div className="relative max-w-5xl mx-auto">
+            <div className="rounded-md border bg-card/80 backdrop-blur-sm p-2 sm:p-3">
+              <img
+                src={heroDashboardImg}
+                alt="FoolShare Dashboard - Condivisione documenti professionale"
+                className="w-full rounded-md"
+                data-testid="img-hero-dashboard"
+              />
+            </div>
+            <div
+              className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[80%] h-16 rounded-full pointer-events-none"
+              style={{
+                background: "radial-gradient(ellipse, hsl(var(--primary) / 0.08), transparent 70%)",
+                filter: "blur(20px)",
+              }}
+            />
+          </div>
         </section>
 
-        <section id="upload" className="pb-28 px-6">
+        <section id="upload" className="py-20 px-6">
           <div className="max-w-xl mx-auto">
-            <Card className="rounded-2xl">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-semibold mb-2" style={{ letterSpacing: "-0.02em" }}>
+                Carica il tuo primo documento
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Trascina un file o clicca per selezionarlo dal tuo dispositivo
+              </p>
+            </div>
+            <Card className="rounded-md">
               <CardContent className="p-0">
                 <div
                   onDragEnter={handleDrag}
@@ -370,7 +393,7 @@ export default function LandingPage() {
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
                   className={`
-                    relative rounded-2xl transition-all duration-200
+                    relative rounded-md transition-all duration-200
                     ${
                       dragActive
                         ? "bg-muted ring-2 ring-foreground ring-offset-2 ring-offset-background"
@@ -436,12 +459,12 @@ export default function LandingPage() {
         </section>
 
         <section id="funzionalita" className="py-28 px-6">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-16">
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-20">
               <Badge variant="secondary" className="mb-4">
                 Funzionalita
               </Badge>
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
                 Tutto cio di cui hai bisogno
               </h2>
               <p className="text-lg text-muted-foreground max-w-xl mx-auto">
@@ -449,33 +472,166 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              {features.map((feature, index) => {
-                const Icon = feature.icon;
-                return (
-                  <Card key={index} className="rounded-md">
-                    <CardContent className="p-6">
-                      <div className="flex gap-4">
-                        <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center shrink-0">
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-base mb-1.5">{feature.title}</h3>
-                          <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+            <div className="space-y-24">
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
+                    Condivisione Sicura
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Proteggi i tuoi documenti con NDA digitali, firme elettroniche e accesso controllato.
+                    Ogni documento viene condiviso con un link unico e tracciabile, garantendo che solo
+                    le persone autorizzate possano accedere ai tuoi contenuti sensibili.
+                  </p>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Link protetti con password
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Accesso limitato per email
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Blocco download e copia
+                    </li>
+                  </ul>
+                </div>
+                <div className="rounded-md border bg-card/50 p-3">
+                  <img
+                    src={featureSecurityImg}
+                    alt="Condivisione documenti sicura"
+                    className="w-full rounded-md"
+                    data-testid="img-feature-security"
+                  />
+                </div>
+              </div>
+
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div className="order-2 lg:order-1 rounded-md border bg-card/50 p-3">
+                  <img
+                    src={featureAnalyticsImg}
+                    alt="Analytics avanzati per documenti"
+                    className="w-full rounded-md"
+                    data-testid="img-feature-analytics"
+                  />
+                </div>
+                <div className="order-1 lg:order-2">
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
+                    <BarChart3 className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
+                    Analytics Avanzati
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Monitora chi visualizza i tuoi documenti, per quanto tempo e da dove.
+                    Ottieni insights dettagliati sulle visualizzazioni con grafici giornalieri,
+                    mappa delle pagine piu viste e dati di geolocalizzazione.
+                  </p>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Visualizzazioni in tempo reale
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Grafici giornalieri e settimanali
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Geolocalizzazione visitatori
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
+                    <FolderOpen className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
+                    Data Room Professionale
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Organizza documenti in cartelle condivisibili con permessi granulari.
+                    Crea data room strutturate per due diligence, presentazioni a investitori
+                    o condivisione di materiali con clienti e partner.
+                  </p>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Cartelle con link dedicati
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Permessi per cartella
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Organizzazione con tag
+                    </li>
+                  </ul>
+                </div>
+                <div className="rounded-md border bg-card/50 p-3">
+                  <img
+                    src={featureDataroomImg}
+                    alt="Data room per organizzazione documenti"
+                    className="w-full rounded-md"
+                    data-testid="img-feature-dataroom"
+                  />
+                </div>
+              </div>
+
+              <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <div className="order-2 lg:order-1 rounded-md border bg-card/50 p-3">
+                  <img
+                    src={featureNdaImg}
+                    alt="Firma NDA digitale legalmente vincolante"
+                    className="w-full rounded-md"
+                    data-testid="img-feature-nda"
+                  />
+                </div>
+                <div className="order-1 lg:order-2">
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
+                    <PenTool className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
+                    Firma NDA Digitale
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Richiedi firma NDA legalmente vincolante prima dell'accesso ai documenti.
+                    Template standard bilingue IT/EN incluso, oppure carica il tuo NDA personalizzato
+                    con rilevamento automatico dei campi firma.
+                  </p>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Template NDA bilingue incluso
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Carica il tuo NDA personalizzato
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Firma elettronica certificata
+                    </li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="py-28 px-6 border-t">
+        <section className="py-28 px-6 bg-muted/20">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
                 Come funziona
               </h2>
               <p className="text-lg text-muted-foreground">Tre semplici passaggi per condividere i tuoi documenti</p>
@@ -517,14 +673,16 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="sicurezza" className="py-28 px-6 bg-muted/20">
+        <section id="sicurezza" className="py-28 px-6">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
               <Badge variant="secondary" className="mb-4">
                 Sicurezza
               </Badge>
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Progettato per professionisti e aziende
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Progettato per professionisti
+                <br />
+                <span className="text-muted-foreground">e aziende</span>
               </h2>
               <p className="text-lg text-muted-foreground max-w-xl mx-auto">
                 Sicurezza di livello enterprise per i tuoi documenti piu sensibili
@@ -550,13 +708,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="prezzi" className="py-28 px-6">
+        <section id="prezzi" className="py-28 px-6 bg-muted/20">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-16">
               <Badge variant="secondary" className="mb-4">
                 Prezzi
               </Badge>
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
                 Prezzi semplici e trasparenti
               </h2>
               <p className="text-lg text-muted-foreground">
@@ -570,7 +728,7 @@ export default function LandingPage() {
                   <div className="mb-6">
                     <h3 className="font-semibold text-lg">Free</h3>
                     <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-semibold">€0</span>
+                      <span className="text-4xl font-bold">€0</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">Perfetto per iniziare</p>
@@ -600,7 +758,7 @@ export default function LandingPage() {
                   <div className="mb-6">
                     <h3 className="font-semibold text-lg">Premium</h3>
                     <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-semibold">€99</span>
+                      <span className="text-4xl font-bold">€99</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">Per professionisti e team</p>
@@ -626,9 +784,15 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-28 px-6 bg-muted/30">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+        <section className="relative py-32 px-6 overflow-hidden">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "radial-gradient(ellipse 60% 50% at 50% 50%, hsl(var(--primary) / 0.04), transparent 70%)",
+            }}
+          />
+          <div className="relative max-w-3xl mx-auto text-center">
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
               Pronto a condividere
               <br />
               <span className="text-muted-foreground">in modo professionale?</span>
