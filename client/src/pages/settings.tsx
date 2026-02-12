@@ -45,7 +45,7 @@ export default function SettingsPage() {
     enabled: !!user,
   });
 
-  const isPro = userData?.subscriptionStatus === "premium" || userData?.subscriptionStatus === "project_room" || userData?.subscriptionStatus === "trialing";
+  const isPro = userData?.subscriptionStatus === "premium" || userData?.subscriptionStatus === "project_room";
 
   if (authLoading || userLoading) {
     return (
@@ -440,7 +440,7 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
             <p className="font-medium">
               {user?.subscriptionStatus === "project_room" ? "Piano Project Room" : isPro ? "Piano Premium" : "Piano Free"}
             </p>
-            {user?.subscriptionStatus === "trialing" && trialEnd && (
+            {user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date() && (
               <p className="text-sm text-muted-foreground">
                 Il periodo di prova scade il <strong>{trialEnd}</strong>
               </p>
