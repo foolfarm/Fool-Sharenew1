@@ -31,6 +31,7 @@ import featureSecurityImg from "../assets/images/feature-security.png";
 import featureAnalyticsImg from "../assets/images/feature-analytics.png";
 import featureDataroomImg from "../assets/images/feature-dataroom.png";
 import featureNdaImg from "../assets/images/feature-nda.png";
+import featureFundraisingImg from "../assets/images/feature-fundraising.png";
 
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
@@ -686,16 +687,13 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
-                <div className="rounded-md border bg-card/50 p-6 flex items-center justify-center min-h-[280px]">
-                  <div className="text-center space-y-4">
-                    <div className="w-16 h-16 rounded-md bg-muted flex items-center justify-center mx-auto">
-                      <Rocket className="w-8 h-8" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-lg">Fundraising OS</p>
-                      <p className="text-sm text-muted-foreground mt-1">Data Room + Soft Commitment + Investor Page</p>
-                    </div>
-                  </div>
+                <div className="rounded-md border bg-card/50 p-3">
+                  <img
+                    src={featureFundraisingImg}
+                    alt="Project Room e Fundraising OS"
+                    className="w-full rounded-md"
+                    data-testid="img-feature-fundraising"
+                  />
                 </div>
               </div>
             </div>
