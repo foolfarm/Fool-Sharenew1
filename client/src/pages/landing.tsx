@@ -235,7 +235,10 @@ export default function LandingPage() {
               <div className="w-8 h-8 rounded-md bg-foreground flex items-center justify-center">
                 <FileText className="w-4 h-4 text-background" />
               </div>
-              <span className="font-semibold text-lg tracking-tight">FoolShare</span>
+              <div className="flex flex-col">
+                <span className="font-semibold text-lg tracking-tight leading-tight">FoolShare</span>
+                <span className="text-[9px] text-muted-foreground leading-tight">Powered by Fragmentalis Technology</span>
+              </div>
             </Link>
 
             <div className="hidden md:flex items-center gap-6">
@@ -861,7 +864,10 @@ export default function LandingPage() {
                 <div className="w-7 h-7 rounded-md bg-foreground flex items-center justify-center">
                   <FileText className="w-3.5 h-3.5 text-background" />
                 </div>
-                <span className="font-semibold">FoolShare</span>
+                <div className="flex flex-col">
+                  <span className="font-semibold leading-tight">FoolShare</span>
+                  <span className="text-[9px] text-muted-foreground leading-tight">Powered by Fragmentalis Technology</span>
+                </div>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 La piattaforma professionale per la condivisione sicura di documenti.
