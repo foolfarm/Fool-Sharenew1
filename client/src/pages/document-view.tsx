@@ -13,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SignatureModal } from "@/components/SignatureModal";
 import { useAuth } from "@/hooks/use-auth";
 import type { Document, DocumentField } from "@shared/schema";
@@ -576,17 +576,30 @@ export default function DocumentViewPage() {
             </div>
           </header>
           <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
-            <div className="w-full max-w-md text-center">
-              <div className="w-14 h-14 rounded-full border-2 border-destructive/50 flex items-center justify-center mx-auto mb-4">
-                <ShieldX className="w-6 h-6 text-destructive" />
+            <div className="w-full max-w-md">
+              <div className="text-center mb-6">
+                <div className="w-14 h-14 rounded-full border-2 border-destructive/50 flex items-center justify-center mx-auto mb-4">
+                  <ShieldX className="w-6 h-6 text-destructive" />
+                </div>
+                <h1 className="text-xl font-medium mb-2" data-testid="text-access-denied-title">Accesso negato</h1>
+                <p className="text-sm text-muted-foreground mb-4" data-testid="text-access-denied-message">
+                  L'account {user?.email} non ha accesso a questo documento. Accedi con un altro account autorizzato.
+                </p>
+                <Button
+                  variant="outline"
+                  className="mb-6"
+                  onClick={async () => {
+                    await apiRequest("POST", "/api/logout");
+                    setLimitedCheckDone(false);
+                    setLimitedAccessDenied(false);
+                    queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                  }}
+                  data-testid="button-switch-account"
+                >
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Cambia account
+                </Button>
               </div>
-              <h1 className="text-xl font-medium mb-2" data-testid="text-access-denied-title">Accesso negato</h1>
-              <p className="text-sm text-muted-foreground mb-6" data-testid="text-access-denied-message">
-                Il tuo account ({user?.email}) non ha accesso a questo documento.
-              </p>
-              <Link href="/">
-                <Button variant="outline" data-testid="button-go-home">Torna alla home</Button>
-              </Link>
             </div>
           </main>
         </div>
