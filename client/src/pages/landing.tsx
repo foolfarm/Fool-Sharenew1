@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { FoolShareLogo } from "@/components/FoolShareLogo";
 import {
   FileText,
   Upload,
@@ -233,15 +234,7 @@ export default function LandingPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex items-center justify-between h-16 gap-4">
-            <Link href="/" className="flex items-center gap-2.5 group" data-testid="link-logo-home">
-              <div className="w-8 h-8 rounded-md bg-foreground flex items-center justify-center">
-                <FileText className="w-4 h-4 text-background" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-semibold text-lg tracking-tight leading-tight">FoolShare</span>
-                <span className="text-[9px] text-muted-foreground leading-tight">Powered by Fragmentalis Technology</span>
-              </div>
-            </Link>
+            <FoolShareLogo size="md" linkTo="/" />
 
             <div className="hidden md:flex items-center gap-6">
               <button
@@ -986,14 +979,8 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
             <div className="col-span-2 md:col-span-1">
-              <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-7 h-7 rounded-md bg-foreground flex items-center justify-center">
-                  <FileText className="w-3.5 h-3.5 text-background" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold leading-tight">FoolShare</span>
-                  <span className="text-[9px] text-muted-foreground leading-tight">Powered by Fragmentalis Technology</span>
-                </div>
+              <div className="mb-4">
+                <FoolShareLogo size="sm" />
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 La piattaforma professionale per la condivisione sicura di documenti.

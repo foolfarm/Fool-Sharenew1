@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { FoolShareLogo } from "@/components/FoolShareLogo";
 import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -496,10 +497,7 @@ export default function DocumentViewPage() {
         <header className="border-b bg-background/95 backdrop-blur-sm">
           <div className="max-w-5xl mx-auto px-6">
             <div className="flex items-center justify-between h-14 gap-4">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <FileText className="w-5 h-5" />
-                <span className="font-medium">FoolShare</span>
-              </Link>
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
             </div>
           </div>
         </header>
@@ -568,10 +566,7 @@ export default function DocumentViewPage() {
           <header className="border-b bg-background/95 backdrop-blur-sm">
             <div className="max-w-5xl mx-auto px-6">
               <div className="flex items-center justify-between h-14 gap-4">
-                <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                  <FileText className="w-5 h-5" />
-                  <span className="font-medium">FoolShare</span>
-                </Link>
+                <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
               </div>
             </div>
           </header>
@@ -612,10 +607,7 @@ export default function DocumentViewPage() {
           <header className="border-b bg-background/95 backdrop-blur-sm">
             <div className="max-w-5xl mx-auto px-6">
               <div className="flex items-center justify-between h-14 gap-4">
-                <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                  <FileText className="w-5 h-5" />
-                  <span className="font-medium">FoolShare</span>
-                </Link>
+                <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
               </div>
             </div>
           </header>
@@ -781,10 +773,7 @@ export default function DocumentViewPage() {
         <header className="border-b bg-background/95 backdrop-blur-sm">
           <div className="max-w-5xl mx-auto px-6">
             <div className="flex items-center justify-between h-14 gap-4">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <FileText className="w-5 h-5" />
-                <span className="font-medium">FoolShare</span>
-              </Link>
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
             </div>
           </div>
         </header>
@@ -821,7 +810,7 @@ export default function DocumentViewPage() {
               </CardContent>
             </Card>
 
-            <p className="text-xs text-muted-foreground">Powered by FoolShare</p>
+            <p className="text-xs text-muted-foreground">Powered by foolshare</p>
 
             <SignatureModal
               open={signatureModalOpen}
@@ -847,10 +836,7 @@ export default function DocumentViewPage() {
         <header className="border-b bg-background/95 backdrop-blur-sm">
           <div className="max-w-5xl mx-auto px-6">
             <div className="flex items-center justify-between h-14 gap-4">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <FileText className="w-5 h-5" />
-                <span className="font-medium">FoolShare</span>
-              </Link>
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
             </div>
           </div>
         </header>
@@ -972,7 +958,7 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
               </CardContent>
             </Card>
 
-            <p className="text-xs text-muted-foreground">Powered by FoolShare</p>
+            <p className="text-xs text-muted-foreground">Powered by foolshare</p>
           </div>
         </main>
       </div>

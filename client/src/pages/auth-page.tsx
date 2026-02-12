@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Loader2, Mail, Lock, User } from "lucide-react";
+import { FoolShareLogo } from "@/components/FoolShareLogo";
+import { Loader2, Mail, Lock, User, FileText } from "lucide-react";
 import { SiGoogle, SiApple } from "react-icons/si";
 import { useLocation, Link } from "wouter";
 import { queryClient } from "@/lib/queryClient";
@@ -71,12 +72,7 @@ export default function AuthPage() {
         <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
           <div className="max-w-6xl mx-auto px-6">
             <div className="flex items-center justify-between h-16">
-              <Link href="/" className="flex items-center gap-2.5 group">
-                <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
-                  <FileText className="w-4 h-4 text-background" />
-                </div>
-                <span className="font-semibold text-lg tracking-tight">FoolShare</span>
-              </Link>
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
               <ThemeToggle />
             </div>
           </div>
@@ -220,12 +216,7 @@ export default function AuthPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
-                <FileText className="w-4 h-4 text-background" />
-              </div>
-              <span className="font-semibold text-lg tracking-tight">FoolShare</span>
-            </Link>
+            <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
             <ThemeToggle />
           </div>
         </div>
