@@ -40,8 +40,8 @@ function scrollToSection(id: string) {
 
 export default function LandingPage() {
   usePageMeta(
-    "FoolShare - Condivisione Documenti Sicura e Professionale",
-    "Condividi documenti PDF, PowerPoint, Excel e Word in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti."
+    "FoolShare - Data Room Sicura e Fundraising OS per Professionisti",
+    "Condividi documenti in modo sicuro con NDA digitali, analytics avanzati e accesso controllato. Crea Project Room per gestire il tuo round di investimento con data room dedicata e soft commitment tracking."
   );
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -315,21 +315,21 @@ export default function LandingPage() {
           <div className="relative max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-8">
               <Shield className="w-3.5 h-3.5" />
-              Piattaforma di condivisione documenti professionale
+              Data Room & Fundraising OS per professionisti
             </div>
 
             <h1
               className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-6"
               style={{ letterSpacing: "-0.03em" }}
             >
-              Condividi documenti
+              Documenti sicuri
               <br />
-              <span className="text-muted-foreground">con sicurezza professionale</span>
+              <span className="text-muted-foreground">e fundraising in un'unica piattaforma</span>
             </h1>
 
             <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-              La piattaforma sicura per professionisti e aziende. Condividi documenti
-              con NDA digitali, analytics avanzati e accesso controllato.
+              Condividi documenti con NDA digitali e accesso controllato. Crea Project Room
+              per gestire il tuo round di investimento con data room dedicata e soft commitment tracking.
             </p>
 
             <div className="flex items-center justify-center gap-3 flex-wrap mb-10">
@@ -478,7 +478,7 @@ export default function LandingPage() {
                 Tutto cio di cui hai bisogno
               </h2>
               <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Strumenti professionali per condividere e proteggere i tuoi documenti piu importanti
+                Strumenti professionali per condividere documenti, proteggere informazioni sensibili e gestire il tuo fundraising
               </p>
             </div>
 
