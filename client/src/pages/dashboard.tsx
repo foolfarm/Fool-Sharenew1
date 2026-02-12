@@ -59,6 +59,7 @@ import {
   Briefcase,
   Target,
   TrendingUp,
+  Clock,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -466,6 +467,21 @@ export default function DashboardPage() {
           </div>
         </div>
       </header>
+
+      {isTrialActive && user?.subscriptionExpiresAt && (
+        <div className="bg-primary/10 border-b">
+          <div className="max-w-6xl mx-auto px-6 py-3 flex items-center gap-3">
+            <Clock className="w-4 h-4 text-primary shrink-0" />
+            <p className="text-sm" data-testid="text-trial-banner">
+              Ti è stato attivato un periodo di prova per{" "}
+              <span className="font-semibold">
+                {Math.max(0, Math.ceil((new Date(user.subscriptionExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))} giorni
+              </span>
+              . Hai accesso completo a tutte le funzionalità.
+            </p>
+          </div>
+        </div>
+      )}
 
       <main className="max-w-6xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-6">
