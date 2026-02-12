@@ -8,18 +8,28 @@ export interface DetectedSignaturePosition {
   width: number;
 }
 
-function isSignatureLabel(text: string): boolean {
+function isExplicitMarker(text: string): boolean {
   const trimmed = text.trim();
-
   if (/^\(firma\)$/i.test(trimmed)) return true;
   if (/^\(signature\)$/i.test(trimmed)) return true;
+  if (/^\[\[signer_signature\]\]$/i.test(trimmed)) return true;
+  return false;
+}
 
-  if (/^firma$/i.test(trimmed)) return true;
-  if (/^signature$/i.test(trimmed)) return true;
+function isSignatureLabelWithColon(text: string): boolean {
+  const trimmed = text.trim();
+  if (/^firma\s*[:]\s*[_\s]*$/i.test(trimmed)) return true;
+  if (/^signature\s*[:]\s*[_\s]*$/i.test(trimmed)) return true;
+  if (/^firma\s*[:]\s*$/i.test(trimmed)) return true;
+  if (/^signature\s*[:]\s*$/i.test(trimmed)) return true;
+  return false;
+}
 
-  if (/^firma\s*[:.]?\s*$/i.test(trimmed)) return true;
-  if (/^signature\s*[:.]?\s*$/i.test(trimmed)) return true;
-
+function looksLikeSignatureLine(text: string): boolean {
+  const trimmed = text.trim();
+  if (/^[_]{3,}/.test(trimmed)) return true;
+  if (/^[:]\s*[_]*/.test(trimmed)) return true;
+  if (/^[:.]\s*$/.test(trimmed)) return true;
   return false;
 }
 
@@ -29,6 +39,14 @@ function transformPoint(
 ): { x: number; y: number } {
   const combined = (pdfjsLib as any).Util.transform(viewportTransform, transform);
   return { x: combined[4], y: combined[5] };
+}
+
+interface TextItemWithPos {
+  str: string;
+  transform: number[];
+  height: number;
+  x: number;
+  y: number;
 }
 
 export async function detectSignaturePositions(
@@ -47,31 +65,121 @@ export async function detectSignaturePositions(
 
     const allItems = textContent.items as any[];
 
-    for (let i = 0; i < allItems.length; i++) {
-      const textItem = allItems[i];
-      if (!textItem.str || !textItem.transform) continue;
+    const itemsWithPos: TextItemWithPos[] = allItems
+      .filter((item: any) => item.str && item.transform)
+      .map((item: any) => {
+        const point = transformPoint(item.transform, viewport.transform);
+        return {
+          str: item.str,
+          transform: item.transform,
+          height: item.height || 12,
+          x: point.x,
+          y: point.y,
+        };
+      });
 
-      const text = textItem.str.trim();
+    for (let i = 0; i < itemsWithPos.length; i++) {
+      const item = itemsWithPos[i];
+      const text = item.str.trim();
 
       if (text.toLowerCase().includes("firma") || text.toLowerCase().includes("signature")) {
-        const point = transformPoint(textItem.transform, viewport.transform);
-        console.log(`[Signature Detector] Page ${pageNum}: found "${text}" at x=${Math.round(point.x)}, y=${Math.round(point.y)}, len=${text.length}, isLabel=${isSignatureLabel(text)}`);
+        console.log(`[Signature Detector] Page ${pageNum}: found "${text}" at x=${Math.round(item.x)}, y=${Math.round(item.y)}, len=${text.length}`);
       }
 
-      if (!isSignatureLabel(text)) continue;
+      if (isExplicitMarker(text)) {
+        console.log(`[Signature Detector] -> Matched as EXPLICIT MARKER`);
+        const signatureTop = item.y - item.height - 40;
+        positions.push({
+          page: pageNum,
+          top: Math.max(0, Math.round(signatureTop)),
+          left: Math.max(0, Math.round(item.x)),
+          width: 200,
+        });
+        continue;
+      }
 
-      const point = transformPoint(textItem.transform, viewport.transform);
-      const textHeight = textItem.height || 12;
+      if (isSignatureLabelWithColon(text)) {
+        console.log(`[Signature Detector] -> Matched as LABEL WITH COLON: "${text}"`);
+        const signatureTop = item.y - item.height - 40;
+        positions.push({
+          page: pageNum,
+          top: Math.max(0, Math.round(signatureTop)),
+          left: Math.max(0, Math.round(item.x)),
+          width: 200,
+        });
+        continue;
+      }
 
-      const signatureTop = point.y - textHeight - 40;
-      const signatureLeft = point.x;
+      if (/^firma$/i.test(text.trim()) || /^signature$/i.test(text.trim())) {
+        const nextItems = itemsWithPos.slice(i + 1, i + 4);
+        const sameLineItems = nextItems.filter(
+          (ni) => Math.abs(ni.y - item.y) < 5
+        );
 
-      positions.push({
-        page: pageNum,
-        top: Math.max(0, Math.round(signatureTop)),
-        left: Math.max(0, Math.round(signatureLeft)),
-        width: 200,
-      });
+        let hasSignatureContext = false;
+
+        for (const nextItem of sameLineItems) {
+          if (looksLikeSignatureLine(nextItem.str)) {
+            hasSignatureContext = true;
+            break;
+          }
+        }
+
+        if (!hasSignatureContext) {
+          const prevItems = itemsWithPos.slice(Math.max(0, i - 3), i);
+          const sameLine = prevItems.filter(
+            (pi) => Math.abs(pi.y - item.y) < 5
+          );
+          for (const prevItem of sameLine) {
+            const prevText = prevItem.str.trim().toLowerCase();
+            if (prevText.length > 15) {
+              hasSignatureContext = false;
+              console.log(`[Signature Detector] -> REJECTED: "Firma" in body text (prev: "${prevItem.str.trim().substring(0, 40)}...")`);
+              break;
+            }
+          }
+
+          if (!hasSignatureContext) {
+            const nextOnLine = sameLineItems.map(n => n.str.trim()).join("");
+            if (nextOnLine.length > 20 && !/[_:.]/.test(nextOnLine.substring(0, 5))) {
+              console.log(`[Signature Detector] -> REJECTED: "Firma" followed by long text`);
+              continue;
+            }
+          }
+        }
+
+        if (hasSignatureContext) {
+          console.log(`[Signature Detector] -> Matched as STANDALONE with context confirmation`);
+          const signatureTop = item.y - item.height - 40;
+          positions.push({
+            page: pageNum,
+            top: Math.max(0, Math.round(signatureTop)),
+            left: Math.max(0, Math.round(item.x)),
+            width: 200,
+          });
+        } else {
+          const isInBottomHalf = item.y > viewport.height * 0.5;
+          const hasNearbyLabels = itemsWithPos.some((other) => {
+            if (Math.abs(other.y - item.y) > 60) return false;
+            if (other === item) return false;
+            const ot = other.str.trim().toLowerCase();
+            return /^nome\s*[:.]?/i.test(ot) || /^data\s*[:.]?/i.test(ot) || /^luogo\s*[:.]?/i.test(ot) || /^carica\s*[:.]?/i.test(ot);
+          });
+
+          if (isInBottomHalf && hasNearbyLabels) {
+            console.log(`[Signature Detector] -> Matched via CONTEXTUAL (bottom half + nearby labels)`);
+            const signatureTop = item.y - item.height - 40;
+            positions.push({
+              page: pageNum,
+              top: Math.max(0, Math.round(signatureTop)),
+              left: Math.max(0, Math.round(item.x)),
+              width: 200,
+            });
+          } else {
+            console.log(`[Signature Detector] -> SKIPPED: standalone "Firma" without sufficient context (bottomHalf=${isInBottomHalf}, nearbyLabels=${hasNearbyLabels})`);
+          }
+        }
+      }
     }
   }
 
