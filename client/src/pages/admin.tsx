@@ -139,7 +139,8 @@ export default function AdminPage() {
   const stats = {
     total: users?.length || 0,
     premium: users?.filter(u => u.subscriptionStatus === "premium").length || 0,
-    free: users?.filter(u => u.subscriptionStatus !== "premium").length || 0,
+    projectRoom: users?.filter(u => u.subscriptionStatus === "project_room").length || 0,
+    free: users?.filter(u => !u.subscriptionStatus || u.subscriptionStatus === "free").length || 0,
   };
 
   return (
@@ -178,7 +179,7 @@ export default function AdminPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Users className="w-4 h-4" />
@@ -192,6 +193,13 @@ export default function AdminPage() {
               <span className="text-xs">Premium</span>
             </div>
             <p className="text-2xl font-medium">{stats.premium}</p>
+          </div>
+          <div className="border rounded-lg p-4">
+            <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <Crown className="w-4 h-4" />
+              <span className="text-xs">Project Room</span>
+            </div>
+            <p className="text-2xl font-medium">{stats.projectRoom}</p>
           </div>
           <div className="border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -238,8 +246,13 @@ export default function AdminPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <Badge variant={user.subscriptionStatus === "premium" ? "default" : "outline"}>
-                    {user.subscriptionStatus === "premium" ? (
+                  <Badge variant={user.subscriptionStatus === "premium" || user.subscriptionStatus === "project_room" ? "default" : "outline"}>
+                    {user.subscriptionStatus === "project_room" ? (
+                      <>
+                        <Crown className="w-3 h-3 mr-1" />
+                        Project Room
+                      </>
+                    ) : user.subscriptionStatus === "premium" ? (
                       <>
                         <Crown className="w-3 h-3 mr-1" />
                         Premium
@@ -320,6 +333,7 @@ export default function AdminPage() {
                 <SelectContent>
                   <SelectItem value="free">Free</SelectItem>
                   <SelectItem value="premium">Premium</SelectItem>
+                  <SelectItem value="project_room">Project Room</SelectItem>
                 </SelectContent>
               </Select>
             </div>
