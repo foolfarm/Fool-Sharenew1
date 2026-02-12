@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -83,6 +83,10 @@ export interface IStorage {
     totalAmount: number;
     commitmentsByStatus: { status: string; count: number; amount: number }[];
   }>;
+  getTeamMembersByProjectId(projectRoomId: string): Promise<TeamMember[]>;
+  createTeamMember(member: InsertTeamMember): Promise<TeamMember>;
+  updateTeamMember(id: string, data: Partial<InsertTeamMember>): Promise<TeamMember | undefined>;
+  deleteTeamMember(id: string): Promise<boolean>;
 }
 
 function generateShareId(): string {
@@ -551,6 +555,24 @@ class DatabaseStorage implements IStorage {
       totalAmount,
       commitmentsByStatus: Array.from(statusMap.entries()).map(([status, data]) => ({ status, ...data })),
     };
+  }
+  async getTeamMembersByProjectId(projectRoomId: string): Promise<TeamMember[]> {
+    return db.select().from(teamMembersTable).where(eq(teamMembersTable.projectRoomId, projectRoomId)).orderBy(teamMembersTable.sortOrder);
+  }
+
+  async createTeamMember(member: InsertTeamMember): Promise<TeamMember> {
+    const [created] = await db.insert(teamMembersTable).values(member).returning();
+    return created;
+  }
+
+  async updateTeamMember(id: string, data: Partial<InsertTeamMember>): Promise<TeamMember | undefined> {
+    const [updated] = await db.update(teamMembersTable).set(data).where(eq(teamMembersTable.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTeamMember(id: string): Promise<boolean> {
+    const result = await db.delete(teamMembersTable).where(eq(teamMembersTable.id, id)).returning();
+    return result.length > 0;
   }
 }
 

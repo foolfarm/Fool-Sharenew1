@@ -36,7 +36,7 @@ import {
 import { Link } from "wouter";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
 
-type TeamMember = { name: string; role: string; linkedIn: string };
+type TeamMember = { name: string; role: string; linkedIn: string; experience: string; email: string; photoUrl: string };
 type KPI = { label: string; value: string };
 type UseOfFundsItem = { category: string; percentage: string; description: string };
 type CapDiscount = { cap: string; discount: string };
@@ -87,6 +87,17 @@ export default function ProjectRoomEditPage() {
   const [maxTicket, setMaxTicket] = useState("");
   const [useOfFunds, setUseOfFunds] = useState<UseOfFundsItem[]>([]);
 
+  const [problem, setProblem] = useState("");
+  const [solution, setSolution] = useState("");
+  const [businessModel, setBusinessModel] = useState("");
+  const [market, setMarket] = useState("");
+  const [traction, setTraction] = useState("");
+  const [stage, setStage] = useState("");
+  const [sector, setSector] = useState("");
+  const [website, setWebsite] = useState("");
+  const [registrationDate, setRegistrationDate] = useState("");
+  const [currency, setCurrency] = useState("EUR");
+
   const [folderId, setFolderId] = useState<string | null>(null);
 
   const [visibility, setVisibility] = useState("public");
@@ -102,6 +113,16 @@ export default function ProjectRoomEditPage() {
 
   const { data: folders, isLoading: foldersLoading } = useQuery<FolderType[]>({
     queryKey: ["/api/folders"],
+  });
+
+  const { data: dbTeamMembersData } = useQuery<any[]>({
+    queryKey: ["/api/project-rooms", id, "team-members"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${id}/team-members`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: isEditing && !!id,
   });
 
   const { data: folderDocuments } = useQuery<(Document & { tags?: unknown[] })[]>({
@@ -132,8 +153,31 @@ export default function ProjectRoomEditPage() {
       setShowCommitments(room.showCommitments ?? true);
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
+      setProblem(room.problem || "");
+      setSolution(room.solution || "");
+      setBusinessModel(room.businessModel || "");
+      setMarket(room.market || "");
+      setTraction(room.traction || "");
+      setStage(room.stage || "");
+      setSector(room.sector || "");
+      setWebsite(room.website || "");
+      setRegistrationDate(room.registrationDate || "");
+      setCurrency(room.currency || "EUR");
     }
   }, [room, isEditing]);
+
+  useEffect(() => {
+    if (dbTeamMembersData && dbTeamMembersData.length > 0) {
+      setTeamMembers(dbTeamMembersData.map((m: any) => ({
+        name: m.name || "",
+        role: m.role || "",
+        linkedIn: m.linkedIn || "",
+        experience: m.experience || "",
+        email: m.email || "",
+        photoUrl: m.photoUrl || "",
+      })));
+    }
+  }, [dbTeamMembersData]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -158,12 +202,31 @@ export default function ProjectRoomEditPage() {
         showCommitments,
         commitmentVisibility,
         status,
+        problem: problem || null,
+        solution: solution || null,
+        businessModel: businessModel || null,
+        market: market || null,
+        traction: traction || null,
+        stage: stage || null,
+        sector: sector || null,
+        website: website || null,
+        registrationDate: registrationDate || null,
+        currency,
       };
 
+      let roomId = id;
       if (isEditing) {
         await apiRequest("PATCH", `/api/project-rooms/${id}`, payload);
       } else {
-        await apiRequest("POST", "/api/project-rooms", payload);
+        const res = await apiRequest("POST", "/api/project-rooms", payload);
+        const newRoom = await res.json();
+        roomId = newRoom.id;
+      }
+
+      if (roomId) {
+        await apiRequest("PUT", `/api/project-rooms/${roomId}/team-members`, {
+          members: teamMembers.filter(m => m.name.trim()),
+        });
       }
     },
     onSuccess: () => {
@@ -199,7 +262,7 @@ export default function ProjectRoomEditPage() {
     );
   }
 
-  const addTeamMember = () => setTeamMembers([...teamMembers, { name: "", role: "", linkedIn: "" }]);
+  const addTeamMember = () => setTeamMembers([...teamMembers, { name: "", role: "", linkedIn: "", experience: "", email: "", photoUrl: "" }]);
   const removeTeamMember = (index: number) => setTeamMembers(teamMembers.filter((_, i) => i !== index));
   const updateTeamMember = (index: number, field: keyof TeamMember, value: string) => {
     const updated = [...teamMembers];
@@ -295,7 +358,6 @@ export default function ProjectRoomEditPage() {
                       data-testid="input-name"
                     />
                   </div>
-
                   <div className="space-y-2">
                     <Label htmlFor="oneLiner">One-Liner</Label>
                     <Input
@@ -306,7 +368,15 @@ export default function ProjectRoomEditPage() {
                       data-testid="input-one-liner"
                     />
                   </div>
+                </CardContent>
+              </Card>
 
+              <Card>
+                <CardHeader>
+                  <CardTitle>Project Description</CardTitle>
+                  <CardDescription>Describe what your project does and why it matters.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="description">Description</Label>
                     <Textarea
@@ -314,9 +384,154 @@ export default function ProjectRoomEditPage() {
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe your project, vision, and what makes it unique..."
-                      rows={5}
+                      rows={4}
                       data-testid="input-description"
                     />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="problem">Problem</Label>
+                      <Textarea
+                        id="problem"
+                        value={problem}
+                        onChange={(e) => setProblem(e.target.value)}
+                        placeholder="What problem are you solving?"
+                        rows={3}
+                        data-testid="input-problem"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="solution">Solution</Label>
+                      <Textarea
+                        id="solution"
+                        value={solution}
+                        onChange={(e) => setSolution(e.target.value)}
+                        placeholder="How does your product solve this problem?"
+                        rows={3}
+                        data-testid="input-solution"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="businessModel">Business Model</Label>
+                      <Textarea
+                        id="businessModel"
+                        value={businessModel}
+                        onChange={(e) => setBusinessModel(e.target.value)}
+                        placeholder="How do you make money?"
+                        rows={3}
+                        data-testid="input-business-model"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="market">Market</Label>
+                      <Textarea
+                        id="market"
+                        value={market}
+                        onChange={(e) => setMarket(e.target.value)}
+                        placeholder="Describe your target market and size"
+                        rows={3}
+                        data-testid="input-market"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="traction">Traction</Label>
+                    <Textarea
+                      id="traction"
+                      value={traction}
+                      onChange={(e) => setTraction(e.target.value)}
+                      placeholder="Key milestones, users, revenue, partnerships..."
+                      rows={3}
+                      data-testid="input-traction"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Fact Sheet</CardTitle>
+                  <CardDescription>Key facts about your company.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="stage">Stage</Label>
+                      <Select value={stage} onValueChange={setStage}>
+                        <SelectTrigger data-testid="select-stage">
+                          <SelectValue placeholder="Select stage" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Pre-Seed">Pre-Seed</SelectItem>
+                          <SelectItem value="Seed">Seed</SelectItem>
+                          <SelectItem value="Series A">Series A</SelectItem>
+                          <SelectItem value="Series B">Series B</SelectItem>
+                          <SelectItem value="Growth">Growth</SelectItem>
+                          <SelectItem value="Late Stage">Late Stage</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="sector">Sector</Label>
+                      <Select value={sector} onValueChange={setSector}>
+                        <SelectTrigger data-testid="select-sector">
+                          <SelectValue placeholder="Select sector" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Software">Software</SelectItem>
+                          <SelectItem value="FinTech">FinTech</SelectItem>
+                          <SelectItem value="HealthTech">HealthTech</SelectItem>
+                          <SelectItem value="EdTech">EdTech</SelectItem>
+                          <SelectItem value="CleanTech">CleanTech</SelectItem>
+                          <SelectItem value="BioTech">BioTech</SelectItem>
+                          <SelectItem value="E-commerce">E-commerce</SelectItem>
+                          <SelectItem value="SaaS">SaaS</SelectItem>
+                          <SelectItem value="Marketplace">Marketplace</SelectItem>
+                          <SelectItem value="DeepTech">DeepTech</SelectItem>
+                          <SelectItem value="PropTech">PropTech</SelectItem>
+                          <SelectItem value="FoodTech">FoodTech</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="website">Website</Label>
+                      <Input
+                        id="website"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                        placeholder="https://example.com"
+                        data-testid="input-website"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="registrationDate">Registration Date</Label>
+                      <Input
+                        id="registrationDate"
+                        value={registrationDate}
+                        onChange={(e) => setRegistrationDate(e.target.value)}
+                        placeholder="e.g. Jan 2017"
+                        data-testid="input-registration-date"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="currency">Currency</Label>
+                    <Select value={currency} onValueChange={setCurrency}>
+                      <SelectTrigger data-testid="select-currency" className="w-full sm:w-48">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="EUR">EUR</SelectItem>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="GBP">GBP</SelectItem>
+                        <SelectItem value="CHF">CHF</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </CardContent>
               </Card>
@@ -342,35 +557,75 @@ export default function ProjectRoomEditPage() {
                   ) : (
                     <div className="space-y-4">
                       {teamMembers.map((member, index) => (
-                        <div key={index} className="flex items-start gap-3">
-                          <div className="flex-1 grid grid-cols-3 gap-3">
-                            <Input
-                              value={member.name}
-                              onChange={(e) => updateTeamMember(index, "name", e.target.value)}
-                              placeholder="Name"
-                              data-testid={`input-team-name-${index}`}
-                            />
-                            <Input
-                              value={member.role}
-                              onChange={(e) => updateTeamMember(index, "role", e.target.value)}
-                              placeholder="Role"
-                              data-testid={`input-team-role-${index}`}
-                            />
-                            <Input
-                              value={member.linkedIn}
-                              onChange={(e) => updateTeamMember(index, "linkedIn", e.target.value)}
-                              placeholder="LinkedIn URL"
-                              data-testid={`input-team-linkedin-${index}`}
+                        <div key={index} className="border rounded-md p-4 space-y-3" data-testid={`team-member-block-${index}`}>
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-sm font-medium text-muted-foreground">Member {index + 1}</span>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => removeTeamMember(index)}
+                              data-testid={`button-remove-team-${index}`}
+                            >
+                              <Trash2 className="h-4 w-4 text-muted-foreground" />
+                            </Button>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Name *</Label>
+                              <Input
+                                value={member.name}
+                                onChange={(e) => updateTeamMember(index, "name", e.target.value)}
+                                placeholder="Full name"
+                                data-testid={`input-team-name-${index}`}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Role *</Label>
+                              <Input
+                                value={member.role}
+                                onChange={(e) => updateTeamMember(index, "role", e.target.value)}
+                                placeholder="e.g. CEO, CTO"
+                                data-testid={`input-team-role-${index}`}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Email</Label>
+                              <Input
+                                value={member.email}
+                                onChange={(e) => updateTeamMember(index, "email", e.target.value)}
+                                placeholder="email@example.com"
+                                data-testid={`input-team-email-${index}`}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">LinkedIn URL</Label>
+                              <Input
+                                value={member.linkedIn}
+                                onChange={(e) => updateTeamMember(index, "linkedIn", e.target.value)}
+                                placeholder="https://linkedin.com/in/..."
+                                data-testid={`input-team-linkedin-${index}`}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Photo URL</Label>
+                              <Input
+                                value={member.photoUrl}
+                                onChange={(e) => updateTeamMember(index, "photoUrl", e.target.value)}
+                                placeholder="https://..."
+                                data-testid={`input-team-photo-${index}`}
+                              />
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Experience</Label>
+                            <Textarea
+                              value={member.experience}
+                              onChange={(e) => updateTeamMember(index, "experience", e.target.value)}
+                              placeholder="Short bio or relevant experience..."
+                              rows={2}
+                              data-testid={`input-team-experience-${index}`}
                             />
                           </div>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => removeTeamMember(index)}
-                            data-testid={`button-remove-team-${index}`}
-                          >
-                            <Trash2 className="h-4 w-4 text-muted-foreground" />
-                          </Button>
                         </div>
                       ))}
                     </div>

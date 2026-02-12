@@ -85,12 +85,19 @@ AccessTokens table persists password/email access tokens:
 
 ProjectRooms table for fundraising OS feature:
 - User ownership and project metadata (name, oneLiner, description)
-- Team members and KPIs (JSON text fields)
+- Structured description fields: problem, solution, businessModel, market, traction
+- Company info: stage, sector, website, registrationDate, currency
+- KPIs (JSON text field)
 - Funding details (targetRaise, instrument, valuation, ticket range, useOfFunds)
 - Linked folder reference for document access with NDA gate
 - Commitment visibility settings (showCommitments, commitmentVisibility)
 - Shareable link ID with visibility controls
 - Status lifecycle (draft, active, closed, funded)
+
+TeamMembers table for structured team data (replaces legacy JSON field):
+- Project room reference (cascade delete)
+- Name, role, experience, email, photoUrl, linkedIn
+- Sort order for display ordering
 
 ProjectCommitments table for investor soft commitments:
 - Project room reference (cascade delete)
@@ -124,6 +131,7 @@ RESTful API endpoints under `/api/`:
 - `/api/project-rooms/:shareId/commit` - Submit soft commitment (public)
 - `/api/project-rooms/:roomId/commitments/:commitmentId` - Update/delete commitment (owner)
 - `/api/project-rooms/:id/analytics` - Project room analytics (owner only)
+- `/api/project-rooms/:roomId/team-members` - GET/POST/PUT(batch)/PATCH/DELETE team members (owner only)
 
 ### Project Room (Fundraising OS)
 Project Rooms combine secure document sharing with soft commitment tracking for startup fundraising:

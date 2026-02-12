@@ -233,6 +233,16 @@ export const projectRooms = pgTable("project_rooms", {
   name: text("name").notNull(),
   oneLiner: text("one_liner"),
   description: text("description"),
+  problem: text("problem"),
+  solution: text("solution"),
+  businessModel: text("business_model"),
+  market: text("market"),
+  traction: text("traction"),
+  stage: text("stage"),
+  sector: text("sector"),
+  website: text("website"),
+  registrationDate: text("registration_date"),
+  currency: text("currency").notNull().default("EUR"),
   teamMembers: text("team_members"), // JSON string: [{name, role, linkedIn?}]
   kpis: text("kpis"), // JSON string: [{label, value}]
   
@@ -292,6 +302,16 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   useOfFunds: z.string().nullable().optional(),
   oneLiner: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
+  problem: z.string().nullable().optional(),
+  solution: z.string().nullable().optional(),
+  businessModel: z.string().nullable().optional(),
+  market: z.string().nullable().optional(),
+  traction: z.string().nullable().optional(),
+  stage: z.string().nullable().optional(),
+  sector: z.string().nullable().optional(),
+  website: z.string().nullable().optional(),
+  registrationDate: z.string().nullable().optional(),
+  currency: z.string().optional(),
   folderId: z.string().nullable().optional(),
 });
 
@@ -311,3 +331,23 @@ export const insertProjectCommitmentSchema = createInsertSchema(projectCommitmen
 
 export type InsertProjectCommitment = z.infer<typeof insertProjectCommitmentSchema>;
 export type ProjectCommitment = typeof projectCommitments.$inferSelect;
+
+export const teamMembersTable = pgTable("team_members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  experience: text("experience"),
+  email: text("email"),
+  photoUrl: text("photo_url"),
+  linkedIn: text("linked_in"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertTeamMemberSchema = createInsertSchema(teamMembersTable).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
+export type TeamMember = typeof teamMembersTable.$inferSelect;

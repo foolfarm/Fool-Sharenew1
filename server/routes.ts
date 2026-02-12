@@ -2015,11 +2015,23 @@ export async function registerRoutes(
           }));
       }
 
+      const dbTeamMembers = await storage.getTeamMembersByProjectId(room.id);
+
       const publicRoom = {
         id: room.id,
         name: room.name,
         oneLiner: room.oneLiner,
         description: room.description,
+        problem: room.problem,
+        solution: room.solution,
+        businessModel: room.businessModel,
+        market: room.market,
+        traction: room.traction,
+        stage: room.stage,
+        sector: room.sector,
+        website: room.website,
+        registrationDate: room.registrationDate,
+        currency: room.currency,
         teamMembers: room.teamMembers,
         kpis: room.kpis,
         targetRaise: room.targetRaise,
@@ -2040,6 +2052,15 @@ export async function registerRoutes(
         commitments: visibleCommitments,
         totalCommitted: room.showCommitments && room.commitmentVisibility !== "hidden" ? analytics.totalAmount : undefined,
         totalCommitments: room.showCommitments ? analytics.totalCommitments : undefined,
+        dbTeamMembers: dbTeamMembers.map(m => ({
+          id: m.id,
+          name: m.name,
+          role: m.role,
+          experience: m.experience,
+          email: m.email,
+          photoUrl: m.photoUrl,
+          linkedIn: m.linkedIn,
+        })),
       };
 
       res.json(publicRoom);
@@ -2058,6 +2079,7 @@ export async function registerRoutes(
       
       const commitments = await storage.getCommitmentsByProjectId(room.id);
       const analytics = await storage.getProjectRoomAnalytics(room.id);
+      const dbTeamMembers = await storage.getTeamMembersByProjectId(room.id);
       
       let folder = null;
       let documents: any[] = [];
@@ -2066,7 +2088,7 @@ export async function registerRoutes(
         documents = await storage.getDocumentsByFolderId(room.folderId);
       }
       
-      res.json({ ...room, commitments, analytics, folder, documents });
+      res.json({ ...room, commitments, analytics, folder, documents, dbTeamMembers });
     } catch (error) {
       console.error("Error fetching project room:", error);
       res.status(500).json({ error: "Failed to fetch project room" });
@@ -2105,7 +2127,9 @@ export async function registerRoutes(
         "targetRaise", "instrument", "valuationType", "valuation", 
         "capDiscount", "minTicket", "maxTicket", "useOfFunds",
         "visibility", "accessPassword", "allowedEmails", "folderId",
-        "showCommitments", "commitmentVisibility", "status"
+        "showCommitments", "commitmentVisibility", "status",
+        "problem", "solution", "businessModel", "market", "traction",
+        "stage", "sector", "website", "registrationDate", "currency"
       ];
       const updateData: Record<string, any> = {};
       for (const key of allowedFields) {
@@ -2197,6 +2221,83 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting commitment:", error);
       res.status(500).json({ error: "Failed to delete commitment" });
+    }
+  });
+
+  // GET team members for a project room
+  app.get("/api/project-rooms/:roomId/team-members", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room || room.userId !== req.user.id) return res.status(404).json({ error: "Not found" });
+      const members = await storage.getTeamMembersByProjectId(room.id);
+      res.json(members);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch team members" });
+    }
+  });
+
+  // POST create team member
+  app.post("/api/project-rooms/:roomId/team-members", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room || room.userId !== req.user.id) return res.status(404).json({ error: "Not found" });
+      const member = await storage.createTeamMember({ ...req.body, projectRoomId: room.id });
+      res.json(member);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create team member" });
+    }
+  });
+
+  // PATCH update team member
+  app.patch("/api/project-rooms/:roomId/team-members/:memberId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room || room.userId !== req.user.id) return res.status(404).json({ error: "Not found" });
+      const updated = await storage.updateTeamMember(req.params.memberId, req.body);
+      if (!updated) return res.status(404).json({ error: "Member not found" });
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update team member" });
+    }
+  });
+
+  // DELETE team member
+  app.delete("/api/project-rooms/:roomId/team-members/:memberId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room || room.userId !== req.user.id) return res.status(404).json({ error: "Not found" });
+      await storage.deleteTeamMember(req.params.memberId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete team member" });
+    }
+  });
+
+  // Batch update (replace all) team members for a project room
+  app.put("/api/project-rooms/:roomId/team-members", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room || room.userId !== req.user.id) return res.status(404).json({ error: "Not found" });
+      
+      const existing = await storage.getTeamMembersByProjectId(room.id);
+      for (const m of existing) {
+        await storage.deleteTeamMember(m.id);
+      }
+      
+      const members = req.body.members || [];
+      const created = [];
+      for (let i = 0; i < members.length; i++) {
+        const member = await storage.createTeamMember({
+          ...members[i],
+          projectRoomId: room.id,
+          sortOrder: i,
+        });
+        created.push(member);
+      }
+      
+      res.json(created);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update team members" });
     }
   });
 

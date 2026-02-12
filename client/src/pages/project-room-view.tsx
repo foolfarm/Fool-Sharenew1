@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
   Dialog,
   DialogContent,
@@ -46,12 +48,17 @@ import {
   FileSpreadsheet,
   FileImage,
   Presentation,
+  Globe,
+  Calendar,
+  Mail,
+  Building2,
 } from "lucide-react";
 
-function formatEur(cents: number): string {
-  return new Intl.NumberFormat("de-DE", {
+function formatCurrency(cents: number, currency: string): string {
+  const currencyMap: Record<string, string> = { EUR: "de-DE", USD: "en-US", GBP: "en-GB", CHF: "de-CH" };
+  return new Intl.NumberFormat(currencyMap[currency] || "de-DE", {
     style: "currency",
-    currency: "EUR",
+    currency: currency || "EUR",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(cents / 100);
@@ -106,11 +113,25 @@ function safeJsonParse<T>(str: string | null | undefined, fallback: T): T {
   }
 }
 
+function getInitials(name: string): string {
+  return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
+}
+
 interface PublicProjectRoom {
   id: string;
   name: string;
   oneLiner: string | null;
   description: string | null;
+  problem: string | null;
+  solution: string | null;
+  businessModel: string | null;
+  market: string | null;
+  traction: string | null;
+  stage: string | null;
+  sector: string | null;
+  website: string | null;
+  registrationDate: string | null;
+  currency: string;
   teamMembers: string | null;
   kpis: string | null;
   targetRaise: number | null;
@@ -131,6 +152,7 @@ interface PublicProjectRoom {
   commitments: { id: string; investorName: string; amount?: number; status: string; createdAt: string }[];
   totalCommitted?: number;
   totalCommitments?: number;
+  dbTeamMembers: { id: string; name: string; role: string; experience: string | null; email: string | null; photoUrl: string | null; linkedIn: string | null }[];
 }
 
 export default function ProjectRoomViewPage() {
@@ -204,13 +226,20 @@ export default function ProjectRoomViewPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <div className="max-w-4xl mx-auto px-6 py-12">
+        <div className="max-w-6xl mx-auto px-6 py-12">
           <Skeleton className="h-10 w-64 mb-3" />
           <Skeleton className="h-5 w-96 mb-2" />
           <Skeleton className="h-6 w-20 mb-8" />
-          <Skeleton className="h-64 w-full mb-6" />
-          <Skeleton className="h-48 w-full mb-6" />
-          <Skeleton className="h-32 w-full" />
+          <div className="flex gap-6">
+            <div className="flex-1 space-y-4">
+              <Skeleton className="h-10 w-80 mb-4" />
+              <Skeleton className="h-64 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+            <div className="w-[300px] shrink-0">
+              <Skeleton className="h-48 w-full" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -242,22 +271,122 @@ export default function ProjectRoomViewPage() {
   const kpis = safeJsonParse<{ label: string; value: string }[]>(room.kpis, []);
   const useOfFunds = safeJsonParse<{ category: string; percentage: number; description?: string }[]>(room.useOfFunds, []);
   const capDiscount = safeJsonParse<{ cap?: number; discount?: number }>(room.capDiscount, {});
+  const allTeamMembers = room.dbTeamMembers && room.dbTeamMembers.length > 0
+    ? room.dbTeamMembers
+    : teamMembers.map((m, i) => ({ id: `legacy-${i}`, name: m.name, role: m.role, experience: null, email: null, photoUrl: null, linkedIn: m.linkedIn || null }));
 
   const totalCommitted = room.totalCommitted ?? 0;
   const targetRaise = room.targetRaise ?? 0;
   const progressPct = targetRaise > 0 ? Math.min(100, Math.round((totalCommitted / targetRaise) * 100)) : 0;
+  const curr = room.currency || "EUR";
+  const fmt = (cents: number) => formatCurrency(cents, curr);
+
+  const commitDialog = (
+    <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" data-testid="button-interested">
+          <DollarSign className="w-4 h-4 mr-1" />
+          I'm Interested
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Express Interest</DialogTitle>
+          <DialogDescription>
+            Submit your commitment interest for {room.name}.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="investorName">Full Name *</Label>
+            <Input
+              id="investorName"
+              value={investorName}
+              onChange={(e) => setInvestorName(e.target.value)}
+              placeholder="Your full name"
+              data-testid="input-investor-name"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="investorEmail">Email *</Label>
+            <Input
+              id="investorEmail"
+              type="email"
+              value={investorEmail}
+              onChange={(e) => setInvestorEmail(e.target.value)}
+              placeholder="you@example.com"
+              data-testid="input-investor-email"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="amount">Amount ({curr}) *</Label>
+            <Input
+              id="amount"
+              type="number"
+              min="1"
+              step="1"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="e.g. 25000"
+              data-testid="input-amount"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="note">Note (optional)</Label>
+            <Textarea
+              id="note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Any additional information..."
+              className="resize-none"
+              data-testid="input-note"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="displayPref">Display Preference</Label>
+            <Select value={displayPreference} onValueChange={setDisplayPreference}>
+              <SelectTrigger data-testid="select-display-preference">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="full_name">Show my full name</SelectItem>
+                <SelectItem value="anonymous">Show as anonymous</SelectItem>
+                <SelectItem value="founder_only">Visible to founder only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => setCommitDialogOpen(false)}
+            data-testid="button-cancel-commit"
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmitCommitment}
+            disabled={commitMutation.isPending}
+            data-testid="button-submit-commit"
+          >
+            {commitMutation.isPending ? "Submitting..." : "Submit Interest"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-12">
-        <header className="mb-10" data-testid="section-header">
-          <div className="flex items-start justify-between gap-4 flex-wrap mb-3">
+      <div className="max-w-6xl mx-auto px-6 py-8">
+        <header className="mb-6" data-testid="section-header">
+          <div className="flex items-start justify-between gap-4 flex-wrap mb-2">
             <div className="space-y-1">
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight" data-testid="text-project-name">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-project-name">
                 {room.name}
               </h1>
               {room.oneLiner && (
-                <p className="text-lg text-muted-foreground" data-testid="text-one-liner">
+                <p className="text-base text-muted-foreground" data-testid="text-one-liner">
                   {room.oneLiner}
                 </p>
               )}
@@ -267,19 +396,23 @@ export default function ProjectRoomViewPage() {
           <p className="text-sm text-muted-foreground" data-testid="text-owner-name">
             <Briefcase className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />
             {room.ownerName}
+            {room.registrationDate && (
+              <span className="ml-2 text-muted-foreground/70">Updated {room.registrationDate}</span>
+            )}
           </p>
         </header>
 
-        <div className="space-y-6">
-          {(room.description || teamMembers.length > 0 || kpis.length > 0) && (
-            <Card data-testid="section-overview">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Users className="w-5 h-5" />
-                  Overview
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
+        <div className="flex gap-6 items-start">
+          <div className="flex-1 min-w-0">
+            <Tabs defaultValue="overview" data-testid="tabs-navigation">
+              <TabsList className="mb-4" data-testid="tabs-list">
+                <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
+                <TabsTrigger value="details" data-testid="tab-details">Details</TabsTrigger>
+                <TabsTrigger value="funding" data-testid="tab-funding">Funding</TabsTrigger>
+                <TabsTrigger value="documents" data-testid="tab-documents">Documents</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="overview" className="space-y-6" data-testid="tab-content-overview">
                 {room.description && (
                   <div data-testid="text-description" className="prose prose-sm dark:prose-invert max-w-none">
                     {room.description.split("\n").map((p, i) => (
@@ -290,56 +423,129 @@ export default function ProjectRoomViewPage() {
                   </div>
                 )}
 
-                {teamMembers.length > 0 && (
-                  <>
-                    <Separator />
-                    <div>
-                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-1.5">
-                        <Users className="w-4 h-4" />
-                        Team
+                {(room.problem || room.solution || room.businessModel || room.market) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="section-pitch-grid">
+                    {room.problem && (
+                      <Card data-testid="card-problem">
+                        <CardContent className="p-4">
+                          <h3 className="text-sm font-semibold mb-2">Problem</h3>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{room.problem}</p>
+                        </CardContent>
+                      </Card>
+                    )}
+                    {room.solution && (
+                      <Card data-testid="card-solution">
+                        <CardContent className="p-4">
+                          <h3 className="text-sm font-semibold mb-2">Solution</h3>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{room.solution}</p>
+                        </CardContent>
+                      </Card>
+                    )}
+                    {room.businessModel && (
+                      <Card data-testid="card-business-model">
+                        <CardContent className="p-4">
+                          <h3 className="text-sm font-semibold mb-2">Business Model</h3>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{room.businessModel}</p>
+                        </CardContent>
+                      </Card>
+                    )}
+                    {room.market && (
+                      <Card data-testid="card-market">
+                        <CardContent className="p-4">
+                          <h3 className="text-sm font-semibold mb-2">Market</h3>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{room.market}</p>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+                )}
+
+                {room.traction && (
+                  <Card data-testid="card-traction">
+                    <CardContent className="p-4">
+                      <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
+                        <TrendingUp className="w-4 h-4" />
+                        Traction
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {teamMembers.map((member, i) => (
-                          <div
-                            key={i}
-                            className="flex items-center gap-3 rounded-md border p-3"
-                            data-testid={`card-team-member-${i}`}
-                          >
-                            <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
-                              <span className="text-xs font-medium">
-                                {member.name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()}
-                              </span>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{room.traction}</p>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {(room.registrationDate || room.website || room.stage || room.sector || room.instrument || room.valuation) && (
+                  <Card data-testid="card-fact-sheet">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4" />
+                        Fact Sheet
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
+                        {room.registrationDate && (
+                          <div className="flex items-start gap-2" data-testid="fact-registration-date">
+                            <Calendar className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            <div>
+                              <p className="text-xs text-muted-foreground">Registration Date</p>
+                              <p className="text-sm font-medium">{room.registrationDate}</p>
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-medium truncate">{member.name}</p>
-                              <p className="text-xs text-muted-foreground truncate">{member.role}</p>
-                            </div>
-                            {member.linkedIn && (
-                              <a
-                                href={member.linkedIn}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="shrink-0 text-muted-foreground"
-                                data-testid={`link-linkedin-${i}`}
-                              >
-                                <ExternalLink className="w-4 h-4" />
-                              </a>
-                            )}
                           </div>
-                        ))}
+                        )}
+                        {room.website && (
+                          <div className="flex items-start gap-2" data-testid="fact-website">
+                            <Globe className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            <div>
+                              <p className="text-xs text-muted-foreground">Website</p>
+                              <a href={room.website.startsWith("http") ? room.website : `https://${room.website}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline underline-offset-2">
+                                {room.website}
+                              </a>
+                            </div>
+                          </div>
+                        )}
+                        {room.stage && (
+                          <div data-testid="fact-stage">
+                            <p className="text-xs text-muted-foreground">Stage</p>
+                            <p className="text-sm font-medium">{room.stage}</p>
+                          </div>
+                        )}
+                        {room.sector && (
+                          <div data-testid="fact-sector">
+                            <p className="text-xs text-muted-foreground">Sector</p>
+                            <p className="text-sm font-medium">{room.sector}</p>
+                          </div>
+                        )}
+                        {room.instrument && (
+                          <div data-testid="fact-instrument">
+                            <p className="text-xs text-muted-foreground">Instrument</p>
+                            <p className="text-sm font-medium">{room.instrument}</p>
+                          </div>
+                        )}
+                        <div data-testid="fact-currency">
+                          <p className="text-xs text-muted-foreground">Currency</p>
+                          <p className="text-sm font-medium">{curr}</p>
+                        </div>
+                        {room.valuation != null && room.valuation > 0 && (
+                          <div data-testid="fact-valuation">
+                            <p className="text-xs text-muted-foreground">
+                              {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
+                            </p>
+                            <p className="text-sm font-medium">{fmt(room.valuation)}</p>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </>
+                    </CardContent>
+                  </Card>
                 )}
 
                 {kpis.length > 0 && (
-                  <>
-                    <Separator />
-                    <div>
-                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-1.5">
+                  <Card data-testid="card-key-metrics">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
                         <BarChart3 className="w-4 h-4" />
                         Key Metrics
-                      </h3>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                         {kpis.map((kpi, i) => (
                           <div
@@ -352,315 +558,432 @@ export default function ProjectRoomViewPage() {
                           </div>
                         ))}
                       </div>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {(room.targetRaise || room.instrument || room.valuation) && (
-            <Card data-testid="section-funding">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <TrendingUp className="w-5 h-5" />
-                  Funding
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {targetRaise > 0 && (
-                  <div data-testid="funding-progress">
-                    <div className="flex items-end justify-between gap-2 mb-2 flex-wrap">
-                      <p className="text-sm text-muted-foreground" data-testid="text-committed-of-target">
-                        <span className="text-foreground font-semibold">{formatEur(totalCommitted)}</span>
-                        {" "}committed of{" "}
-                        <span className="font-medium">{formatEur(targetRaise)}</span>
-                        {" "}target
-                      </p>
-                      <span className="text-sm font-semibold" data-testid="text-progress-pct">{progressPct}%</span>
-                    </div>
-                    <Progress value={progressPct} className="h-2" data-testid="progress-funding" />
-                  </div>
+                    </CardContent>
+                  </Card>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {room.instrument && (
-                    <div className="rounded-md border p-3" data-testid="card-instrument">
-                      <p className="text-xs text-muted-foreground mb-1">Instrument</p>
-                      <p className="text-sm font-semibold">{room.instrument}</p>
-                    </div>
-                  )}
-                  {room.valuation && (
-                    <div className="rounded-md border p-3" data-testid="card-valuation">
-                      <p className="text-xs text-muted-foreground mb-1">
-                        {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
-                      </p>
-                      <p className="text-sm font-semibold">{formatEur(room.valuation)}</p>
-                    </div>
-                  )}
-                  {(room.minTicket || room.maxTicket) && (
-                    <div className="rounded-md border p-3" data-testid="card-ticket-range">
-                      <p className="text-xs text-muted-foreground mb-1">Ticket Range</p>
-                      <p className="text-sm font-semibold">
-                        {room.minTicket ? formatEur(room.minTicket) : "N/A"}
-                        {" - "}
-                        {room.maxTicket ? formatEur(room.maxTicket) : "N/A"}
-                      </p>
-                    </div>
-                  )}
-                  {capDiscount.cap && (
-                    <div className="rounded-md border p-3" data-testid="card-cap">
-                      <p className="text-xs text-muted-foreground mb-1">Valuation Cap</p>
-                      <p className="text-sm font-semibold">{formatEur(capDiscount.cap)}</p>
-                    </div>
-                  )}
-                  {capDiscount.discount && (
-                    <div className="rounded-md border p-3" data-testid="card-discount">
-                      <p className="text-xs text-muted-foreground mb-1">Discount</p>
-                      <p className="text-sm font-semibold">{capDiscount.discount}%</p>
-                    </div>
-                  )}
-                </div>
-
-                {useOfFunds.length > 0 && (
-                  <>
-                    <Separator />
-                    <div>
-                      <h3 className="text-sm font-semibold mb-3 flex items-center gap-1.5">
-                        <Target className="w-4 h-4" />
-                        Use of Funds
-                      </h3>
-                      <div className="space-y-3">
-                        {useOfFunds.map((item, i) => (
-                          <div key={i} data-testid={`use-of-funds-${i}`}>
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="text-sm font-medium">{item.category}</span>
-                              <span className="text-sm text-muted-foreground font-medium">{item.percentage}%</span>
-                            </div>
-                            <div className="w-full bg-muted rounded-full h-2">
-                              <div
-                                className="bg-foreground/70 h-2 rounded-full transition-all"
-                                style={{ width: `${Math.min(100, item.percentage)}%` }}
-                              />
-                            </div>
-                            {item.description && (
-                              <p className="text-xs text-muted-foreground mt-1">{item.description}</p>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          <Card data-testid="section-documents">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <FolderOpen className="w-5 h-5" />
-                Documents
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {room.documents.length > 0 ? (
-                <div className="space-y-2">
-                  {room.folder?.requiresNda && (
-                    <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
-                      <Lock className="w-4 h-4" />
-                      <span>NDA Required</span>
-                      <Badge variant="secondary" className="text-xs">NDA</Badge>
-                    </div>
-                  )}
-                  {room.documents.map((doc) => {
-                    const IconComponent = getFileIcon(doc.mimeType);
-                    const isGated = doc.gated || !doc.shareId;
-                    const docHref = isGated && room.folder?.shareId
-                      ? `/d/${room.folder.shareId}`
-                      : doc.shareId ? `/d/${doc.shareId}` : "#";
-                    return (
-                      <Link
-                        key={doc.id}
-                        href={docHref}
-                        data-testid={`link-document-${doc.id}`}
-                      >
-                        <div className="flex items-center gap-3 rounded-md border p-3 hover-elevate cursor-pointer">
-                          <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center shrink-0">
-                            <IconComponent className="w-4 h-4 text-muted-foreground" />
-                          </div>
+                {allTeamMembers.length > 0 && (
+                  <div data-testid="section-team-overview">
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-1.5">
+                      <Users className="w-4 h-4" />
+                      Team
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {allTeamMembers.map((member, i) => (
+                        <div
+                          key={member.id}
+                          className="flex items-center gap-3 rounded-md border p-3"
+                          data-testid={`card-team-member-${i}`}
+                        >
+                          <Avatar className="h-9 w-9 shrink-0">
+                            {member.photoUrl && <AvatarImage src={member.photoUrl} alt={member.name} />}
+                            <AvatarFallback className="text-xs font-medium">
+                              {getInitials(member.name)}
+                            </AvatarFallback>
+                          </Avatar>
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium truncate" data-testid={`text-doc-title-${doc.id}`}>{doc.title}</p>
-                            <p className="text-xs text-muted-foreground">{formatFileSize(doc.fileSize)}</p>
+                            <p className="text-sm font-medium truncate">{member.name}</p>
+                            <p className="text-xs text-muted-foreground truncate">{member.role}</p>
                           </div>
-                          {isGated && (
-                            <Badge variant="secondary" className="text-xs shrink-0">
-                              <Lock className="w-3 h-3 mr-1" />
-                              NDA
-                            </Badge>
+                          {member.linkedIn && (
+                            <a
+                              href={member.linkedIn}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="shrink-0 text-muted-foreground"
+                              data-testid={`link-linkedin-${i}`}
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
                           )}
                         </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-8" data-testid="text-no-documents">
-                  <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">No documents available yet.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {room.showCommitments && (
-            <Card data-testid="section-commitments">
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <HandCoins className="w-5 h-5" />
-                  Commitments
-                  {room.totalCommitments != null && room.totalCommitments > 0 && (
-                    <Badge variant="secondary" className="text-xs ml-1">{room.totalCommitments}</Badge>
-                  )}
-                </CardTitle>
-                {room.status === "active" && (
-                  <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button size="sm" data-testid="button-interested">
-                        <DollarSign className="w-4 h-4 mr-1" />
-                        I'm Interested
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Express Interest</DialogTitle>
-                        <DialogDescription>
-                          Submit your commitment interest for {room.name}.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-2">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="investorName">Full Name *</Label>
-                          <Input
-                            id="investorName"
-                            value={investorName}
-                            onChange={(e) => setInvestorName(e.target.value)}
-                            placeholder="Your full name"
-                            data-testid="input-investor-name"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="investorEmail">Email *</Label>
-                          <Input
-                            id="investorEmail"
-                            type="email"
-                            value={investorEmail}
-                            onChange={(e) => setInvestorEmail(e.target.value)}
-                            placeholder="you@example.com"
-                            data-testid="input-investor-email"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="amount">Amount (EUR) *</Label>
-                          <Input
-                            id="amount"
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                            placeholder="e.g. 25000"
-                            data-testid="input-amount"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="note">Note (optional)</Label>
-                          <Textarea
-                            id="note"
-                            value={note}
-                            onChange={(e) => setNote(e.target.value)}
-                            placeholder="Any additional information..."
-                            className="resize-none"
-                            data-testid="input-note"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="displayPref">Display Preference</Label>
-                          <Select value={displayPreference} onValueChange={setDisplayPreference}>
-                            <SelectTrigger data-testid="select-display-preference">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="full_name">Show my full name</SelectItem>
-                              <SelectItem value="anonymous">Show as anonymous</SelectItem>
-                              <SelectItem value="founder_only">Visible to founder only</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <DialogFooter>
-                        <Button
-                          variant="outline"
-                          onClick={() => setCommitDialogOpen(false)}
-                          data-testid="button-cancel-commit"
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          onClick={handleSubmitCommitment}
-                          disabled={commitMutation.isPending}
-                          data-testid="button-submit-commit"
-                        >
-                          {commitMutation.isPending ? "Submitting..." : "Submit Interest"}
-                        </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
+                      ))}
+                    </div>
+                  </div>
                 )}
-              </CardHeader>
-              <CardContent>
-                {room.commitments.length > 0 ? (
-                  <div className="space-y-2">
-                    {room.commitments.map((c) => (
-                      <div
-                        key={c.id}
-                        className="flex items-center justify-between gap-3 rounded-md border p-3 flex-wrap"
-                        data-testid={`card-commitment-${c.id}`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0">
-                            <DollarSign className="w-4 h-4 text-muted-foreground" />
+              </TabsContent>
+
+              <TabsContent value="details" className="space-y-4" data-testid="tab-content-details">
+                <h3 className="text-sm font-semibold flex items-center gap-1.5 mb-2">
+                  <Users className="w-4 h-4" />
+                  Team Members
+                </h3>
+                {allTeamMembers.length > 0 ? (
+                  <div className="space-y-3">
+                    {allTeamMembers.map((member, i) => (
+                      <Card key={member.id} data-testid={`card-team-detail-${i}`}>
+                        <CardContent className="p-4">
+                          <div className="flex items-start gap-4">
+                            <Avatar className="h-12 w-12 shrink-0">
+                              {member.photoUrl && <AvatarImage src={member.photoUrl} alt={member.name} />}
+                              <AvatarFallback className="text-sm font-medium">
+                                {getInitials(member.name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="text-sm font-semibold" data-testid={`text-member-name-${i}`}>{member.name}</p>
+                                {member.linkedIn && (
+                                  <a
+                                    href={member.linkedIn}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-muted-foreground"
+                                    data-testid={`link-member-linkedin-${i}`}
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                  </a>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground mb-1" data-testid={`text-member-role-${i}`}>{member.role}</p>
+                              {member.experience && (
+                                <p className="text-sm text-muted-foreground leading-relaxed mt-2" data-testid={`text-member-experience-${i}`}>
+                                  {member.experience}
+                                </p>
+                              )}
+                              {member.email && (
+                                <div className="flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
+                                  <Mail className="w-3.5 h-3.5" />
+                                  <a href={`mailto:${member.email}`} className="underline underline-offset-2" data-testid={`link-member-email-${i}`}>
+                                    {member.email}
+                                  </a>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate" data-testid={`text-investor-name-${c.id}`}>{c.investorName}</p>
-                            {c.amount != null && (
-                              <p className="text-xs text-muted-foreground" data-testid={`text-commitment-amount-${c.id}`}>
-                                {formatEur(c.amount)}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        {getCommitmentStatusBadge(c.status)}
-                      </div>
+                        </CardContent>
+                      </Card>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-commitments">
-                    No commitments yet. Be the first to express interest!
+                  <p className="text-sm text-muted-foreground py-4 text-center" data-testid="text-no-team">
+                    No team members listed yet.
                   </p>
                 )}
-              </CardContent>
-            </Card>
-          )}
+              </TabsContent>
+
+              <TabsContent value="funding" className="space-y-6" data-testid="tab-content-funding">
+                <Card data-testid="card-funding-info">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                      <TrendingUp className="w-4 h-4" />
+                      Funding Information
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    {targetRaise > 0 && (
+                      <div data-testid="funding-progress">
+                        <div className="flex items-end justify-between gap-2 mb-2 flex-wrap">
+                          <p className="text-sm text-muted-foreground" data-testid="text-committed-of-target">
+                            <span className="text-foreground font-semibold">{fmt(totalCommitted)}</span>
+                            {" "}indicated of{" "}
+                            <span className="font-medium">{fmt(targetRaise)}</span>
+                            {" "}target
+                          </p>
+                          <span className="text-sm font-semibold" data-testid="text-progress-pct">{progressPct}%</span>
+                        </div>
+                        <Progress value={progressPct} className="h-2" data-testid="progress-funding" />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {targetRaise > 0 && (
+                        <div data-testid="funding-target">
+                          <p className="text-xs text-muted-foreground">Target Amount</p>
+                          <p className="text-sm font-semibold">{fmt(targetRaise)}</p>
+                        </div>
+                      )}
+                      {totalCommitted > 0 && (
+                        <div data-testid="funding-interest">
+                          <p className="text-xs text-muted-foreground">Interest Amount</p>
+                          <p className="text-sm font-semibold">{fmt(totalCommitted)}</p>
+                        </div>
+                      )}
+                      {room.instrument && (
+                        <div data-testid="funding-instrument">
+                          <p className="text-xs text-muted-foreground">Instrument</p>
+                          <p className="text-sm font-semibold">{room.instrument}</p>
+                        </div>
+                      )}
+                      {room.valuation != null && room.valuation > 0 && (
+                        <div data-testid="funding-valuation">
+                          <p className="text-xs text-muted-foreground">
+                            {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
+                          </p>
+                          <p className="text-sm font-semibold">{fmt(room.valuation)}</p>
+                        </div>
+                      )}
+                      {(room.minTicket || room.maxTicket) && (
+                        <div data-testid="funding-ticket-range">
+                          <p className="text-xs text-muted-foreground">Ticket Range</p>
+                          <p className="text-sm font-semibold">
+                            {room.minTicket ? fmt(room.minTicket) : "N/A"}
+                            {" – "}
+                            {room.maxTicket ? fmt(room.maxTicket) : "N/A"}
+                          </p>
+                        </div>
+                      )}
+                      {capDiscount.cap && (
+                        <div data-testid="funding-cap">
+                          <p className="text-xs text-muted-foreground">Valuation Cap</p>
+                          <p className="text-sm font-semibold">{fmt(capDiscount.cap)}</p>
+                        </div>
+                      )}
+                      {capDiscount.discount && (
+                        <div data-testid="funding-discount">
+                          <p className="text-xs text-muted-foreground">Discount</p>
+                          <p className="text-sm font-semibold">{capDiscount.discount}%</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {useOfFunds.length > 0 && (
+                  <Card data-testid="card-use-of-funds">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                        <Target className="w-4 h-4" />
+                        Use of Funds
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {useOfFunds.map((item, i) => (
+                        <div key={i} data-testid={`use-of-funds-${i}`}>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-sm font-medium">{item.category}</span>
+                            <span className="text-sm text-muted-foreground font-medium">{item.percentage}%</span>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-2">
+                            <div
+                              className="bg-foreground/70 h-2 rounded-full transition-all"
+                              style={{ width: `${Math.min(100, item.percentage)}%` }}
+                            />
+                          </div>
+                          {item.description && (
+                            <p className="text-xs text-muted-foreground mt-1">{item.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {room.showCommitments && (
+                  <Card data-testid="section-commitments">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                        <HandCoins className="w-4 h-4" />
+                        Funding Interests
+                        {room.totalCommitments != null && room.totalCommitments > 0 && (
+                          <Badge variant="secondary" className="text-xs ml-1">{room.totalCommitments}</Badge>
+                        )}
+                      </CardTitle>
+                      {room.status === "active" && commitDialog}
+                    </CardHeader>
+                    <CardContent>
+                      {room.commitments.length > 0 ? (
+                        <div className="space-y-2">
+                          {room.commitments.map((c) => (
+                            <div
+                              key={c.id}
+                              className="flex items-center justify-between gap-3 rounded-md border p-3 flex-wrap"
+                              data-testid={`card-commitment-${c.id}`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0">
+                                  <DollarSign className="w-4 h-4 text-muted-foreground" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-medium truncate" data-testid={`text-investor-name-${c.id}`}>{c.investorName}</p>
+                                  {c.amount != null && (
+                                    <p className="text-xs text-muted-foreground" data-testid={`text-commitment-amount-${c.id}`}>
+                                      {fmt(c.amount)}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              {getCommitmentStatusBadge(c.status)}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-commitments">
+                          No commitments yet. Be the first to express interest!
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>
+
+              <TabsContent value="documents" className="space-y-4" data-testid="tab-content-documents">
+                <Card data-testid="section-documents">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                      <FolderOpen className="w-4 h-4" />
+                      Documents
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {room.documents.length > 0 ? (
+                      <div className="space-y-2">
+                        {room.folder?.requiresNda && (
+                          <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
+                            <Lock className="w-4 h-4" />
+                            <span>NDA Required</span>
+                            <Badge variant="secondary" className="text-xs">NDA</Badge>
+                          </div>
+                        )}
+                        {room.documents.map((doc) => {
+                          const IconComponent = getFileIcon(doc.mimeType);
+                          const isGated = doc.gated || !doc.shareId;
+                          const docHref = isGated && room.folder?.shareId
+                            ? `/d/${room.folder.shareId}`
+                            : doc.shareId ? `/d/${doc.shareId}` : "#";
+                          return (
+                            <Link
+                              key={doc.id}
+                              href={docHref}
+                              data-testid={`link-document-${doc.id}`}
+                            >
+                              <div className="flex items-center gap-3 rounded-md border p-3 hover-elevate cursor-pointer">
+                                <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+                                  <IconComponent className="w-4 h-4 text-muted-foreground" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium truncate" data-testid={`text-doc-title-${doc.id}`}>{doc.title}</p>
+                                  <p className="text-xs text-muted-foreground">{formatFileSize(doc.fileSize)}</p>
+                                </div>
+                                {isGated && (
+                                  <Badge variant="secondary" className="text-xs shrink-0">
+                                    <Lock className="w-3 h-3 mr-1" />
+                                    NDA
+                                  </Badge>
+                                )}
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8" data-testid="text-no-documents">
+                        <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                        <p className="text-sm text-muted-foreground">No documents available yet.</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <aside className="w-[300px] shrink-0 hidden lg:block" data-testid="sidebar">
+            <div className="sticky top-6 z-50 space-y-4">
+              <Card data-testid="sidebar-company-card">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4" />
+                    Company
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {(room.targetRaise || room.minTicket || room.maxTicket) && (
+                    <div data-testid="sidebar-capital-seeking">
+                      <p className="text-xs text-muted-foreground mb-0.5">Capital Seeking</p>
+                      <p className="text-sm font-semibold">
+                        {room.targetRaise
+                          ? fmt(room.targetRaise)
+                          : `${room.minTicket ? fmt(room.minTicket) : "N/A"} – ${room.maxTicket ? fmt(room.maxTicket) : "N/A"}`
+                        }
+                      </p>
+                    </div>
+                  )}
+                  {room.valuation != null && room.valuation > 0 && (
+                    <div data-testid="sidebar-valuation">
+                      <p className="text-xs text-muted-foreground mb-0.5">
+                        {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
+                      </p>
+                      <p className="text-sm font-semibold">{fmt(room.valuation)}</p>
+                    </div>
+                  )}
+                  <div data-testid="sidebar-currency">
+                    <p className="text-xs text-muted-foreground mb-0.5">Currency</p>
+                    <p className="text-sm font-semibold">{curr}</p>
+                  </div>
+                  <Separator />
+                  <div data-testid="sidebar-contact">
+                    <p className="text-xs text-muted-foreground mb-0.5">Primary Contact</p>
+                    <p className="text-sm font-medium">{room.ownerName}</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {room.status === "active" && (
+                <div className="flex justify-center">
+                  {commitDialog}
+                </div>
+              )}
+
+              <div className="text-center pt-2">
+                <Link href="/">
+                  <Button variant="ghost" size="sm" data-testid="link-back-home">
+                    <ArrowLeft className="w-4 h-4 mr-1" />
+                    Back to FoolShare
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
 
-        <div className="mt-10 text-center">
-          <Link href="/">
-            <Button variant="ghost" size="sm" data-testid="link-back-home">
-              <ArrowLeft className="w-4 h-4 mr-1" />
-              Back to FoolShare
-            </Button>
-          </Link>
+        <div className="lg:hidden mt-6">
+          <Card data-testid="mobile-company-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                <Building2 className="w-4 h-4" />
+                Company
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(room.targetRaise || room.minTicket || room.maxTicket) && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Capital Seeking</p>
+                  <p className="text-sm font-semibold">
+                    {room.targetRaise
+                      ? fmt(room.targetRaise)
+                      : `${room.minTicket ? fmt(room.minTicket) : "N/A"} – ${room.maxTicket ? fmt(room.maxTicket) : "N/A"}`
+                    }
+                  </p>
+                </div>
+              )}
+              {room.valuation != null && room.valuation > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">
+                    {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
+                  </p>
+                  <p className="text-sm font-semibold">{fmt(room.valuation)}</p>
+                </div>
+              )}
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Currency</p>
+                <p className="text-sm font-semibold">{curr}</p>
+              </div>
+              <Separator />
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Primary Contact</p>
+                <p className="text-sm font-medium">{room.ownerName}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <div className="mt-4 text-center">
+            <Link href="/">
+              <Button variant="ghost" size="sm" data-testid="link-back-home-mobile">
+                <ArrowLeft className="w-4 h-4 mr-1" />
+                Back to FoolShare
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     </div>
