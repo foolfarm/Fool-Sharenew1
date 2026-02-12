@@ -634,7 +634,7 @@ export async function registerRoutes(
         if (newEmails.length > 0) {
           const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
           const baseUrl = `${req.protocol}://${req.get('host')}`;
-          const shareUrl = `${baseUrl}/folder/${updated.shareId}`;
+          const shareUrl = `${baseUrl}/d/${updated.shareId}`;
           
           Promise.all(
             newEmails.map((email: string) => sendFolderInvitation(email, updated.name, shareUrl, senderName || undefined))
@@ -855,7 +855,7 @@ export async function registerRoutes(
       const user = await storage.getUserById(userId);
       const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
       const baseUrl = `${req.protocol}://${req.get('host')}`;
-      const shareUrl = `${baseUrl}/folder/${folder.shareId}`;
+      const shareUrl = `${baseUrl}/d/${folder.shareId}`;
 
       const results = await Promise.all(
         folder.allowedEmails.map(email => 
