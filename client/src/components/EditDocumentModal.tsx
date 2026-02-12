@@ -494,7 +494,7 @@ export function EditDocumentModal({
                       checked={field.value}
                       onCheckedChange={(checked) => {
                         field.onChange(checked);
-                        if (!checked) form.setValue("requiresSignature", false);
+                        if (checked) form.setValue("requiresSignature", false);
                       }}
                       data-testid="switch-requires-nda"
                     />
@@ -517,8 +517,10 @@ export function EditDocumentModal({
                   <FormControl>
                     <Switch
                       checked={field.value}
-                      onCheckedChange={field.onChange}
-                      disabled={!requiresNda}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        if (checked) form.setValue("requiresNda", false);
+                      }}
                       data-testid="switch-requires-signature"
                     />
                   </FormControl>
