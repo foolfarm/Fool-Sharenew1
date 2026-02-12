@@ -768,6 +768,7 @@ export default function LandingPage() {
                       <span className="text-4xl font-bold">€99</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
+                    <p className="text-xs font-medium mt-1">3 giorni di prova gratuita</p>
                     <p className="text-sm text-muted-foreground mt-2">Per professionisti</p>
                     <p className="text-xs text-muted-foreground mt-1">Data Room completa</p>
                   </div>
@@ -781,7 +782,7 @@ export default function LandingPage() {
                   </ul>
                   <Link href={user ? "/settings" : "/auth"} className="block">
                     <Button className="w-full" data-testid="button-plan-premium">
-                      {user ? "Gestisci Piano" : "Prova Premium"}
+                      {user ? "Gestisci Piano" : "Prova gratis 3 giorni"}
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </Button>
                   </Link>
@@ -799,6 +800,7 @@ export default function LandingPage() {
                       <span className="text-4xl font-bold">€199</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
+                    <p className="text-xs font-medium mt-1">3 giorni di prova gratuita</p>
                     <p className="text-sm text-muted-foreground mt-2">Per startup e fundraising</p>
                     <p className="text-xs text-muted-foreground mt-1">Data Room + Fundraising OS</p>
                   </div>
@@ -812,7 +814,7 @@ export default function LandingPage() {
                   </ul>
                   <Link href={user ? "/settings" : "/auth"} className="block">
                     <Button className="w-full" data-testid="button-plan-project-room">
-                      {user ? "Gestisci Piano" : "Prova Project Room"}
+                      {user ? "Gestisci Piano" : "Prova gratis 3 giorni"}
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </Button>
                   </Link>
