@@ -56,7 +56,8 @@ export async function sendDocumentInvitation(
     
     const msg = {
       to: toEmail,
-      from: { email: 'info@foolshare.xyz', name: 'FoolShare' },
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
       subject: `${displayName} ti ha condiviso un documento su FoolShare`,
       text: `${displayName} ti ha condiviso un documento su FoolShare.\n\nDocumento: ${documentTitle}\n\nClicca su questo link per accedere al documento: ${shareUrl}\n\nSe non hai ancora un account FoolShare, dovrai registrarti per visualizzare il documento.`,
       html: `
@@ -124,7 +125,8 @@ export async function sendFolderInvitation(
     
     const msg = {
       to: toEmail,
-      from: { email: 'info@foolshare.xyz', name: 'FoolShare' },
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
       subject: `${displayName} ti ha condiviso una cartella su FoolShare`,
       text: `${displayName} ti ha condiviso una cartella su FoolShare.\n\nCartella: ${folderName}\n\nClicca su questo link per accedere alla cartella: ${shareUrl}\n\nSe non hai ancora un account FoolShare, dovrai registrarti per visualizzare i documenti.`,
       html: `

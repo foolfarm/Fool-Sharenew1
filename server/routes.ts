@@ -1033,37 +1033,40 @@ export async function registerRoutes(
 
       const effectiveSettings = await getEffectiveSettings(doc);
 
-      // Check access based on visibility
-      const accessToken = req.query.accessToken as string | undefined;
-      
-      if (effectiveSettings.visibility === "private") {
-        // For private docs, check password token
-        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
-          return res.status(403).json({ error: "Password required", visibility: "private" });
-        }
-      } else if (effectiveSettings.visibility === "limited") {
-        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
-          return res.status(403).json({ error: "Access restricted", visibility: "limited" });
-        }
-      }
+      const sessionUser = (req as any).user;
+      const isOwner = sessionUser && sessionUser.id === doc.userId;
 
-      if (effectiveSettings.requiresNda) {
-        const token = req.query.token as string | undefined;
-        if (!(await verifyNdaToken(token, req.params.shareId))) {
-          return res.status(403).json({ error: "NDA acceptance required" });
+      if (!isOwner) {
+        const accessToken = req.query.accessToken as string | undefined;
+        
+        if (effectiveSettings.visibility === "private") {
+          if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
+            return res.status(403).json({ error: "Password required", visibility: "private" });
+          }
+        } else if (effectiveSettings.visibility === "limited") {
+          if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
+            return res.status(403).json({ error: "Access restricted", visibility: "limited" });
+          }
         }
-      } else {
-        await storage.incrementViewCount(req.params.shareId);
-      }
 
-      if (effectiveSettings.requiresSignature) {
-        const signerEmail = req.query.signerEmail as string;
-        if (!signerEmail) {
-          return res.status(403).json({ error: "Signature required to view this document" });
+        if (effectiveSettings.requiresNda) {
+          const token = req.query.token as string | undefined;
+          if (!(await verifyNdaToken(token, req.params.shareId))) {
+            return res.status(403).json({ error: "NDA acceptance required" });
+          }
+        } else {
+          await storage.incrementViewCount(req.params.shareId);
         }
-        const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
-        if (!signatureRecord || signatureRecord.status !== "completed") {
-          return res.status(403).json({ error: "Signature required to view this document" });
+
+        if (effectiveSettings.requiresSignature) {
+          const signerEmail = req.query.signerEmail as string;
+          if (!signerEmail) {
+            return res.status(403).json({ error: "Signature required to view this document" });
+          }
+          const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
+          if (!signatureRecord || signatureRecord.status !== "completed") {
+            return res.status(403).json({ error: "Signature required to view this document" });
+          }
         }
       }
 
@@ -1096,39 +1099,42 @@ export async function registerRoutes(
 
       const effectiveSettings = await getEffectiveSettings(doc);
 
-      // Check if download is allowed
-      if (!effectiveSettings.allowDownload) {
-        return res.status(403).json({ error: "Download not allowed for this document" });
-      }
+      const sessionUser = (req as any).user;
+      const isOwner = sessionUser && sessionUser.id === doc.userId;
 
-      // Check access based on visibility
-      const accessToken = req.query.accessToken as string | undefined;
-      
-      if (effectiveSettings.visibility === "private") {
-        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
-          return res.status(403).json({ error: "Password required", visibility: "private" });
+      if (!isOwner) {
+        if (!effectiveSettings.allowDownload) {
+          return res.status(403).json({ error: "Download not allowed for this document" });
         }
-      } else if (effectiveSettings.visibility === "limited") {
-        if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
-          return res.status(403).json({ error: "Access restricted", visibility: "limited" });
-        }
-      }
 
-      if (effectiveSettings.requiresNda) {
-        const token = req.query.token as string | undefined;
-        if (!(await verifyNdaToken(token, req.params.shareId))) {
-          return res.status(403).json({ error: "NDA acceptance required" });
+        const accessToken = req.query.accessToken as string | undefined;
+        
+        if (effectiveSettings.visibility === "private") {
+          if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "private"))) {
+            return res.status(403).json({ error: "Password required", visibility: "private" });
+          }
+        } else if (effectiveSettings.visibility === "limited") {
+          if (!accessToken || !(await verifyAccessToken(accessToken, req.params.shareId, "limited"))) {
+            return res.status(403).json({ error: "Access restricted", visibility: "limited" });
+          }
         }
-      }
 
-      if (effectiveSettings.requiresSignature) {
-        const signerEmail = req.query.signerEmail as string;
-        if (!signerEmail) {
-          return res.status(403).json({ error: "Signature required to download this document" });
+        if (effectiveSettings.requiresNda) {
+          const token = req.query.token as string | undefined;
+          if (!(await verifyNdaToken(token, req.params.shareId))) {
+            return res.status(403).json({ error: "NDA acceptance required" });
+          }
         }
-        const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
-        if (!signatureRecord || signatureRecord.status !== "completed") {
-          return res.status(403).json({ error: "Signature required to download this document" });
+
+        if (effectiveSettings.requiresSignature) {
+          const signerEmail = req.query.signerEmail as string;
+          if (!signerEmail) {
+            return res.status(403).json({ error: "Signature required to download this document" });
+          }
+          const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
+          if (!signatureRecord || signatureRecord.status !== "completed") {
+            return res.status(403).json({ error: "Signature required to download this document" });
+          }
         }
       }
 
