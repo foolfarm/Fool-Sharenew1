@@ -44,7 +44,7 @@ export default function SettingsPage() {
     enabled: !!user,
   });
 
-  const isPro = userData?.subscriptionStatus === "premium" || userData?.subscriptionStatus === "trialing";
+  const isPro = userData?.subscriptionStatus === "premium" || userData?.subscriptionStatus === "project_room" || userData?.subscriptionStatus === "trialing";
 
   if (authLoading || userLoading) {
     return (
@@ -201,8 +201,8 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
   const hasStripe = !!user?.stripeSubscriptionId;
 
   const upgradeMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/stripe/create-checkout");
+    mutationFn: async (plan: string = "premium") => {
+      const res = await apiRequest("POST", "/api/stripe/create-checkout", { plan });
       return res.json();
     },
     onSuccess: (data) => {
@@ -257,35 +257,56 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
           <Crown className={`h-5 w-5 ${isPro ? "text-yellow-500" : "text-muted-foreground"}`} />
           <div className="flex-1">
             <p className="font-medium">
-              {isPro ? "Piano Premium" : "Piano Free"}
+              {user?.subscriptionStatus === "project_room" ? "Piano Project Room" : isPro ? "Piano Premium" : "Piano Free"}
             </p>
             {user?.subscriptionStatus === "trialing" && trialEnd && (
               <p className="text-sm text-muted-foreground">
                 Il periodo di prova scade il <strong>{trialEnd}</strong>
               </p>
             )}
-            {user?.subscriptionStatus === "premium" && (
+            {(user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room") && (
               <p className="text-sm text-muted-foreground">
                 Il tuo abbonamento è attivo.
               </p>
             )}
             {!isPro && (
               <p className="text-sm text-muted-foreground">
-                Passa a Premium per sbloccare tutte le funzionalità Pro.
+                Passa a Premium o Project Room per sbloccare tutte le funzionalità.
               </p>
             )}
           </div>
         </div>
 
         {!isPro && (
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              onClick={() => upgradeMutation.mutate("premium")}
+              disabled={upgradeMutation.isPending}
+              variant="outline"
+              data-testid="button-upgrade-premium"
+            >
+              {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Premium €99/mese
+            </Button>
+            <Button
+              onClick={() => upgradeMutation.mutate("project_room")}
+              disabled={upgradeMutation.isPending}
+              data-testid="button-upgrade-project-room"
+            >
+              {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Project Room €199/mese
+            </Button>
+          </div>
+        )}
+        {user?.subscriptionStatus === "premium" && (
           <Button
-            onClick={() => upgradeMutation.mutate()}
+            onClick={() => upgradeMutation.mutate("project_room")}
             disabled={upgradeMutation.isPending}
             className="w-full"
-            data-testid="button-upgrade-premium"
+            data-testid="button-upgrade-to-project-room"
           >
             {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Passa a Premium
+            Passa a Project Room €199/mese
           </Button>
         )}
         {isPro && hasStripe && (

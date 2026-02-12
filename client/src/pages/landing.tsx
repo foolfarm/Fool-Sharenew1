@@ -202,11 +202,21 @@ export default function LandingPage() {
 
   const premiumFeatures = [
     "Tutto del piano Free",
+    "Documenti illimitati",
+    "Cartelle condivisibili",
     "Firme NDA illimitate",
     "Analytics avanzate",
-    "Condivisioni Documenti e Cartelle",
-    "Rimozione branding",
     "Setting Avanzati",
+    "Rimozione branding",
+  ];
+
+  const projectRoomFeatures = [
+    "Tutto del piano Premium",
+    "Project Room illimitate",
+    "Fundraising OS per startup",
+    "Soft commitment tracking",
+    "Investor analytics",
+    "Pagina pubblica per investitori",
   ];
 
   const trustPoints = [
@@ -718,11 +728,11 @@ export default function LandingPage() {
                 Prezzi semplici e trasparenti
               </h2>
               <p className="text-lg text-muted-foreground">
-                Inizia gratis, passa a Premium quando ne hai bisogno
+                Inizia gratis, scegli il piano adatto a te
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
               <Card className="rounded-md">
                 <CardContent className="p-7">
                   <div className="mb-6">
@@ -750,10 +760,7 @@ export default function LandingPage() {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-md ring-2 ring-foreground relative">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge variant="default">Consigliato</Badge>
-                </div>
+              <Card className="rounded-md">
                 <CardContent className="p-7">
                   <div className="mb-6">
                     <h3 className="font-semibold text-lg">Premium</h3>
@@ -761,8 +768,8 @@ export default function LandingPage() {
                       <span className="text-4xl font-bold">€99</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-2">Per professionisti e team</p>
-                    <p className="text-xs text-muted-foreground mt-1">Tutto + 6 funzionalita premium</p>
+                    <p className="text-sm text-muted-foreground mt-2">Per professionisti</p>
+                    <p className="text-xs text-muted-foreground mt-1">Data Room completa</p>
                   </div>
                   <ul className="space-y-3 mb-7">
                     {premiumFeatures.map((feature, i) => (
@@ -775,6 +782,37 @@ export default function LandingPage() {
                   <Link href={user ? "/settings" : "/auth"} className="block">
                     <Button className="w-full" data-testid="button-plan-premium">
                       {user ? "Gestisci Piano" : "Prova Premium"}
+                      <ArrowRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-md ring-2 ring-foreground relative">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <Badge variant="default">Consigliato</Badge>
+                </div>
+                <CardContent className="p-7">
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-lg">Project Room</h3>
+                    <div className="mt-2 flex items-baseline gap-1 flex-wrap">
+                      <span className="text-4xl font-bold">€199</span>
+                      <span className="text-muted-foreground">/mese</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-2">Per startup e fundraising</p>
+                    <p className="text-xs text-muted-foreground mt-1">Data Room + Fundraising OS</p>
+                  </div>
+                  <ul className="space-y-3 mb-7">
+                    {projectRoomFeatures.map((feature, i) => (
+                      <li key={i} className="flex items-center gap-2.5 text-sm">
+                        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={user ? "/settings" : "/auth"} className="block">
+                    <Button className="w-full" data-testid="button-plan-project-room">
+                      {user ? "Gestisci Piano" : "Prova Project Room"}
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </Button>
                   </Link>

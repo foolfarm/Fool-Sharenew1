@@ -101,7 +101,8 @@ function VisibilityBadge({ visibility }: { visibility: string | null }) {
 export default function DashboardPage() {
   usePageMeta("Dashboard | FoolShare", "Gestisci e condividi i tuoi documenti in modo sicuro. Carica PDF, crea cartelle e monitora le visualizzazioni.");
   const { user, logoutMutation } = useAuth();
-  const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "trialing";
+  const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || user?.subscriptionStatus === "trialing";
+  const hasProjectRoom = user?.subscriptionStatus === "project_room" || user?.subscriptionStatus === "trialing";
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -489,17 +490,17 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="flex items-center gap-2">
+            {!currentFolderId && hasProjectRoom && (
+              <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
+                <Briefcase className="w-4 h-4 mr-1" />
+                Project Room
+              </Button>
+            )}
             {!currentFolderId && isPro && (
-              <>
-                <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
-                  <Briefcase className="w-4 h-4 mr-1" />
-                  Project Room
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
-                  <FolderPlus className="w-4 h-4 mr-1" />
-                  Cartella
-                </Button>
-              </>
+              <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
+                <FolderPlus className="w-4 h-4 mr-1" />
+                Cartella
+              </Button>
             )}
             <Button 
               size="sm" 

@@ -27,6 +27,7 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
   getUserByAppleId(appleId: string): Promise<User | undefined>;
+  getUserByStripeCustomerId(customerId: string): Promise<User | null>;
   createUser(data: Partial<User>): Promise<User>;
   updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
   // Folder management
@@ -257,6 +258,11 @@ class DatabaseStorage implements IStorage {
   async getUserByAppleId(appleId: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.appleId, appleId));
     return user;
+  }
+
+  async getUserByStripeCustomerId(customerId: string): Promise<User | null> {
+    const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, customerId)).limit(1);
+    return user || null;
   }
 
   async createUser(data: Partial<User>): Promise<User> {
