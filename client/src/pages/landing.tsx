@@ -728,7 +728,10 @@ export default function LandingPage() {
                 Prezzi semplici e trasparenti
               </h2>
               <p className="text-lg text-muted-foreground">
-                Inizia gratis, scegli il piano adatto a te
+                Inizia gratis, scegli il piano adatto a te.
+              </p>
+              <p className="text-lg font-semibold mt-2">
+                Provalo Subito — 3 GG Gratis
               </p>
             </div>
 
