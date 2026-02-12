@@ -241,7 +241,7 @@ export default function LandingPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
         <div className="max-w-6xl mx-auto px-6">
           <div className="flex items-center justify-between h-16 gap-4">
-            <Link href="/" className="flex items-center gap-2.5 group">
+            <Link href="/" className="flex items-center gap-2.5 group" data-testid="link-logo-home">
               <div className="w-8 h-8 rounded-md bg-foreground flex items-center justify-center">
                 <FileText className="w-4 h-4 text-background" />
               </div>
@@ -668,6 +668,7 @@ export default function LandingPage() {
                   <button
                     onClick={() => scrollToSection("funzionalita")}
                     className="text-sm text-muted-foreground transition-colors"
+                    data-testid="footer-link-funzionalita"
                   >
                     Funzionalita
                   </button>
@@ -676,6 +677,7 @@ export default function LandingPage() {
                   <button
                     onClick={() => scrollToSection("prezzi")}
                     className="text-sm text-muted-foreground transition-colors"
+                    data-testid="footer-link-prezzi"
                   >
                     Prezzi
                   </button>
@@ -684,6 +686,7 @@ export default function LandingPage() {
                   <button
                     onClick={() => scrollToSection("sicurezza")}
                     className="text-sm text-muted-foreground transition-colors"
+                    data-testid="footer-link-sicurezza"
                   >
                     Sicurezza
                   </button>
