@@ -42,6 +42,144 @@ export async function getUncachableSendGridClient() {
   };
 }
 
+function buildEmailHtml(options: {
+  displayName: string;
+  headline: string;
+  bodyText: string;
+  itemTitle: string;
+  itemIcon: string;
+  buttonText: string;
+  buttonUrl: string;
+  footerNote: string;
+}): string {
+  const { displayName, headline, bodyText, itemTitle, itemIcon, buttonText, buttonUrl, footerNote } = options;
+
+  return `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${headline}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5;">
+    <tr>
+      <td align="center" style="padding: 40px 16px;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width: 560px; width: 100%;">
+          
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding-bottom: 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="width: 36px; height: 36px; background-color: #18181b; border-radius: 8px; text-align: center; vertical-align: middle;">
+                    <span style="color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; line-height: 36px;">F</span>
+                  </td>
+                  <td style="padding-left: 10px;">
+                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #18181b; letter-spacing: -0.3px;">FoolShare</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Card -->
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);">
+                
+                <!-- Gradient Header Bar -->
+                <tr>
+                  <td style="height: 4px; background: linear-gradient(90deg, #18181b 0%, #3f3f46 50%, #18181b 100%);"></td>
+                </tr>
+
+                <!-- Content -->
+                <tr>
+                  <td style="padding: 40px 36px 36px 36px;">
+                    
+                    <!-- Headline -->
+                    <h1 style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 700; color: #18181b; margin: 0 0 12px 0; line-height: 1.3;">${headline}</h1>
+                    
+                    <!-- Body text -->
+                    <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; color: #52525b; line-height: 1.6; margin: 0 0 28px 0;">
+                      <strong style="color: #18181b;">${displayName}</strong> ${bodyText}
+                    </p>
+
+                    <!-- Document/Folder Card -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; margin-bottom: 28px;">
+                      <tr>
+                        <td style="padding: 18px 20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="width: 40px; vertical-align: middle;">
+                                <div style="width: 40px; height: 40px; background-color: #18181b; border-radius: 8px; text-align: center; line-height: 40px;">
+                                  <span style="color: #ffffff; font-size: 18px;">${itemIcon}</span>
+                                </div>
+                              </td>
+                              <td style="padding-left: 14px; vertical-align: middle;">
+                                <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; color: #18181b; margin: 0; line-height: 1.3;">${itemTitle}</p>
+                                <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #a1a1aa; margin: 4px 0 0 0;">Condiviso tramite FoolShare</p>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- CTA Button -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td align="center">
+                          <table role="presentation" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="background-color: #18181b; border-radius: 10px;">
+                                <a href="${buttonUrl}" target="_blank" style="display: inline-block; padding: 14px 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; letter-spacing: 0.2px;">
+                                  ${buttonText} &rarr;
+                                </a>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Divider -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 28px 0 0 0;">
+                      <tr>
+                        <td style="border-top: 1px solid #e4e4e7; padding-top: 20px;">
+                          <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; color: #a1a1aa; line-height: 1.5; margin: 0; text-align: center;">
+                            ${footerNote}
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Bottom Footer -->
+          <tr>
+            <td style="padding: 24px 0; text-align: center;">
+              <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #a1a1aa; margin: 0; line-height: 1.5;">
+                Questa email è stata inviata tramite <strong style="color: #71717a;">FoolShare</strong> — la piattaforma sicura per la condivisione di documenti.
+              </p>
+              <p style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #d4d4d8; margin: 8px 0 0 0;">
+                Se non ti aspettavi questa email, puoi ignorarla in sicurezza.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 // Send document share invitation email
 export async function sendDocumentInvitation(
   toEmail: string,
@@ -58,45 +196,18 @@ export async function sendDocumentInvitation(
       to: toEmail,
       from: { email: fromEmail, name: 'FoolShare' },
       replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
-      subject: `${displayName} ti ha condiviso un documento su FoolShare`,
-      text: `${displayName} ti ha condiviso un documento su FoolShare.\n\nDocumento: ${documentTitle}\n\nClicca su questo link per accedere al documento: ${shareUrl}\n\nSe non hai ancora un account FoolShare, dovrai registrarti per visualizzare il documento.`,
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-          <div style="text-align: center; margin-bottom: 32px;">
-            <div style="display: inline-flex; align-items: center; gap: 8px;">
-              <div style="width: 32px; height: 32px; background: #1a1a1a; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
-                <span style="color: white; font-size: 14px; font-weight: bold;">F</span>
-              </div>
-              <span style="font-size: 18px; font-weight: 600; color: #1a1a1a;">FoolShare</span>
-            </div>
-          </div>
-          
-          <div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 32px;">
-            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 8px 0;">Documento condiviso con te</h2>
-            <p style="color: #666; font-size: 15px; line-height: 1.5; margin: 0 0 24px 0;">
-              <strong>${displayName}</strong> ti ha condiviso un documento su FoolShare.
-            </p>
-            
-            <div style="background: #f5f5f5; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px;">
-              <p style="margin: 0; font-size: 16px; font-weight: 600; color: #1a1a1a;">${documentTitle}</p>
-            </div>
-            
-            <div style="text-align: center;">
-              <a href="${shareUrl}" style="display: inline-block; background: #1a1a1a; color: white; padding: 12px 32px; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 500;">
-                Accedi al documento
-              </a>
-            </div>
-            
-            <p style="color: #999; font-size: 13px; line-height: 1.5; margin: 24px 0 0 0; text-align: center;">
-              Per visualizzare il documento dovrai accedere o registrarti su FoolShare.
-            </p>
-          </div>
-          
-          <p style="color: #999; font-size: 12px; text-align: center; margin-top: 24px;">
-            Questa email è stata inviata da FoolShare. Se non ti aspettavi questa email, puoi ignorarla.
-          </p>
-        </div>
-      `,
+      subject: `${displayName} ti ha inviato un documento tramite FoolShare`,
+      text: `${displayName} ti ha inviato un documento tramite FoolShare.\n\nDocumento: ${documentTitle}\n\nClicca su questo link per accedere al documento: ${shareUrl}\n\nTi ricordiamo che per accedere al documento è necessaria la registrazione sul servizio FoolShare.`,
+      html: buildEmailHtml({
+        displayName,
+        headline: 'Hai ricevuto un documento',
+        bodyText: 'ti ha inviato un documento tramite FoolShare. Clicca il pulsante qui sotto per visualizzarlo.',
+        itemTitle: documentTitle,
+        itemIcon: '&#128196;',
+        buttonText: 'Apri il documento',
+        buttonUrl: shareUrl,
+        footerNote: 'Per accedere al documento è necessario effettuare il login o registrarsi gratuitamente su FoolShare.',
+      }),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
       },
@@ -127,45 +238,18 @@ export async function sendFolderInvitation(
       to: toEmail,
       from: { email: fromEmail, name: 'FoolShare' },
       replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
-      subject: `${displayName} ti ha condiviso una cartella su FoolShare`,
-      text: `${displayName} ti ha condiviso una cartella su FoolShare.\n\nCartella: ${folderName}\n\nClicca su questo link per accedere alla cartella: ${shareUrl}\n\nSe non hai ancora un account FoolShare, dovrai registrarti per visualizzare i documenti.`,
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-          <div style="text-align: center; margin-bottom: 32px;">
-            <div style="display: inline-flex; align-items: center; gap: 8px;">
-              <div style="width: 32px; height: 32px; background: #1a1a1a; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
-                <span style="color: white; font-size: 14px; font-weight: bold;">F</span>
-              </div>
-              <span style="font-size: 18px; font-weight: 600; color: #1a1a1a;">FoolShare</span>
-            </div>
-          </div>
-          
-          <div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 32px;">
-            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 8px 0;">Cartella condivisa con te</h2>
-            <p style="color: #666; font-size: 15px; line-height: 1.5; margin: 0 0 24px 0;">
-              <strong>${displayName}</strong> ti ha condiviso una cartella su FoolShare.
-            </p>
-            
-            <div style="background: #f5f5f5; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px;">
-              <p style="margin: 0; font-size: 16px; font-weight: 600; color: #1a1a1a;">${folderName}</p>
-            </div>
-            
-            <div style="text-align: center;">
-              <a href="${shareUrl}" style="display: inline-block; background: #1a1a1a; color: white; padding: 12px 32px; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 500;">
-                Accedi alla cartella
-              </a>
-            </div>
-            
-            <p style="color: #999; font-size: 13px; line-height: 1.5; margin: 24px 0 0 0; text-align: center;">
-              Per visualizzare i documenti dovrai accedere o registrarti su FoolShare.
-            </p>
-          </div>
-          
-          <p style="color: #999; font-size: 12px; text-align: center; margin-top: 24px;">
-            Questa email è stata inviata da FoolShare. Se non ti aspettavi questa email, puoi ignorarla.
-          </p>
-        </div>
-      `,
+      subject: `${displayName} ti ha inviato una cartella tramite FoolShare`,
+      text: `${displayName} ti ha inviato una cartella tramite FoolShare.\n\nCartella: ${folderName}\n\nClicca su questo link per accedere alla cartella: ${shareUrl}\n\nTi ricordiamo che per accedere ai documenti è necessaria la registrazione sul servizio FoolShare.`,
+      html: buildEmailHtml({
+        displayName,
+        headline: 'Hai ricevuto una cartella',
+        bodyText: 'ti ha inviato una cartella con documenti tramite FoolShare. Clicca il pulsante qui sotto per visualizzarla.',
+        itemTitle: folderName,
+        itemIcon: '&#128193;',
+        buttonText: 'Apri la cartella',
+        buttonUrl: shareUrl,
+        footerNote: 'Per accedere ai documenti è necessario effettuare il login o registrarsi gratuitamente su FoolShare.',
+      }),
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },
       },
