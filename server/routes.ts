@@ -860,6 +860,7 @@ export async function registerRoutes(
         requiresSignature: effectiveSettings.requiresSignature,
         ndaText: effectiveSettings.ndaText,
         ndaTemplateFields: (doc as any).ndaTemplateFields || (effectiveSettings as any).ndaTemplateFields || null,
+        useStandardTemplate: effectiveSettings.requiresSignature && !effectiveSettings.ndaDocumentPath,
       });
     } catch (error) {
       console.error("Error fetching shared document:", error);
@@ -1457,6 +1458,12 @@ export async function registerRoutes(
         hideEmbedLink: z.enum(["true", "false"]).optional(),
         // Domain settings (Pro)
         subdomain: z.string().nullable().optional(),
+        // Company / NDA settings (available to all users)
+        companyName: z.string().nullable().optional(),
+        companyAddress: z.string().nullable().optional(),
+        companyVat: z.string().nullable().optional(),
+        companyPec: z.string().nullable().optional(),
+        companyRole: z.string().nullable().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -1575,6 +1582,11 @@ export async function registerRoutes(
         email: z.string().email(),
         name: z.string().min(1),
         templateData: z.record(z.string(), z.string()).optional(),
+        receivingCompany: z.string().optional(),
+        receivingAddress: z.string().optional(),
+        receivingVat: z.string().optional(),
+        receivingRole: z.string().optional(),
+        signingPlace: z.string().optional(),
       });
 
       const parsed = schema.safeParse(req.body);
@@ -1590,6 +1602,11 @@ export async function registerRoutes(
       const settings = await getEffectiveSettings(doc);
       if (!settings.requiresSignature) {
         return res.status(400).json({ error: "This document does not require a signature" });
+      }
+
+      const existingSignature = await storage.getSignatureRecord(shareId, parsed.data.email);
+      if (existingSignature) {
+        return res.json({ alreadySigned: true });
       }
 
       let ndaDocumentUrl: string | undefined;
@@ -1631,11 +1648,51 @@ export async function registerRoutes(
         } else {
           ndaDocumentUrl = await objectStorageService.getSignedReadUrl(settings.ndaDocumentPath, 3600);
         }
-      }
+      } else if (settings.requiresSignature) {
+        try {
+          const owner = await storage.getUserById(doc.userId);
+          const { generateStandardNdaPdf } = await import("./nda-standard-template");
+          type NdaTemplateData = import("./nda-standard-template").NdaTemplateData;
 
-      const existingSignature = await storage.getSignatureRecord(shareId, parsed.data.email);
-      if (existingSignature) {
-        return res.json({ alreadySigned: true });
+          const todayFormatted = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' });
+
+          const standardTemplateData: NdaTemplateData = {
+            disclosingCompany: owner?.companyName || `${owner?.firstName || ''} ${owner?.lastName || ''}`.trim() || 'N/A',
+            disclosingAddress: owner?.companyAddress || 'N/A',
+            disclosingVat: owner?.companyVat || 'N/A',
+            disclosingRepresentative: `${owner?.firstName || ''} ${owner?.lastName || ''}`.trim() || 'N/A',
+            disclosingRole: owner?.companyRole || 'N/A',
+            disclosingEmail: owner?.email || 'N/A',
+            receivingFullname: parsed.data.name,
+            receivingCompany: parsed.data.receivingCompany || 'N/A',
+            receivingAddress: parsed.data.receivingAddress || 'N/A',
+            receivingVat: parsed.data.receivingVat || 'N/A',
+            receivingEmail: parsed.data.email,
+            receivingRole: parsed.data.receivingRole || 'N/A',
+            effectiveDate: todayFormatted,
+            signingDate: todayFormatted,
+            signingPlace: parsed.data.signingPlace || 'N/A',
+          };
+
+          const pdfBuffer = await generateStandardNdaPdf(standardTemplateData);
+
+          let entityDir = objectStorageService.getPrivateObjectDir();
+          if (!entityDir.endsWith("/")) entityDir += "/";
+          const filledObjectId = randomUUID();
+          const fullFilledPath = `${entityDir}standard-nda/${filledObjectId}`;
+          const pathWithSlash = fullFilledPath.startsWith("/") ? fullFilledPath : `/${fullFilledPath}`;
+          const pathParts = pathWithSlash.split("/");
+          const bucketName = pathParts[1];
+          const objectName = pathParts.slice(2).join("/");
+          const bucket = objectStorageClient.bucket(bucketName);
+          const file = bucket.file(objectName);
+          await file.save(pdfBuffer, { contentType: "application/pdf" });
+          const filledPath = `/objects/standard-nda/${filledObjectId}`;
+          ndaDocumentUrl = await objectStorageService.getSignedReadUrl(filledPath, 3600);
+          ndaDocumentPathForEnvelope = filledPath;
+        } catch (standardNdaError) {
+          console.error("Error generating standard NDA template:", standardNdaError);
+        }
       }
 
       const protocol = req.headers['x-forwarded-proto'] || 'https';

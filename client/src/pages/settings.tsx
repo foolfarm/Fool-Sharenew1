@@ -26,11 +26,12 @@ import {
   Check,
   Loader2,
   ArrowLeft,
+  Building2,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { User as UserType } from "@shared/schema";
 
-type SettingsSection = "email" | "billing" | "delete" | "upload" | "appearance" | "domain";
+type SettingsSection = "email" | "billing" | "delete" | "upload" | "appearance" | "domain" | "company";
 
 export default function SettingsPage() {
   usePageMeta("Impostazioni | FoolShare", "Gestisci il tuo account, abbonamento e preferenze FoolShare.");
@@ -68,6 +69,7 @@ export default function SettingsPage() {
   ];
 
   const settingsItems = [
+    { id: "company" as const, label: "Dati Azienda / NDA", icon: Building2, pro: false },
     { id: "upload" as const, label: "Default Upload Settings", icon: FileText, pro: true },
     { id: "appearance" as const, label: "Customize Appearance", icon: Palette, pro: true },
     { id: "domain" as const, label: "Domain", icon: Globe, pro: true },
@@ -156,6 +158,7 @@ export default function SettingsPage() {
             {activeSection === "email" && <EmailSection user={userData} />}
             {activeSection === "billing" && <BillingSection user={userData} isPro={isPro} />}
             {activeSection === "delete" && <DeleteSection />}
+            {activeSection === "company" && <CompanySection user={userData} />}
             {activeSection === "upload" && <UploadSettingsSection user={userData} isPro={isPro} />}
             {activeSection === "appearance" && <AppearanceSection user={userData} isPro={isPro} />}
             {activeSection === "domain" && <DomainSection user={userData} isPro={isPro} />}
@@ -778,6 +781,112 @@ function DomainSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
         >
           {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
           Save
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CompanySection({ user }: { user?: UserType }) {
+  const { toast } = useToast();
+  const [companyName, setCompanyName] = useState(user?.companyName || "");
+  const [companyAddress, setCompanyAddress] = useState(user?.companyAddress || "");
+  const [companyVat, setCompanyVat] = useState(user?.companyVat || "");
+  const [companyPec, setCompanyPec] = useState(user?.companyPec || "");
+  const [companyRole, setCompanyRole] = useState(user?.companyRole || "");
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PATCH", "/api/user/settings", {
+        companyName: companyName || null,
+        companyAddress: companyAddress || null,
+        companyVat: companyVat || null,
+        companyPec: companyPec || null,
+        companyRole: companyRole || null,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Salvato", description: "I dati aziendali sono stati aggiornati." });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile salvare i dati aziendali.", variant: "destructive" });
+    },
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Dati Azienda</CardTitle>
+        <CardDescription>
+          Questi dati verranno utilizzati come parte divulgante nel template NDA standard.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label>Società</Label>
+          <Input
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            placeholder="Nome della società"
+            data-testid="input-company-name"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Sede Legale</Label>
+          <Input
+            value={companyAddress}
+            onChange={(e) => setCompanyAddress(e.target.value)}
+            placeholder="Indirizzo della sede legale"
+            data-testid="input-company-address"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>P.IVA / C.F.</Label>
+          <Input
+            value={companyVat}
+            onChange={(e) => setCompanyVat(e.target.value)}
+            placeholder="Partita IVA o Codice Fiscale"
+            data-testid="input-company-vat"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>PEC</Label>
+          <Input
+            value={companyPec}
+            onChange={(e) => setCompanyPec(e.target.value)}
+            placeholder="Indirizzo PEC (opzionale)"
+            data-testid="input-company-pec"
+          />
+          <p className="text-sm text-muted-foreground">Opzionale, non tutte le aziende hanno una PEC.</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Ruolo del rappresentante</Label>
+          <Input
+            value={companyRole}
+            onChange={(e) => setCompanyRole(e.target.value)}
+            placeholder="es. CEO, CTO, Amministratore Delegato"
+            data-testid="input-company-role"
+          />
+        </div>
+
+        <p className="text-sm text-muted-foreground">
+          Il rappresentante legale sarà il tuo nome ({user?.firstName} {user?.lastName}) e l'email sarà quella del tuo account.
+        </p>
+
+        <Button
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending}
+          className="w-full"
+          data-testid="button-save-company"
+        >
+          {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          Salva
         </Button>
       </CardContent>
     </Card>

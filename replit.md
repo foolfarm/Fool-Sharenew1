@@ -108,12 +108,19 @@ RESTful API endpoints under `/api/`:
 Documents/folders can require legally binding MNDA signatures via SignatureAPI:
 1. Document owner enables `requiresSignature` (depends on `requiresNda`)
 2. Viewer is prompted to enter name and email
-3. Server creates SignatureAPI envelope with MNDA template
-4. **Auto-detection**: When a custom NDA PDF is uploaded without manual signature field configuration, the system automatically parses the PDF using pdfjs-dist to find "(firma)" or "signature" text and places signature fields at those locations
-5. Signing ceremony is embedded via iframe with postMessage event handling
-6. On completion, webhook updates signature record status
-7. Signature verified server-side before granting document access
-8. Service implemented in `server/signatureapi.ts`, detection in `server/pdf-signature-detector.ts`
+3. **Standard NDA Template**: When no custom NDA document is uploaded, the system uses a professional bilingual (IT/EN) NDA template generated via pdfkit (`server/nda-standard-template.ts`)
+   - Disclosing party data comes from document owner's company profile (Settings → Dati Azienda)
+   - Receiving party data is collected from the signer via a pre-fill form (company, address, VAT, role, signing place)
+   - The filled PDF is generated per-signing, keeping the template invariant
+   - Users table stores company fields: companyName, companyAddress, companyVat, companyPec, companyRole
+4. **Custom NDA**: When a custom NDA PDF is uploaded, it can use auto-detected template fields or signature field detection
+5. **Auto-detection**: When a custom NDA PDF is uploaded without manual signature field configuration, the system automatically parses the PDF using pdfjs-dist to find "(firma)" or "signature" text and places signature fields at those locations
+6. **Template field detection**: `server/pdf-template-detector.ts` detects {{campo}}, [campo], and Label:___ patterns in uploaded PDFs
+7. **Template filling**: `server/pdf-template-filler.ts` fills detected fields with signer data using pdf-lib
+8. Signing ceremony is embedded via iframe with postMessage event handling
+9. On completion, webhook updates signature record status
+10. Signature verified server-side before granting document access
+11. Service implemented in `server/signatureapi.ts`, detection in `server/pdf-signature-detector.ts`
 
 ### NDA Enforcement
 Documents can require NDA acceptance before viewing:

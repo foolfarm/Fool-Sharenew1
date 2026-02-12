@@ -27,9 +27,18 @@ interface SignatureModalProps {
   documentTitle: string;
   onSignatureComplete: (signerEmail: string) => void;
   ndaTemplateFields?: string | null;
+  useStandardTemplate?: boolean;
 }
 
-export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onSignatureComplete, ndaTemplateFields }: SignatureModalProps) {
+const STANDARD_FIELDS = [
+  { key: "receivingCompany", label: "Società / Company" },
+  { key: "receivingAddress", label: "Indirizzo / Address" },
+  { key: "receivingVat", label: "P.IVA o Codice Fiscale" },
+  { key: "receivingRole", label: "Ruolo / Title" },
+  { key: "signingPlace", label: "Luogo di firma / Signing Place" },
+];
+
+export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onSignatureComplete, ndaTemplateFields, useStandardTemplate }: SignatureModalProps) {
   const { toast } = useToast();
   const [step, setStep] = useState<"form" | "template" | "signing">("form");
   const [name, setName] = useState("");
@@ -37,6 +46,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
   const [ceremonyUrl, setCeremonyUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [templateData, setTemplateData] = useState<Record<string, string>>({});
+  const [standardData, setStandardData] = useState<Record<string, string>>({});
 
   const parsedTemplateFields: TemplateField[] = (() => {
     if (!ndaTemplateFields) return [];
@@ -110,7 +120,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
   const handleFormSubmit = () => {
     if (!name.trim() || !email.trim()) return;
 
-    if (hasTemplateFields) {
+    if (useStandardTemplate || hasTemplateFields) {
       setStep("template");
     } else {
       handleRequestSignature();
@@ -124,7 +134,14 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         name: name.trim(),
         email: email.trim(),
       };
-      if (tplData && Object.keys(tplData).length > 0) {
+
+      if (useStandardTemplate) {
+        body.receivingCompany = standardData.receivingCompany;
+        body.receivingAddress = standardData.receivingAddress;
+        body.receivingVat = standardData.receivingVat;
+        body.receivingRole = standardData.receivingRole;
+        body.signingPlace = standardData.signingPlace;
+      } else if (tplData && Object.keys(tplData).length > 0) {
         body.templateData = tplData;
       }
 
@@ -153,18 +170,33 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
   };
 
   const handleTemplateSubmit = () => {
-    const missingRequired = parsedTemplateFields.filter(
-      (f) => f.required && (!templateData[f.key] || templateData[f.key].trim() === "")
-    );
-    if (missingRequired.length > 0) {
-      toast({
-        title: "Campi obbligatori mancanti",
-        description: `Compila il campo "${missingRequired[0].label}"`,
-        variant: "destructive",
-      });
-      return;
+    if (useStandardTemplate) {
+      const missingStandard = STANDARD_FIELDS.filter(
+        (f) => !standardData[f.key] || standardData[f.key].trim() === ""
+      );
+      if (missingStandard.length > 0) {
+        toast({
+          title: "Campi obbligatori mancanti",
+          description: `Compila il campo "${missingStandard[0].label}"`,
+          variant: "destructive",
+        });
+        return;
+      }
+      handleRequestSignature();
+    } else {
+      const missingRequired = parsedTemplateFields.filter(
+        (f) => f.required && (!templateData[f.key] || templateData[f.key].trim() === "")
+      );
+      if (missingRequired.length > 0) {
+        toast({
+          title: "Campi obbligatori mancanti",
+          description: `Compila il campo "${missingRequired[0].label}"`,
+          variant: "destructive",
+        });
+        return;
+      }
+      handleRequestSignature(templateData);
     }
-    handleRequestSignature(templateData);
   };
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -174,6 +206,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
       setEmail("");
       setCeremonyUrl(null);
       setTemplateData({});
+      setStandardData({});
     }
     onOpenChange(isOpen);
   };
@@ -183,7 +216,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
       case "form":
         return "Firma NDA richiesta";
       case "template":
-        return "Compila i campi del documento";
+        return useStandardTemplate ? "Dati della parte ricevente" : "Compila i campi del documento";
       case "signing":
         return "Firma il documento";
     }
@@ -194,7 +227,9 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
       case "form":
         return `Per visualizzare "${documentTitle}" è necessario firmare un accordo di non divulgazione (NDA).`;
       case "template":
-        return "Compila i seguenti campi prima di procedere alla firma.";
+        return useStandardTemplate
+          ? "Inserisci i dati della parte ricevente per generare l'NDA."
+          : "Compila i seguenti campi prima di procedere alla firma.";
       case "signing":
         return "Completa la firma per accedere al documento.";
     }
@@ -252,7 +287,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Preparazione...
                   </>
-                ) : hasTemplateFields ? (
+                ) : (useStandardTemplate || hasTemplateFields) ? (
                   "Continua"
                 ) : (
                   "Procedi alla firma"
@@ -265,24 +300,45 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         {step === "template" && (
           <div className="space-y-4 mt-4">
             <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
-              {parsedTemplateFields.map((field) => (
-                <div key={field.key} className="space-y-1">
-                  <Label htmlFor={`template-${field.key}`}>
-                    {field.label}
-                    {field.required && <span className="text-destructive ml-1">*</span>}
-                  </Label>
-                  <Input
-                    id={`template-${field.key}`}
-                    type={field.type === "date" ? "date" : field.type === "email" ? "email" : "text"}
-                    value={templateData[field.key] || ""}
-                    onChange={(e) =>
-                      setTemplateData((prev) => ({ ...prev, [field.key]: e.target.value }))
-                    }
-                    placeholder={field.label}
-                    data-testid={`input-template-${field.key}`}
-                  />
-                </div>
-              ))}
+              {useStandardTemplate ? (
+                STANDARD_FIELDS.map((field) => (
+                  <div key={field.key} className="space-y-1">
+                    <Label htmlFor={`standard-${field.key}`}>
+                      {field.label}
+                      <span className="text-destructive ml-1">*</span>
+                    </Label>
+                    <Input
+                      id={`standard-${field.key}`}
+                      type="text"
+                      value={standardData[field.key] || ""}
+                      onChange={(e) =>
+                        setStandardData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                      }
+                      placeholder={field.label}
+                      data-testid={`input-standard-${field.key}`}
+                    />
+                  </div>
+                ))
+              ) : (
+                parsedTemplateFields.map((field) => (
+                  <div key={field.key} className="space-y-1">
+                    <Label htmlFor={`template-${field.key}`}>
+                      {field.label}
+                      {field.required && <span className="text-destructive ml-1">*</span>}
+                    </Label>
+                    <Input
+                      id={`template-${field.key}`}
+                      type={field.type === "date" ? "date" : field.type === "email" ? "email" : "text"}
+                      value={templateData[field.key] || ""}
+                      onChange={(e) =>
+                        setTemplateData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                      }
+                      placeholder={field.label}
+                      data-testid={`input-template-${field.key}`}
+                    />
+                  </div>
+                ))
+              )}
             </div>
             <div className="flex gap-3 pt-2">
               <Button

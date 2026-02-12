@@ -528,9 +528,9 @@ export function EditDocumentModal({
 
             {requiresSignature && (
               <div className="p-3 border rounded-lg space-y-3">
-                <Label>Documento NDA (PDF)</Label>
+                <Label>Documento NDA personalizzato (opzionale)</Label>
                 <p className="text-xs text-muted-foreground">
-                  Carica il tuo documento NDA in formato PDF. Aggiungi il testo [[signer_signature]] nel PDF dove vuoi che appaia la firma.
+                  Se non carichi un documento, verrà utilizzato il template NDA standard bilingue (IT/EN) con i dati della tua azienda compilati automaticamente dalle impostazioni del profilo. Puoi caricare un tuo PDF personalizzato con il testo [[signer_signature]] dove vuoi che appaia la firma.
                 </p>
                 <div className="flex items-center gap-2">
                   <label className="flex-1">

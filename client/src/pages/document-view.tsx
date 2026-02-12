@@ -792,6 +792,7 @@ export default function DocumentViewPage() {
               shareId={shareId!}
               documentTitle={document.title}
               ndaTemplateFields={(document as any).ndaTemplateFields || null}
+              useStandardTemplate={(document as any).useStandardTemplate}
               onSignatureComplete={(email) => {
                 setSignerEmail(email);
               }}
