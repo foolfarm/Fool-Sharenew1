@@ -1708,6 +1708,8 @@ export async function registerRoutes(
 
       const ndaText = settings.ndaText || "This document is confidential. By signing, you agree not to disclose, copy, or distribute its content to any third party without prior written consent.";
 
+      const isStandardTemplate = settings.requiresSignature && !settings.ndaDocumentPath;
+
       const result = await signatureApiService.createNdaEnvelope({
         signerEmail: parsed.data.email,
         signerName: parsed.data.name,
@@ -1717,6 +1719,7 @@ export async function registerRoutes(
         signatureFields: settings.signatureFields,
         shareId,
         appDomain,
+        useStandardTemplate: isStandardTemplate,
       });
 
       await storage.createSignatureRecord({

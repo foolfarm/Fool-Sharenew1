@@ -29,6 +29,7 @@ export class SignatureAPIService {
     signatureFields?: string | null;
     shareId: string;
     appDomain: string;
+    useStandardTemplate?: boolean;
   }): Promise<{ envelopeId: string; ceremonyUrl: string }> {
     let documentUrl: string;
 
@@ -66,6 +67,14 @@ export class SignatureAPIService {
         top: field.top,
         left: field.left,
       }));
+    } else if (params.ndaDocumentUrl && params.useStandardTemplate) {
+      places = [
+        {
+          key: "signer_signature",
+          type: "signature",
+          recipient_key: "signer",
+        },
+      ];
     } else if (params.ndaDocumentUrl) {
       let autoDetected = false;
 
