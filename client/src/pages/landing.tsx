@@ -2,14 +2,44 @@ import { useState, useCallback } from "react";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Upload, Check, X, ArrowRight, Zap, Lock, BarChart3, LayoutDashboard } from "lucide-react";
+import {
+  FileText,
+  Upload,
+  Check,
+  ArrowRight,
+  Zap,
+  Lock,
+  BarChart3,
+  LayoutDashboard,
+  FolderOpen,
+  PenTool,
+  Shield,
+  Globe,
+  Clock,
+  CheckCircle2,
+  Eye,
+  Users,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 
+function scrollToSection(id: string) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 export default function LandingPage() {
-  usePageMeta("FoolShare - Condivisione Documenti Sicura e Professionale", "Condividi documenti PDF, PowerPoint, Excel e Word in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti.");
+  usePageMeta(
+    "FoolShare - Condivisione Documenti Sicura e Professionale",
+    "Condividi documenti PDF, PowerPoint, Excel e Word in modo sicuro con accesso controllato, firma NDA digitale, analytics avanzati e link condivisibili. La piattaforma professionale per aziende e professionisti."
+  );
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploadState, setUploadState] = useState<"idle" | "uploading" | "complete">("idle");
@@ -28,37 +58,13 @@ export default function LandingPage() {
     }
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragActive(false);
 
-    const droppedFile = e.dataTransfer.files?.[0];
-    const acceptedTypes = [
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-      "application/vnd.ms-powerpoint",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "application/vnd.ms-excel",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "application/msword",
-    ];
-    const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
-    const ext = droppedFile?.name?.toLowerCase().match(/\.[^.]+$/)?.[0];
-    if (droppedFile && (acceptedTypes.includes(droppedFile.type) || (ext && acceptedExts.includes(ext)))) {
-      handleUpload(droppedFile);
-    } else {
-      toast({
-        title: "Formato non valido",
-        description: "Formati supportati: PDF, PowerPoint, Excel, Word",
-        variant: "destructive",
-      });
-    }
-  }, [toast]);
-
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
+      const droppedFile = e.dataTransfer.files?.[0];
       const acceptedTypes = [
         "application/pdf",
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -69,9 +75,9 @@ export default function LandingPage() {
         "application/msword",
       ];
       const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
-      const ext = selectedFile.name.toLowerCase().match(/\.[^.]+$/)?.[0];
-      if (acceptedTypes.includes(selectedFile.type) || (ext && acceptedExts.includes(ext))) {
-        handleUpload(selectedFile);
+      const ext = droppedFile?.name?.toLowerCase().match(/\.[^.]+$/)?.[0];
+      if (droppedFile && (acceptedTypes.includes(droppedFile.type) || (ext && acceptedExts.includes(ext)))) {
+        handleUpload(droppedFile);
       } else {
         toast({
           title: "Formato non valido",
@@ -79,8 +85,38 @@ export default function LandingPage() {
           variant: "destructive",
         });
       }
-    }
-  }, [toast]);
+    },
+    [toast]
+  );
+
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const selectedFile = e.target.files?.[0];
+      if (selectedFile) {
+        const acceptedTypes = [
+          "application/pdf",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "application/vnd.ms-powerpoint",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/msword",
+        ];
+        const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
+        const ext = selectedFile.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+        if (acceptedTypes.includes(selectedFile.type) || (ext && acceptedExts.includes(ext))) {
+          handleUpload(selectedFile);
+        } else {
+          toast({
+            title: "Formato non valido",
+            description: "Formati supportati: PDF, PowerPoint, Excel, Word",
+            variant: "destructive",
+          });
+        }
+      }
+    },
+    [toast]
+  );
 
   const handleUpload = async (uploadFile: File) => {
     setFile(uploadFile);
@@ -154,6 +190,36 @@ export default function LandingPage() {
     }
   };
 
+  const features = [
+    {
+      icon: Lock,
+      title: "Condivisione Sicura",
+      description: "Proteggi i tuoi documenti con NDA digitali, firme elettroniche e accesso controllato",
+    },
+    {
+      icon: BarChart3,
+      title: "Analytics Avanzati",
+      description: "Monitora chi visualizza i tuoi documenti, per quanto tempo e da dove",
+    },
+    {
+      icon: FolderOpen,
+      title: "Data Room Professionale",
+      description: "Organizza documenti in cartelle condivisibili con permessi granulari",
+    },
+    {
+      icon: PenTool,
+      title: "Firma NDA Digitale",
+      description: "Richiedi firma NDA legalmente vincolante prima dell'accesso ai documenti",
+    },
+  ];
+
+  const trustPoints = [
+    { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i documenti" },
+    { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy" },
+    { icon: PenTool, title: "Firma Legalmente Vincolante", description: "NDA con valore legale riconosciuto" },
+    { icon: Clock, title: "99.9% Uptime", description: "Infrastruttura affidabile e sempre disponibile" },
+  ];
+
   const freeFeatures = [
     "Upload 1 documento",
     "Link condivisibili",
@@ -172,17 +238,41 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-16 gap-4">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
+              <div className="w-8 h-8 rounded-md bg-foreground flex items-center justify-center">
                 <FileText className="w-4 h-4 text-background" />
               </div>
               <span className="font-semibold text-lg tracking-tight">FoolShare</span>
             </Link>
-            <div className="flex items-center gap-2">
+
+            <div className="hidden md:flex items-center gap-6">
+              <button
+                onClick={() => scrollToSection("funzionalita")}
+                className="text-sm text-muted-foreground transition-colors"
+                data-testid="nav-funzionalita"
+              >
+                Funzionalita
+              </button>
+              <button
+                onClick={() => scrollToSection("prezzi")}
+                className="text-sm text-muted-foreground transition-colors"
+                data-testid="nav-prezzi"
+              >
+                Prezzi
+              </button>
+              <button
+                onClick={() => scrollToSection("sicurezza")}
+                className="text-sm text-muted-foreground transition-colors"
+                data-testid="nav-sicurezza"
+              >
+                Sicurezza
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
               <ThemeToggle />
               {user ? (
                 <Link href="/dashboard">
@@ -212,136 +302,214 @@ export default function LandingPage() {
       </nav>
 
       <main>
-        {/* Hero */}
-        <section className="pt-32 pb-20 px-6">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-6">
+        <section className="relative pt-40 pb-28 px-6 overflow-hidden">
+          <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full blur-3xl opacity-10 bg-primary pointer-events-none" />
+          <div className="absolute top-40 left-1/4 w-[300px] h-[300px] rounded-full blur-3xl opacity-5 bg-muted-foreground pointer-events-none" />
+
+          <div className="relative max-w-4xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-8">
               <Zap className="w-3 h-3" />
-              Condividi documenti in pochi secondi
+              Piattaforma di condivisione documenti professionale
             </div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.1] mb-5">
+
+            <h1
+              className="text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.08] mb-6"
+              style={{ letterSpacing: "-0.03em" }}
+            >
               Condividi documenti
               <br />
-              <span className="text-muted-foreground">in modo professionale</span>
+              <span className="text-muted-foreground">con sicurezza professionale</span>
             </h1>
-            <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-10">
-              Carica Documenti e crea Data Room ottieni un link e condividi. 
-              Traccia le visualizzazioni e proteggi i tuoi documenti con firma.
+
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
+              La piattaforma sicura per professionisti e aziende. Condividi documenti con NDA digitali, analytics
+              avanzati e accesso controllato.
             </p>
 
-            {/* Upload Area */}
-            <div className="max-w-lg mx-auto">
-              <div
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onDragOver={handleDrag}
-                onDrop={handleDrop}
-                className={`
-                  relative rounded-2xl transition-all duration-200
-                  ${dragActive 
-                    ? "bg-muted ring-2 ring-foreground ring-offset-2 ring-offset-background" 
-                    : "bg-muted/40 hover:bg-muted/60"
-                  }
-                  ${uploadState !== "idle" ? "pointer-events-none" : "cursor-pointer"}
-                `}
+            <div className="flex items-center justify-center gap-3 flex-wrap mb-10">
+              <Link href={user ? "/dashboard" : "/auth"}>
+                <Button size="lg" data-testid="button-cta-hero">
+                  Inizia gratis
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => scrollToSection("funzionalita")}
+                data-testid="button-scopri"
               >
-                <div className="p-10">
-                  {uploadState === "idle" && (
-                    <>
-                      <input
-                        type="file"
-                        accept=".pdf,.pptx,.ppt,.xlsx,.xls,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
-                        onChange={handleFileSelect}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        data-testid="input-file-upload-hero"
-                      />
-                      <div className="w-14 h-14 rounded-xl bg-background border flex items-center justify-center mx-auto mb-5">
-                        <Upload className="w-6 h-6" />
-                      </div>
-                      <p className="text-base font-medium mb-1.5">
-                        Trascina qui il tuo documento
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        oppure clicca per selezionare un file
-                      </p>
-                    </>
-                  )}
+                Scopri di piu
+              </Button>
+            </div>
 
-                  {uploadState === "uploading" && file && (
-                    <div className="space-y-5">
-                      <div className="w-14 h-14 rounded-xl bg-background border flex items-center justify-center mx-auto animate-pulse">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-sm truncate max-w-xs mx-auto">{file.name}</p>
-                        <p className="text-xs text-muted-foreground mt-1.5">Caricamento in corso...</p>
-                      </div>
-                      <div className="max-w-xs mx-auto">
-                        <Progress value={progress} className="h-1.5" />
-                      </div>
-                    </div>
-                  )}
-
-                  {uploadState === "complete" && file && (
-                    <div className="space-y-4">
-                      <div className="w-14 h-14 rounded-xl bg-foreground flex items-center justify-center mx-auto">
-                        <Check className="w-6 h-6 text-background" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-sm">Caricato con successo!</p>
-                        <p className="text-xs text-muted-foreground mt-1">Reindirizzamento...</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <p className="text-center text-xs text-muted-foreground mt-4">
-                PDF, PowerPoint, Excel, Word • Fino a 50MB
-              </p>
+            <div className="flex items-center justify-center gap-6 flex-wrap text-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <Check className="w-4 h-4" />
+                Nessuna carta di credito
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Check className="w-4 h-4" />
+                Setup in 30 secondi
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Check className="w-4 h-4" />
+                GDPR compliant
+              </span>
             </div>
           </div>
         </section>
 
-        {/* Features */}
-        <section className="py-20 px-6 border-t">
+        <section id="upload" className="pb-28 px-6">
+          <div className="max-w-xl mx-auto">
+            <Card className="rounded-2xl">
+              <CardContent className="p-0">
+                <div
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                  className={`
+                    relative rounded-2xl transition-all duration-200
+                    ${
+                      dragActive
+                        ? "bg-muted ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                        : "bg-muted/40"
+                    }
+                    ${uploadState !== "idle" ? "pointer-events-none" : "cursor-pointer"}
+                  `}
+                >
+                  <div className="p-10">
+                    {uploadState === "idle" && (
+                      <>
+                        <input
+                          type="file"
+                          accept=".pdf,.pptx,.ppt,.xlsx,.xls,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
+                          onChange={handleFileSelect}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                          data-testid="input-file-upload-hero"
+                        />
+                        <div className="w-14 h-14 rounded-md bg-background border flex items-center justify-center mx-auto mb-5">
+                          <Upload className="w-6 h-6" />
+                        </div>
+                        <p className="text-base font-medium mb-1.5 text-center">Trascina qui il tuo documento</p>
+                        <p className="text-sm text-muted-foreground text-center">
+                          oppure clicca per selezionare un file
+                        </p>
+                      </>
+                    )}
+
+                    {uploadState === "uploading" && file && (
+                      <div className="space-y-5">
+                        <div className="w-14 h-14 rounded-md bg-background border flex items-center justify-center mx-auto animate-pulse">
+                          <FileText className="w-6 h-6" />
+                        </div>
+                        <div className="text-center">
+                          <p className="font-medium text-sm truncate max-w-xs mx-auto">{file.name}</p>
+                          <p className="text-xs text-muted-foreground mt-1.5">Caricamento in corso...</p>
+                        </div>
+                        <div className="max-w-xs mx-auto">
+                          <Progress value={progress} className="h-1.5" />
+                        </div>
+                      </div>
+                    )}
+
+                    {uploadState === "complete" && file && (
+                      <div className="space-y-4">
+                        <div className="w-14 h-14 rounded-md bg-foreground flex items-center justify-center mx-auto">
+                          <Check className="w-6 h-6 text-background" />
+                        </div>
+                        <div className="text-center">
+                          <p className="font-medium text-sm">Caricato con successo!</p>
+                          <p className="text-xs text-muted-foreground mt-1">Reindirizzamento...</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <p className="text-center text-xs text-muted-foreground mt-4">
+              PDF, PowerPoint, Excel, Word - Fino a 50MB
+            </p>
+          </div>
+        </section>
+
+        <section id="funzionalita" className="py-28 px-6">
           <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-14">
-              <h2 className="text-2xl font-semibold mb-3">Come funziona</h2>
-              <p className="text-muted-foreground">
-                Tre semplici passaggi per condividere i tuoi documenti
+            <div className="text-center mb-16">
+              <Badge variant="secondary" className="mb-4">
+                Funzionalita
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Tutto cio di cui hai bisogno
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+                Strumenti professionali per condividere e proteggere i tuoi documenti piu importanti
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="text-center p-6">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
-                  <Upload className="w-5 h-5" />
+            <div className="grid md:grid-cols-2 gap-6">
+              {features.map((feature, index) => {
+                const Icon = feature.icon;
+                return (
+                  <Card key={index} className="rounded-md">
+                    <CardContent className="p-6">
+                      <div className="flex gap-4">
+                        <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-base mb-1.5">{feature.title}</h3>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-28 px-6 border-t">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Come funziona
+              </h2>
+              <p className="text-lg text-muted-foreground">Tre semplici passaggi per condividere i tuoi documenti</p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-8 relative">
+              <div className="hidden md:block absolute top-10 left-[20%] right-[20%] h-px bg-border" />
+
+              <div className="text-center relative">
+                <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
+                  1
                 </div>
-                <div className="text-xs font-medium text-muted-foreground mb-2">01</div>
-                <h3 className="font-medium mb-2">Carica</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="font-semibold mb-2">Carica</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
                   Trascina il tuo documento o selezionalo dal dispositivo
                 </p>
               </div>
-              
-              <div className="text-center p-6">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
-                  <Lock className="w-5 h-5" />
+
+              <div className="text-center relative">
+                <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
+                  2
                 </div>
-                <div className="text-xs font-medium text-muted-foreground mb-2">02</div>
-                <h3 className="font-medium mb-2">Configura</h3>
-                <p className="text-sm text-muted-foreground">
-                  Imposta visibilità, permessi e richiedi firma NDA
+                <h3 className="font-semibold mb-2">Configura</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Imposta visibilita, permessi e richiedi firma NDA
                 </p>
               </div>
-              
-              <div className="text-center p-6">
-                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
-                  <BarChart3 className="w-5 h-5" />
+
+              <div className="text-center relative">
+                <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
+                  3
                 </div>
-                <div className="text-xs font-medium text-muted-foreground mb-2">03</div>
-                <h3 className="font-medium mb-2">Condividi</h3>
-                <p className="text-sm text-muted-foreground">
+                <h3 className="font-semibold mb-2">Condividi</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
                   Ottieni il link e monitora visualizzazioni e download
                 </p>
               </div>
@@ -349,92 +517,124 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Pricing */}
-        <section className="py-20 px-6 bg-muted/30">
+        <section id="sicurezza" className="py-28 px-6 bg-muted/20">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-16">
+              <Badge variant="secondary" className="mb-4">
+                Sicurezza
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Progettato per professionisti e aziende
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+                Sicurezza di livello enterprise per i tuoi documenti piu sensibili
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {trustPoints.map((point, index) => {
+                const Icon = point.icon;
+                return (
+                  <Card key={index} className="rounded-md text-center">
+                    <CardContent className="p-6">
+                      <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center mx-auto mb-4">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <h3 className="font-semibold text-sm mb-1.5">{point.title}</h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{point.description}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section id="prezzi" className="py-28 px-6">
           <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-2xl font-semibold mb-3">Prezzi semplici</h2>
-              <p className="text-muted-foreground">
+            <div className="text-center mb-16">
+              <Badge variant="secondary" className="mb-4">
+                Prezzi
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Prezzi semplici e trasparenti
+              </h2>
+              <p className="text-lg text-muted-foreground">
                 Inizia gratis, passa a Premium quando ne hai bisogno
               </p>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-              {/* Free */}
-              <div className="rounded-2xl border bg-background p-7">
-                <div className="mb-6">
-                  <h3 className="font-medium text-lg">Free</h3>
-                  <div className="mt-2 flex items-baseline gap-1">
-                    <span className="text-3xl font-semibold">€0</span>
-                    <span className="text-muted-foreground">/mese</span>
+              <Card className="rounded-md">
+                <CardContent className="p-7">
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-lg">Free</h3>
+                    <div className="mt-2 flex items-baseline gap-1 flex-wrap">
+                      <span className="text-4xl font-semibold">€0</span>
+                      <span className="text-muted-foreground">/mese</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-2">Perfetto per iniziare</p>
+                    <p className="text-xs text-muted-foreground mt-1">4 funzionalita</p>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Perfetto per iniziare
-                  </p>
-                </div>
-                <ul className="space-y-3 mb-7">
-                  {freeFeatures.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2.5 text-sm">
-                      <Check className="w-4 h-4 text-muted-foreground" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link href={user ? "/dashboard" : "/auth"} className="block">
-                  <Button variant="outline" className="w-full" data-testid="button-plan-free">
-                    {user ? "Vai alla Dashboard" : "Inizia gratis"}
-                  </Button>
-                </Link>
-              </div>
+                  <ul className="space-y-3 mb-7">
+                    {freeFeatures.map((feature, i) => (
+                      <li key={i} className="flex items-center gap-2.5 text-sm">
+                        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={user ? "/dashboard" : "/auth"} className="block">
+                    <Button variant="outline" className="w-full" data-testid="button-plan-free">
+                      {user ? "Vai alla Dashboard" : "Inizia gratis"}
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
 
-              {/* Premium */}
-              <div className="rounded-2xl bg-foreground text-background p-7 relative">
+              <Card className="rounded-md ring-2 ring-foreground relative">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="bg-background text-foreground text-xs font-medium px-3 py-1 rounded-full">
-                    Consigliato
-                  </span>
+                  <Badge variant="default">Consigliato</Badge>
                 </div>
-                <div className="mb-6">
-                  <h3 className="font-medium text-lg">Premium</h3>
-                  <div className="mt-2 flex items-baseline gap-1">
-                    <span className="text-3xl font-semibold">€99</span>
-                    <span className="opacity-70">/mese</span>
+                <CardContent className="p-7">
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-lg">Premium</h3>
+                    <div className="mt-2 flex items-baseline gap-1 flex-wrap">
+                      <span className="text-4xl font-semibold">€99</span>
+                      <span className="text-muted-foreground">/mese</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-2">Per professionisti e team</p>
+                    <p className="text-xs text-muted-foreground mt-1">Tutto + 6 funzionalita premium</p>
                   </div>
-                  <p className="text-sm opacity-70 mt-2">
-                    Per professionisti e team
-                  </p>
-                </div>
-                <ul className="space-y-3 mb-7">
-                  {premiumFeatures.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2.5 text-sm">
-                      <Check className="w-4 h-4 opacity-70" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link href={user ? "/settings" : "/auth"} className="block">
-                  <Button 
-                    variant="secondary" 
-                    className="w-full bg-background text-foreground hover:bg-background/90" 
-                    data-testid="button-plan-premium"
-                  >
-                    {user ? "Gestisci Piano" : "Prova Premium"}
-                    <ArrowRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </Link>
-              </div>
+                  <ul className="space-y-3 mb-7">
+                    {premiumFeatures.map((feature, i) => (
+                      <li key={i} className="flex items-center gap-2.5 text-sm">
+                        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={user ? "/settings" : "/auth"} className="block">
+                    <Button className="w-full" data-testid="button-plan-premium">
+                      {user ? "Gestisci Piano" : "Prova Premium"}
+                      <ArrowRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </section>
 
-        {/* CTA */}
-        <section className="py-20 px-6 border-t">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-2xl font-semibold mb-3">
-              Pronto a condividere?
+        <section className="py-28 px-6 bg-muted/30">
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="text-3xl sm:text-4xl font-semibold mb-4" style={{ letterSpacing: "-0.02em" }}>
+              Pronto a condividere
+              <br />
+              <span className="text-muted-foreground">in modo professionale?</span>
             </h2>
-            <p className="text-muted-foreground mb-8">
-              Inizia subito, è gratuito. Nessuna carta di credito richiesta.
+            <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
+              Inizia subito, e gratuito. Nessuna carta di credito richiesta.
             </p>
             <Link href={user ? "/dashboard" : "/auth"}>
               <Button size="lg" data-testid="button-cta-bottom">
@@ -446,18 +646,83 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t py-8 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-foreground flex items-center justify-center">
-              <FileText className="w-3.5 h-3.5 text-background" />
+      <footer className="border-t py-16 px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
+            <div className="col-span-2 md:col-span-1">
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="w-7 h-7 rounded-md bg-foreground flex items-center justify-center">
+                  <FileText className="w-3.5 h-3.5 text-background" />
+                </div>
+                <span className="font-semibold">FoolShare</span>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                La piattaforma professionale per la condivisione sicura di documenti.
+              </p>
             </div>
-            <span className="font-medium">FoolShare</span>
+
+            <div>
+              <h4 className="font-semibold text-sm mb-3">Prodotto</h4>
+              <ul className="space-y-2">
+                <li>
+                  <button
+                    onClick={() => scrollToSection("funzionalita")}
+                    className="text-sm text-muted-foreground transition-colors"
+                  >
+                    Funzionalita
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => scrollToSection("prezzi")}
+                    className="text-sm text-muted-foreground transition-colors"
+                  >
+                    Prezzi
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => scrollToSection("sicurezza")}
+                    className="text-sm text-muted-foreground transition-colors"
+                  >
+                    Sicurezza
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-sm mb-3">Legale</h4>
+              <ul className="space-y-2">
+                <li>
+                  <span className="text-sm text-muted-foreground">Privacy</span>
+                </li>
+                <li>
+                  <span className="text-sm text-muted-foreground">Termini</span>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-sm mb-3">Supporto</h4>
+              <ul className="space-y-2">
+                <li>
+                  <span className="text-sm text-muted-foreground">Contatti</span>
+                </li>
+                <li>
+                  <span className="text-sm text-muted-foreground">FAQ</span>
+                </li>
+              </ul>
+            </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} FoolShare. Tutti i diritti riservati.
-          </p>
+
+          <Separator className="mb-8" />
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              © {new Date().getFullYear()} FoolShare. Tutti i diritti riservati.
+            </p>
+          </div>
         </div>
       </footer>
     </div>
