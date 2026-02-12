@@ -96,6 +96,9 @@ export async function sendDocumentInvitation(
           </p>
         </div>
       `,
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
     };
 
     await client.send(msg);
@@ -161,6 +164,9 @@ export async function sendFolderInvitation(
           </p>
         </div>
       `,
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
     };
 
     await client.send(msg);
