@@ -401,6 +401,29 @@ export async function registerRoutes(
       }
 
       const updated = await storage.updateDocument(req.params.id, updateData);
+
+      if (updated && updated.visibility === "limited" && updated.allowedEmails?.length) {
+        const previousEmails = (doc.allowedEmails || []).map((e: string) => e.toLowerCase().trim());
+        const newEmails = updated.allowedEmails.filter(
+          (email: string) => !previousEmails.includes(email.toLowerCase().trim())
+        );
+        
+        if (newEmails.length > 0) {
+          const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+          const baseUrl = `${req.protocol}://${req.get('host')}`;
+          const shareUrl = `${baseUrl}/d/${updated.shareId}`;
+          
+          Promise.all(
+            newEmails.map((email: string) => sendDocumentInvitation(email, updated.title, shareUrl, senderName || undefined))
+          ).then(results => {
+            const sent = results.filter(Boolean).length;
+            console.log(`Auto-sent ${sent}/${newEmails.length} invitations for document ${updated.id}`);
+          }).catch(err => {
+            console.error("Error auto-sending invitations:", err);
+          });
+        }
+      }
+
       res.json(normalizeDocumentResponse(updated));
     } catch (error) {
       console.error("Error updating document:", error);
@@ -601,6 +624,29 @@ export async function registerRoutes(
       }
 
       const updated = await storage.updateFolder(req.params.id, parsed.data);
+
+      if (updated && updated.visibility === "limited" && updated.allowedEmails?.length) {
+        const previousEmails = (folder.allowedEmails || []).map((e: string) => e.toLowerCase().trim());
+        const newEmails = updated.allowedEmails.filter(
+          (email: string) => !previousEmails.includes(email.toLowerCase().trim())
+        );
+        
+        if (newEmails.length > 0) {
+          const senderName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email;
+          const baseUrl = `${req.protocol}://${req.get('host')}`;
+          const shareUrl = `${baseUrl}/folder/${updated.shareId}`;
+          
+          Promise.all(
+            newEmails.map((email: string) => sendFolderInvitation(email, updated.name, shareUrl, senderName || undefined))
+          ).then(results => {
+            const sent = results.filter(Boolean).length;
+            console.log(`Auto-sent ${sent}/${newEmails.length} folder invitations for folder ${updated.id}`);
+          }).catch(err => {
+            console.error("Error auto-sending folder invitations:", err);
+          });
+        }
+      }
+
       res.json(updated);
     } catch (error) {
       console.error("Error updating folder:", error);

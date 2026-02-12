@@ -52,21 +52,47 @@ export async function sendDocumentInvitation(
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
     
+    const displayName = senderName || 'Un utente';
+    
     const msg = {
       to: toEmail,
       from: fromEmail,
-      subject: `${senderName || 'Someone'} shared a document with you: ${documentTitle}`,
-      text: `You have been invited to view a document on FoolShare.\n\nDocument: ${documentTitle}\n\nClick here to view: ${shareUrl}\n\nThis link gives you access to view the document.`,
+      subject: `${displayName} ti ha condiviso un documento su FoolShare`,
+      text: `${displayName} ti ha condiviso un documento su FoolShare.\n\nDocumento: ${documentTitle}\n\nClicca su questo link per accedere al documento: ${shareUrl}\n\nSe non hai ancora un account FoolShare, dovrai registrarti per visualizzare il documento.`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #333;">Document Shared With You</h2>
-          <p>You have been invited to view a document on FoolShare.</p>
-          <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 0; font-size: 18px; font-weight: bold;">${documentTitle}</p>
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 32px;">
+            <div style="display: inline-flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; background: #1a1a1a; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
+                <span style="color: white; font-size: 14px; font-weight: bold;">F</span>
+              </div>
+              <span style="font-size: 18px; font-weight: 600; color: #1a1a1a;">FoolShare</span>
+            </div>
           </div>
-          <a href="${shareUrl}" style="display: inline-block; background: #333; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin-top: 10px;">View Document</a>
-          <p style="color: #666; font-size: 14px; margin-top: 30px;">
-            This email was sent by FoolShare. If you didn't expect this email, you can safely ignore it.
+          
+          <div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 32px;">
+            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 8px 0;">Documento condiviso con te</h2>
+            <p style="color: #666; font-size: 15px; line-height: 1.5; margin: 0 0 24px 0;">
+              <strong>${displayName}</strong> ti ha condiviso un documento su FoolShare.
+            </p>
+            
+            <div style="background: #f5f5f5; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px;">
+              <p style="margin: 0; font-size: 16px; font-weight: 600; color: #1a1a1a;">${documentTitle}</p>
+            </div>
+            
+            <div style="text-align: center;">
+              <a href="${shareUrl}" style="display: inline-block; background: #1a1a1a; color: white; padding: 12px 32px; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 500;">
+                Accedi al documento
+              </a>
+            </div>
+            
+            <p style="color: #999; font-size: 13px; line-height: 1.5; margin: 24px 0 0 0; text-align: center;">
+              Per visualizzare il documento dovrai accedere o registrarti su FoolShare.
+            </p>
+          </div>
+          
+          <p style="color: #999; font-size: 12px; text-align: center; margin-top: 24px;">
+            Questa email è stata inviata da FoolShare. Se non ti aspettavi questa email, puoi ignorarla.
           </p>
         </div>
       `,
@@ -91,21 +117,47 @@ export async function sendFolderInvitation(
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
     
+    const displayName = senderName || 'Un utente';
+    
     const msg = {
       to: toEmail,
       from: fromEmail,
-      subject: `${senderName || 'Someone'} shared a folder with you: ${folderName}`,
-      text: `You have been invited to view a folder on FoolShare.\n\nFolder: ${folderName}\n\nClick here to view: ${shareUrl}\n\nThis link gives you access to view the folder and its documents.`,
+      subject: `${displayName} ti ha condiviso una cartella su FoolShare`,
+      text: `${displayName} ti ha condiviso una cartella su FoolShare.\n\nCartella: ${folderName}\n\nClicca su questo link per accedere alla cartella: ${shareUrl}\n\nSe non hai ancora un account FoolShare, dovrai registrarti per visualizzare i documenti.`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #333;">Folder Shared With You</h2>
-          <p>You have been invited to view a folder on FoolShare.</p>
-          <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 0; font-size: 18px; font-weight: bold;">${folderName}</p>
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+          <div style="text-align: center; margin-bottom: 32px;">
+            <div style="display: inline-flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; background: #1a1a1a; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
+                <span style="color: white; font-size: 14px; font-weight: bold;">F</span>
+              </div>
+              <span style="font-size: 18px; font-weight: 600; color: #1a1a1a;">FoolShare</span>
+            </div>
           </div>
-          <a href="${shareUrl}" style="display: inline-block; background: #333; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin-top: 10px;">View Folder</a>
-          <p style="color: #666; font-size: 14px; margin-top: 30px;">
-            This email was sent by FoolShare. If you didn't expect this email, you can safely ignore it.
+          
+          <div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 32px;">
+            <h2 style="color: #1a1a1a; font-size: 20px; font-weight: 600; margin: 0 0 8px 0;">Cartella condivisa con te</h2>
+            <p style="color: #666; font-size: 15px; line-height: 1.5; margin: 0 0 24px 0;">
+              <strong>${displayName}</strong> ti ha condiviso una cartella su FoolShare.
+            </p>
+            
+            <div style="background: #f5f5f5; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px;">
+              <p style="margin: 0; font-size: 16px; font-weight: 600; color: #1a1a1a;">${folderName}</p>
+            </div>
+            
+            <div style="text-align: center;">
+              <a href="${shareUrl}" style="display: inline-block; background: #1a1a1a; color: white; padding: 12px 32px; text-decoration: none; border-radius: 8px; font-size: 15px; font-weight: 500;">
+                Accedi alla cartella
+              </a>
+            </div>
+            
+            <p style="color: #999; font-size: 13px; line-height: 1.5; margin: 24px 0 0 0; text-align: center;">
+              Per visualizzare i documenti dovrai accedere o registrarti su FoolShare.
+            </p>
+          </div>
+          
+          <p style="color: #999; font-size: 12px; text-align: center; margin-top: 24px;">
+            Questa email è stata inviata da FoolShare. Se non ti aspettavi questa email, puoi ignorarla.
           </p>
         </div>
       `,
