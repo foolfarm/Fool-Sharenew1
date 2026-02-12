@@ -38,6 +38,7 @@ export default function AdminPage() {
     email: "",
     subscriptionStatus: "free",
     isAdmin: "false",
+    trialDays: 60,
   });
 
   // Check if current user is admin
@@ -98,14 +99,19 @@ export default function AdminPage() {
       email: user.email || "",
       subscriptionStatus: user.subscriptionStatus || "free",
       isAdmin: user.isAdmin || "false",
+      trialDays: 60,
     });
   };
 
   const handleSave = () => {
     if (editingUser) {
+      const data: any = { ...editForm };
+      if (data.subscriptionStatus !== "trial") {
+        delete data.trialDays;
+      }
       updateUserMutation.mutate({
         id: editingUser.id,
-        data: editForm,
+        data,
       });
     }
   };
@@ -270,8 +276,18 @@ export default function AdminPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <Badge variant={user.subscriptionStatus === "premium" || user.subscriptionStatus === "project_room" ? "default" : "outline"}>
-                    {user.subscriptionStatus === "project_room" ? (
+                  <Badge variant={user.subscriptionStatus === "premium" || user.subscriptionStatus === "project_room" || user.subscriptionStatus === "trial" ? "default" : "outline"}>
+                    {user.subscriptionStatus === "trial" ? (
+                      <>
+                        <Crown className="w-3 h-3 mr-1" />
+                        Trial
+                        {user.subscriptionExpiresAt && (
+                          <span className="ml-1 text-xs opacity-70">
+                            ({Math.max(0, Math.ceil((new Date(user.subscriptionExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))}gg)
+                          </span>
+                        )}
+                      </>
+                    ) : user.subscriptionStatus === "project_room" ? (
                       <>
                         <Crown className="w-3 h-3 mr-1" />
                         Project Room
@@ -364,11 +380,27 @@ export default function AdminPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="trial">Trial (Full Access)</SelectItem>
                   <SelectItem value="premium">Premium</SelectItem>
                   <SelectItem value="project_room">Project Room</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+
+            {editForm.subscriptionStatus === "trial" && (
+              <div className="space-y-2">
+                <Label className="text-sm">Durata Trial (giorni)</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={editForm.trialDays}
+                  onChange={(e) => setEditForm({ ...editForm, trialDays: parseInt(e.target.value) || 60 })}
+                  className="h-9"
+                  data-testid="input-trial-days"
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label className="text-sm">Ruolo</Label>

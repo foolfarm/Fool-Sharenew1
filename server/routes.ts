@@ -179,7 +179,8 @@ export async function registerRoutes(
       
       // Check if free user has reached document limit
       const user = await storage.getUserById(userId);
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room";
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
       
       if (!isPro) {
         const existingDocs = await storage.getDocumentsByUserId(userId);
@@ -374,7 +375,8 @@ export async function registerRoutes(
       
       // Free user restrictions
       const user = await storage.getUserById(userId);
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room";
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
       if (!isPro) {
         delete updateData.requiresNda;
         delete updateData.requiresSignature;
@@ -524,7 +526,8 @@ export async function registerRoutes(
 
       // Only premium users can create folders
       const user = await storage.getUserById(userId);
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room";
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
       if (!isPro) {
         return res.status(403).json({ error: "Piano Free: le cartelle sono disponibili solo con Premium." });
       }
@@ -586,7 +589,8 @@ export async function registerRoutes(
 
       // Free user restrictions on folder settings
       const user = await storage.getUserById(userId);
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room";
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
       if (!isPro) {
         return res.status(403).json({ error: "Piano Free: la modifica delle cartelle è disponibile solo con Premium." });
       }
@@ -1366,6 +1370,7 @@ export async function registerRoutes(
         email: z.string().email().optional(),
         isAdmin: z.string().optional(),
         subscriptionStatus: z.string().optional(),
+        trialDays: z.number().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -1373,7 +1378,15 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
       }
 
-      const updated = await storage.updateUser(req.params.id, parsed.data);
+      const updateData: any = { ...parsed.data };
+      delete updateData.trialDays;
+      if (parsed.data.subscriptionStatus === "trial" && parsed.data.trialDays) {
+        updateData.subscriptionExpiresAt = new Date(Date.now() + parsed.data.trialDays * 24 * 60 * 60 * 1000);
+      } else if (parsed.data.subscriptionStatus && parsed.data.subscriptionStatus !== "trial") {
+        updateData.subscriptionExpiresAt = null;
+      }
+
+      const updated = await storage.updateUser(req.params.id, updateData);
       if (!updated) {
         return res.status(404).json({ error: "User not found" });
       }
@@ -1592,7 +1605,8 @@ export async function registerRoutes(
       }
 
       // Check if user has premium access for pro features
-      const isPro = user.subscriptionStatus === "premium" || user.subscriptionStatus === "project_room";
+      const isTrialActive = user.subscriptionStatus === "trial" && user.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user.subscriptionStatus === "premium" || user.subscriptionStatus === "project_room" || isTrialActive;
       
       const updateSchema = z.object({
         // Default upload settings (Pro)
@@ -2127,7 +2141,8 @@ export async function registerRoutes(
   app.post("/api/project-rooms", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUserById(req.user.id);
-      if (user?.subscriptionStatus !== "project_room") {
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      if (user?.subscriptionStatus !== "project_room" && !isTrialActive) {
         return res.status(403).json({ error: "Il piano Project Room è necessario per creare Project Room. Passa al piano Project Room per accedere a questa funzionalità." });
       }
 

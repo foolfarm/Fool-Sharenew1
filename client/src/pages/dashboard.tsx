@@ -102,8 +102,9 @@ function VisibilityBadge({ visibility }: { visibility: string | null }) {
 export default function DashboardPage() {
   usePageMeta("Dashboard | FoolShare", "Gestisci e condividi i tuoi documenti in modo sicuro. Carica PDF, crea cartelle e monitora le visualizzazioni.");
   const { user, logoutMutation } = useAuth();
-  const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room";
-  const hasProjectRoom = user?.subscriptionStatus === "project_room";
+  const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+  const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || !!isTrialActive;
+  const hasProjectRoom = user?.subscriptionStatus === "project_room" || !!isTrialActive;
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [uploadOpen, setUploadOpen] = useState(false);
