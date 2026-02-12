@@ -1,12 +1,24 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PenTool, Loader2 } from "lucide-react";
+import { PenTool, Loader2, ArrowLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+
+interface TemplateField {
+  key: string;
+  label: string;
+  type: "text" | "date" | "email";
+  placeholder: string;
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  required: boolean;
+}
 
 interface SignatureModalProps {
   open: boolean;
@@ -14,15 +26,28 @@ interface SignatureModalProps {
   shareId: string;
   documentTitle: string;
   onSignatureComplete: (signerEmail: string) => void;
+  ndaTemplateFields?: string | null;
 }
 
-export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onSignatureComplete }: SignatureModalProps) {
+export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onSignatureComplete, ndaTemplateFields }: SignatureModalProps) {
   const { toast } = useToast();
-  const [step, setStep] = useState<"form" | "signing">("form");
+  const [step, setStep] = useState<"form" | "template" | "signing">("form");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [ceremonyUrl, setCeremonyUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [templateData, setTemplateData] = useState<Record<string, string>>({});
+
+  const parsedTemplateFields: TemplateField[] = (() => {
+    if (!ndaTemplateFields) return [];
+    try {
+      return JSON.parse(ndaTemplateFields);
+    } catch {
+      return [];
+    }
+  })();
+
+  const hasTemplateFields = parsedTemplateFields.length > 0;
 
   async function verifySignatureCompletion(shareId: string, signerEmail: string, signerName: string): Promise<boolean> {
     try {
@@ -82,24 +107,37 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
     return () => window.removeEventListener("message", handleMessage);
   }, [step, email, name, shareId, onSignatureComplete, onOpenChange, toast]);
 
-  const handleSubmit = async () => {
+  const handleFormSubmit = () => {
     if (!name.trim() || !email.trim()) return;
-    
+
+    if (hasTemplateFields) {
+      setStep("template");
+    } else {
+      handleRequestSignature();
+    }
+  };
+
+  const handleRequestSignature = async (tplData?: Record<string, string>) => {
     setIsSubmitting(true);
     try {
-      const res = await apiRequest("POST", `/api/documents/request-signature/${shareId}`, {
+      const body: any = {
         name: name.trim(),
         email: email.trim(),
-      });
+      };
+      if (tplData && Object.keys(tplData).length > 0) {
+        body.templateData = tplData;
+      }
+
+      const res = await apiRequest("POST", `/api/documents/request-signature/${shareId}`, body);
       const data = await res.json();
-      
+
       if (data.alreadySigned) {
         toast({ title: "Firma già completata" });
         onSignatureComplete(email);
         onOpenChange(false);
         return;
       }
-      
+
       if (data.ceremonyUrl) {
         const url = new URL(data.ceremonyUrl);
         url.searchParams.set("embedded", "true");
@@ -114,14 +152,52 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
     }
   };
 
+  const handleTemplateSubmit = () => {
+    const missingRequired = parsedTemplateFields.filter(
+      (f) => f.required && (!templateData[f.key] || templateData[f.key].trim() === "")
+    );
+    if (missingRequired.length > 0) {
+      toast({
+        title: "Campi obbligatori mancanti",
+        description: `Compila il campo "${missingRequired[0].label}"`,
+        variant: "destructive",
+      });
+      return;
+    }
+    handleRequestSignature(templateData);
+  };
+
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       setStep("form");
       setName("");
       setEmail("");
       setCeremonyUrl(null);
+      setTemplateData({});
     }
     onOpenChange(isOpen);
+  };
+
+  const getStepTitle = () => {
+    switch (step) {
+      case "form":
+        return "Firma NDA richiesta";
+      case "template":
+        return "Compila i campi del documento";
+      case "signing":
+        return "Firma il documento";
+    }
+  };
+
+  const getStepDescription = () => {
+    switch (step) {
+      case "form":
+        return `Per visualizzare "${documentTitle}" è necessario firmare un accordo di non divulgazione (NDA).`;
+      case "template":
+        return "Compila i seguenti campi prima di procedere alla firma.";
+      case "signing":
+        return "Completa la firma per accedere al documento.";
+    }
   };
 
   return (
@@ -130,12 +206,10 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PenTool className="w-5 h-5" />
-            {step === "form" ? "Firma NDA richiesta" : "Firma il documento"}
+            {getStepTitle()}
           </DialogTitle>
           <DialogDescription>
-            {step === "form"
-              ? `Per visualizzare "${documentTitle}" è necessario firmare un accordo di non divulgazione (NDA).`
-              : "Completa la firma per accedere al documento."}
+            {getStepDescription()}
           </DialogDescription>
         </DialogHeader>
 
@@ -159,7 +233,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="mario@esempio.com"
-                onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+                onKeyDown={(e) => e.key === "Enter" && handleFormSubmit()}
                 data-testid="input-signer-email"
               />
             </div>
@@ -169,7 +243,7 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
               </Button>
               <Button
                 className="flex-1"
-                onClick={handleSubmit}
+                onClick={handleFormSubmit}
                 disabled={!name.trim() || !email.trim() || isSubmitting}
                 data-testid="button-start-signature"
               >
@@ -178,8 +252,61 @@ export function SignatureModal({ open, onOpenChange, shareId, documentTitle, onS
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Preparazione...
                   </>
+                ) : hasTemplateFields ? (
+                  "Continua"
                 ) : (
                   "Procedi alla firma"
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {step === "template" && (
+          <div className="space-y-4 mt-4">
+            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+              {parsedTemplateFields.map((field) => (
+                <div key={field.key} className="space-y-1">
+                  <Label htmlFor={`template-${field.key}`}>
+                    {field.label}
+                    {field.required && <span className="text-destructive ml-1">*</span>}
+                  </Label>
+                  <Input
+                    id={`template-${field.key}`}
+                    type={field.type === "date" ? "date" : field.type === "email" ? "email" : "text"}
+                    value={templateData[field.key] || ""}
+                    onChange={(e) =>
+                      setTemplateData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                    }
+                    placeholder={field.label}
+                    data-testid={`input-template-${field.key}`}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setStep("form")}
+                data-testid="button-template-back"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Indietro
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleTemplateSubmit}
+                disabled={isSubmitting}
+                data-testid="button-template-submit"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Preparazione...
+                  </>
+                ) : (
+                  "Compila e procedi alla firma"
                 )}
               </Button>
             </div>

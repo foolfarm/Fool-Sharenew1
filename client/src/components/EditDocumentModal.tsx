@@ -53,6 +53,7 @@ const updateDocumentSchema = z.object({
   allowCopying: z.boolean(),
   allowEmbedding: z.enum(["any", "none"]),
   signatureFields: z.string().nullable().optional(),
+  ndaTemplateFields: z.string().nullable().optional(),
 });
 
 export type UpdateDocumentData = z.infer<typeof updateDocumentSchema>;
@@ -152,6 +153,7 @@ export function EditDocumentModal({
       allowCopying: true,
       allowEmbedding: "any",
       signatureFields: null,
+      ndaTemplateFields: null,
     },
   });
 
@@ -202,6 +204,7 @@ export function EditDocumentModal({
         allowCopying: document.allowCopying,
         allowEmbedding: document.allowEmbedding ? "any" : "none",
         signatureFields: document.signatureFields || null,
+        ndaTemplateFields: (document as any).ndaTemplateFields || null,
       });
       if (document.signatureFields) {
         try { setSigFields(JSON.parse(document.signatureFields)); } catch { setSigFields([]); }
@@ -234,6 +237,19 @@ export function EditDocumentModal({
       form.setValue("ndaDocumentPath", objectPath);
       setNdaFileName(file.name);
       toast({ title: "NDA caricato", description: "Il documento NDA è stato caricato con successo" });
+
+      try {
+        const detectRes = await apiRequest("POST", "/api/documents/detect-nda-fields", {
+          ndaDocumentPath: objectPath,
+        });
+        const detectData = await detectRes.json();
+        if (detectData.fields && detectData.fields.length > 0) {
+          (form as any).setValue("ndaTemplateFields", JSON.stringify(detectData.fields));
+          toast({ title: "Campi rilevati", description: `${detectData.fields.length} campi template trovati nel documento NDA` });
+        }
+      } catch (detectError) {
+        console.warn("Template field detection failed:", detectError);
+      }
     } catch (error) {
       toast({ title: "Errore", description: "Impossibile caricare il documento NDA", variant: "destructive" });
     } finally {
@@ -244,6 +260,7 @@ export function EditDocumentModal({
   const handleSubmit = (data: UpdateDocumentData) => {
     if (!data.requiresSignature || !data.ndaDocumentPath) {
       data.signatureFields = null;
+      data.ndaTemplateFields = null;
     }
     onSave(data);
     if (data.visibility === "limited" && data.allowedEmails && data.allowedEmails.length > 0 && document) {

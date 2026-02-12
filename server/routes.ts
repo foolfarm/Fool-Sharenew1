@@ -345,6 +345,7 @@ export async function registerRoutes(
         ndaText: z.string().nullable().optional(),
         ndaDocumentPath: z.string().nullable().optional(),
         signatureFields: z.string().nullable().optional(),
+        ndaTemplateFields: z.string().nullable().optional(),
         allowDownload: z.boolean().optional(),
         allowPrint: z.boolean().optional(),
         allowIndexing: z.boolean().optional(),
@@ -380,6 +381,7 @@ export async function registerRoutes(
         delete updateData.ndaText;
         delete updateData.ndaDocumentPath;
         delete updateData.signatureFields;
+        delete updateData.ndaTemplateFields;
         delete updateData.visibility;
         delete updateData.accessPassword;
         delete updateData.allowedEmails;
@@ -857,6 +859,7 @@ export async function registerRoutes(
         requiresNda: effectiveSettings.requiresNda,
         requiresSignature: effectiveSettings.requiresSignature,
         ndaText: effectiveSettings.ndaText,
+        ndaTemplateFields: (doc as any).ndaTemplateFields || (effectiveSettings as any).ndaTemplateFields || null,
       });
     } catch (error) {
       console.error("Error fetching shared document:", error);
@@ -1539,12 +1542,39 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/documents/detect-nda-fields", isAuthenticated, async (req: any, res) => {
+    try {
+      const bodySchema = z.object({
+        ndaDocumentPath: z.string().min(1),
+      });
+      const parsed = bodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "ndaDocumentPath is required" });
+      }
+
+      if (!parsed.data.ndaDocumentPath.startsWith("/objects/")) {
+        return res.status(400).json({ error: "Invalid document path" });
+      }
+
+      const { detectTemplateFields } = await import("./pdf-template-detector");
+      const file = await objectStorageService.getObjectEntityFile(parsed.data.ndaDocumentPath);
+      const [pdfBuffer] = await file.download();
+
+      const fields = await detectTemplateFields(Buffer.from(pdfBuffer));
+      res.json({ fields });
+    } catch (error) {
+      console.error("Error detecting NDA template fields:", error);
+      res.status(500).json({ error: "Failed to detect template fields" });
+    }
+  });
+
   app.post("/api/documents/request-signature/:shareId", async (req, res) => {
     try {
       const { shareId } = req.params;
       const schema = z.object({
         email: z.string().email(),
         name: z.string().min(1),
+        templateData: z.record(z.string(), z.string()).optional(),
       });
 
       const parsed = schema.safeParse(req.body);
@@ -1563,10 +1593,44 @@ export async function registerRoutes(
       }
 
       let ndaDocumentUrl: string | undefined;
+      let ndaDocumentPathForEnvelope = settings.ndaDocumentPath;
+
       if (settings.ndaDocumentPath) {
-        const { ObjectStorageService } = await import("./replit_integrations/object_storage/objectStorage");
-        const objectStorageService = new ObjectStorageService();
-        ndaDocumentUrl = await objectStorageService.getSignedReadUrl(settings.ndaDocumentPath, 3600);
+        const templateFieldsStr = (doc as any).ndaTemplateFields || (settings as any).ndaTemplateFields;
+        const hasTemplateData = parsed.data.templateData && Object.keys(parsed.data.templateData).length > 0;
+
+        if (hasTemplateData && templateFieldsStr) {
+          try {
+            const { detectTemplateFields } = await import("./pdf-template-detector");
+            const { fillPdfTemplate } = await import("./pdf-template-filler");
+
+            const templateFields = JSON.parse(templateFieldsStr);
+            const ndaFile = await objectStorageService.getObjectEntityFile(settings.ndaDocumentPath!);
+            const [pdfBuffer] = await ndaFile.download();
+            const filledPdf = await fillPdfTemplate(Buffer.from(pdfBuffer), templateFields, parsed.data.templateData!);
+
+            let entityDir = objectStorageService.getPrivateObjectDir();
+            if (!entityDir.endsWith("/")) entityDir += "/";
+            const filledObjectId = randomUUID();
+            const fullFilledPath = `${entityDir}filled-nda/${filledObjectId}`;
+            const pathWithSlash = fullFilledPath.startsWith("/") ? fullFilledPath : `/${fullFilledPath}`;
+            const pathParts = pathWithSlash.split("/");
+            const bucketName = pathParts[1];
+            const objectName = pathParts.slice(2).join("/");
+            const bucket = objectStorageClient.bucket(bucketName);
+            const filledFile = bucket.file(objectName);
+            await filledFile.save(filledPdf, { contentType: "application/pdf" });
+            const filledPath = `/objects/filled-nda/${filledObjectId}`;
+
+            ndaDocumentUrl = await objectStorageService.getSignedReadUrl(filledPath, 3600);
+            ndaDocumentPathForEnvelope = filledPath;
+          } catch (fillError) {
+            console.error("Error filling PDF template, using original:", fillError);
+            ndaDocumentUrl = await objectStorageService.getSignedReadUrl(settings.ndaDocumentPath, 3600);
+          }
+        } else {
+          ndaDocumentUrl = await objectStorageService.getSignedReadUrl(settings.ndaDocumentPath, 3600);
+        }
       }
 
       const existingSignature = await storage.getSignatureRecord(shareId, parsed.data.email);
@@ -1585,7 +1649,7 @@ export async function registerRoutes(
         signerName: parsed.data.name,
         ndaText,
         ndaDocumentUrl,
-        ndaDocumentPath: settings.ndaDocumentPath,
+        ndaDocumentPath: ndaDocumentPathForEnvelope,
         signatureFields: settings.signatureFields,
         shareId,
         appDomain,

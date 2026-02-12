@@ -791,6 +791,7 @@ export default function DocumentViewPage() {
               onOpenChange={setSignatureModalOpen}
               shareId={shareId!}
               documentTitle={document.title}
+              ndaTemplateFields={(document as any).ndaTemplateFields || null}
               onSignatureComplete={(email) => {
                 setSignerEmail(email);
               }}

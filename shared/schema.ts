@@ -24,6 +24,7 @@ export const folders = pgTable("folders", {
   ndaText: text("nda_text"),
   ndaDocumentPath: text("nda_document_path"),
   signatureFields: text("signature_fields"),
+  ndaTemplateFields: text("nda_template_fields"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -55,6 +56,7 @@ export const documents = pgTable("documents", {
   uniqueViewCount: integer("unique_view_count").notNull().default(0),
   isFavorite: boolean("is_favorite").notNull().default(false),
   signatureFields: text("signature_fields"),
+  ndaTemplateFields: text("nda_template_fields"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -80,6 +82,7 @@ export const insertFolderSchema = createInsertSchema(folders).omit({
   ndaText: z.string().nullable().optional(),
   ndaDocumentPath: z.string().nullable().optional(),
   signatureFields: z.string().nullable().optional(),
+  ndaTemplateFields: z.string().nullable().optional(),
 });
 
 export const insertDocumentSchema = createInsertSchema(documents).omit({
@@ -97,6 +100,7 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   ndaText: z.string().nullable().optional(),
   ndaDocumentPath: z.string().nullable().optional(),
   signatureFields: z.string().nullable().optional(),
+  ndaTemplateFields: z.string().nullable().optional(),
   allowEmbedding: z.boolean().optional(),
 });
 
