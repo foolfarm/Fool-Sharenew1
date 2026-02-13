@@ -13,6 +13,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -68,6 +70,7 @@ export default function AdminPage() {
   });
 
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
   const deleteUserMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -77,11 +80,13 @@ export default function AdminPage() {
     },
     onSuccess: () => {
       setDeletingUserId(null);
+      setUserToDelete(null);
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       toast({ title: "Utente eliminato" });
     },
     onError: () => {
       setDeletingUserId(null);
+      setUserToDelete(null);
       toast({ title: "Errore", description: "Impossibile eliminare l'utente", variant: "destructive" });
     },
   });
@@ -91,9 +96,12 @@ export default function AdminPage() {
       toast({ title: "Errore", description: "Non puoi eliminare il tuo stesso account", variant: "destructive" });
       return;
     }
-    if (deletingUserId) return;
-    if (window.confirm(`Sei sicuro di voler eliminare ${user.firstName} ${user.lastName} (${user.email})? Tutti i documenti e dati dell'utente verranno eliminati permanentemente.`)) {
-      deleteUserMutation.mutate(user.id);
+    setUserToDelete(user);
+  };
+
+  const confirmDelete = () => {
+    if (userToDelete) {
+      deleteUserMutation.mutate(userToDelete.id);
     }
   };
 
@@ -444,6 +452,36 @@ export default function AdminPage() {
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Conferma eliminazione</DialogTitle>
+            <DialogDescription>
+              Sei sicuro di voler eliminare <strong>{userToDelete?.firstName} {userToDelete?.lastName}</strong> ({userToDelete?.email})? Tutti i documenti e dati dell'utente verranno eliminati permanentemente.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUserToDelete(null)}
+              data-testid="button-cancel-delete"
+            >
+              Annulla
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={confirmDelete}
+              disabled={deleteUserMutation.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteUserMutation.isPending ? "Eliminazione..." : "Elimina"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
