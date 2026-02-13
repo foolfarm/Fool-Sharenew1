@@ -340,7 +340,7 @@ export default function LandingPage() {
 
             <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
               Condividi documenti con NDA digitali e accesso controllato. Crea Project Room
-              per gestire il tuo round di investimento con data room dedicata e soft commitment tracking.
+              per gestire round di investimento con data room e soft commitment tracking. AI Agent che ti aiuta integrato.
             </p>
 
             <div className="flex items-center justify-center gap-3 flex-wrap mb-10">
