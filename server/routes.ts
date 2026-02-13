@@ -2380,6 +2380,7 @@ export async function registerRoutes(
         phone: z.string().optional(),
         message: z.string().min(1),
         privacy: z.literal(true),
+        source: z.enum(["streamsafer", "foolshare"]).optional(),
       });
 
       const parsed = contactSchema.safeParse(req.body);
@@ -2387,12 +2388,15 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Dati non validi", details: parsed.error });
       }
 
+      const isFoolShare = parsed.data.source === "foolshare";
       const sent = await sendContactForm({
         fullName: parsed.data.fullName,
         company: parsed.data.company,
         email: parsed.data.email,
         phone: parsed.data.phone,
         message: parsed.data.message,
+        subject: isFoolShare ? `[FoolShare] Interesse tecnologia da ${parsed.data.fullName} - ${parsed.data.company}` : undefined,
+        headline: isFoolShare ? 'Interesse Tecnologia FoolShare' : undefined,
       });
 
       if (!sent) {

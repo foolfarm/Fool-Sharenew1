@@ -388,18 +388,23 @@ export async function sendContactForm(
     email: string;
     phone?: string;
     message: string;
+    subject?: string;
+    headline?: string;
   }
 ): Promise<boolean> {
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
 
+    const emailSubject = data.subject || `[StreamSafer] Richiesta da ${data.fullName} - ${data.company}`;
+    const emailHeadline = data.headline || 'Nuova Richiesta StreamSafer';
+
     const msg = {
       to: fromEmail,
       from: fromEmail,
       replyTo: data.email,
-      subject: `[StreamSafer] Richiesta da ${data.fullName} - ${data.company}`,
+      subject: emailSubject,
       html: buildSimpleEmailHtml({
-        headline: 'Nuova Richiesta StreamSafer',
+        headline: emailHeadline,
         bodyText: `<strong>${data.fullName}</strong> di <strong>${data.company}</strong> ha inviato una richiesta.<br><br>Email: ${data.email}${data.phone ? `<br>Telefono: ${data.phone}` : ''}<br><br>Messaggio:<br>${data.message.replace(/\n/g, '<br>')}`,
         highlightLabel: 'Azienda',
         highlightValue: data.company,

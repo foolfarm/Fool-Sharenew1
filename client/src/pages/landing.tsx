@@ -22,6 +22,7 @@ import {
   Clock,
   ArrowDown,
   Rocket,
+  Send,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -50,6 +51,10 @@ export default function LandingPage() {
   const [dragActive, setDragActive] = useState(false);
   const [uploadState, setUploadState] = useState<"idle" | "uploading" | "complete">("idle");
   const [progress, setProgress] = useState(0);
+  const [contactForm, setContactForm] = useState({ fullName: "", company: "", email: "", phone: "", message: "" });
+  const [contactPrivacy, setContactPrivacy] = useState(false);
+  const [contactSending, setContactSending] = useState(false);
+  const [contactSent, setContactSent] = useState(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -990,6 +995,140 @@ export default function LandingPage() {
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
+          </div>
+        </section>
+
+        <section id="contatti" className="py-28 px-6 bg-muted/20">
+          <div className="max-w-3xl mx-auto">
+            <div className="text-center mb-12">
+              <Badge variant="secondary" className="mb-4">Contatti</Badge>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Sei interessato alla tecnologia FoolShare?
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+                Compila il form e il nostro team ti ricontatterà per una consulenza personalizzata.
+              </p>
+            </div>
+
+            {contactSent ? (
+              <Card className="rounded-md max-w-lg mx-auto">
+                <CardContent className="p-10 text-center">
+                  <div className="w-14 h-14 rounded-full mx-auto mb-5 flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
+                    <Check className="w-7 h-7" style={{ color: "hsl(var(--primary))" }} />
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">Messaggio inviato</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Grazie per il tuo interesse. Ti ricontatteremo al più presto.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="rounded-md max-w-lg mx-auto">
+                <CardContent className="p-7 sm:p-8">
+                  <form
+                    data-testid="form-contact-foolshare"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!contactPrivacy) {
+                        toast({ title: "Accetta la privacy policy per continuare", variant: "destructive" });
+                        return;
+                      }
+                      setContactSending(true);
+                      try {
+                        const res = await fetch("/api/contact", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ ...contactForm, privacy: true, source: "foolshare" }),
+                        });
+                        if (!res.ok) throw new Error();
+                        setContactSent(true);
+                      } catch {
+                        toast({ title: "Errore nell'invio. Riprova.", variant: "destructive" });
+                      } finally {
+                        setContactSending(false);
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium mb-1.5 block">Nome e Cognome *</label>
+                        <input
+                          type="text"
+                          required
+                          value={contactForm.fullName}
+                          onChange={(e) => setContactForm(p => ({ ...p, fullName: e.target.value }))}
+                          className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                          data-testid="input-contact-fullname"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium mb-1.5 block">Azienda *</label>
+                        <input
+                          type="text"
+                          required
+                          value={contactForm.company}
+                          onChange={(e) => setContactForm(p => ({ ...p, company: e.target.value }))}
+                          className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                          data-testid="input-contact-company"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium mb-1.5 block">Email *</label>
+                        <input
+                          type="email"
+                          required
+                          value={contactForm.email}
+                          onChange={(e) => setContactForm(p => ({ ...p, email: e.target.value }))}
+                          className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                          data-testid="input-contact-email"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium mb-1.5 block">Telefono</label>
+                        <input
+                          type="tel"
+                          value={contactForm.phone}
+                          onChange={(e) => setContactForm(p => ({ ...p, phone: e.target.value }))}
+                          className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                          data-testid="input-contact-phone"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block">Messaggio *</label>
+                      <textarea
+                        required
+                        rows={4}
+                        value={contactForm.message}
+                        onChange={(e) => setContactForm(p => ({ ...p, message: e.target.value }))}
+                        className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                        data-testid="input-contact-message"
+                      />
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <input
+                        type="checkbox"
+                        id="contact-privacy"
+                        checked={contactPrivacy}
+                        onChange={(e) => setContactPrivacy(e.target.checked)}
+                        className="mt-1 shrink-0"
+                        data-testid="checkbox-contact-privacy"
+                      />
+                      <label htmlFor="contact-privacy" className="text-xs text-muted-foreground leading-relaxed">
+                        Acconsento al trattamento dei miei dati personali ai sensi del GDPR per essere ricontattato in merito alla mia richiesta.
+                      </label>
+                    </div>
+                    <Button type="submit" className="w-full" disabled={contactSending} data-testid="button-contact-submit">
+                      {contactSending ? "Invio in corso..." : "Invia messaggio"}
+                      {!contactSending && <Send className="w-4 h-4 ml-2" />}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </section>
       </main>
