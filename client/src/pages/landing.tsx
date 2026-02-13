@@ -263,6 +263,9 @@ export default function LandingPage() {
               >
                 Sicurezza
               </button>
+              <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="nav-streamsafer">
+                StreamSafer
+              </Link>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -1174,6 +1177,11 @@ export default function LandingPage() {
                   >
                     Sicurezza
                   </button>
+                </li>
+                <li>
+                  <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-streamsafer">
+                    StreamSafer
+                  </Link>
                 </li>
               </ul>
             </div>
