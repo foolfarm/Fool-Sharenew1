@@ -218,6 +218,38 @@ export function registerAuthRoutes(app: Express) {
     });
   });
 
+  app.post("/api/forgot-password", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ message: "Email è obbligatoria" });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.json({ success: true });
+      }
+
+      const crypto = await import("crypto");
+      const newPassword = crypto.randomBytes(5).toString("hex");
+      const hashedPassword = await hashPassword(newPassword);
+
+      const { sendPasswordResetEmail } = await import("./sendgrid");
+      const emailSent = await sendPasswordResetEmail(email, newPassword);
+
+      if (!emailSent) {
+        return res.status(500).json({ message: "Errore nell'invio dell'email. Riprova più tardi." });
+      }
+
+      await storage.updateUser(user.id, { password: hashedPassword });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      res.status(500).json({ message: "Errore durante il recupero password" });
+    }
+  });
+
   app.get("/api/user", (req, res) => {
     if (!req.isAuthenticated() || !req.user) {
       return res.status(401).json({ message: "Non autenticato" });

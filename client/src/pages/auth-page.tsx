@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
@@ -28,6 +29,11 @@ export default function AuthPage() {
   const [registerPassword, setRegisterPassword] = useState("");
   const [registerFirstName, setRegisterFirstName] = useState("");
   const [registerLastName, setRegisterLastName] = useState("");
+
+  const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
 
   const { data: googleAvailable } = useQuery<{ available: boolean }>({
     queryKey: ["/api/auth/google/available"],
@@ -139,6 +145,39 @@ export default function AuthPage() {
       });
       navigate("/dashboard");
     } catch (error) {
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotLoading(true);
+    try {
+      const res = await fetch("/api/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: forgotEmail }),
+      });
+      if (res.ok) {
+        setForgotSent(true);
+        toast({
+          title: "Email inviata",
+          description: "Se l'email è registrata, riceverai una nuova password.",
+        });
+      } else {
+        toast({
+          title: "Errore",
+          description: "Si è verificato un errore. Riprova più tardi.",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: "Errore",
+        description: "Si è verificato un errore. Riprova più tardi.",
+        variant: "destructive",
+      });
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -287,6 +326,16 @@ export default function AuthPage() {
                         )}
                       </Button>
                     </form>
+                    <div className="text-center pt-2">
+                      <button
+                        type="button"
+                        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                        onClick={() => { setForgotPasswordMode(true); setForgotSent(false); setForgotEmail(""); }}
+                        data-testid="button-forgot-password"
+                      >
+                        Password dimenticata?
+                      </button>
+                    </div>
                   </div>
                 </TabsContent>
                 
@@ -390,6 +439,61 @@ export default function AuthPage() {
           </div>
         </div>
       </div>
+      <Dialog open={forgotPasswordMode} onOpenChange={setForgotPasswordMode}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Recupera Password</DialogTitle>
+            <DialogDescription>
+              Inserisci la tua email e ti invieremo una nuova password.
+            </DialogDescription>
+          </DialogHeader>
+          {forgotSent ? (
+            <div className="space-y-4 py-4">
+              <p className="text-sm text-center text-muted-foreground" data-testid="text-forgot-success">
+                Se l'email è registrata, riceverai a breve una nuova password. Controlla la tua casella di posta.
+              </p>
+              <Button
+                className="w-full"
+                onClick={() => { setForgotPasswordMode(false); setForgotSent(false); }}
+                data-testid="button-forgot-close"
+              >
+                Torna al login
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="forgot-email">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="forgot-email"
+                    type="email"
+                    placeholder="nome@esempio.com"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="pl-10"
+                    required
+                    data-testid="input-forgot-email"
+                  />
+                </div>
+              </div>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={forgotLoading}
+                data-testid="button-forgot-submit"
+              >
+                {forgotLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Invia nuova password"
+                )}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
