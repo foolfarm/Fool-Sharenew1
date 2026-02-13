@@ -851,23 +851,20 @@ export default function LandingPage() {
         </section>
 
         <section id="prezzi" className="py-28 px-6 bg-muted/20">
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
               <Badge variant="secondary" className="mb-4">
                 Prezzi
               </Badge>
               <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Prezzi semplici e trasparenti
+                Inizia gratis, scala quando vuoi
               </h2>
-              <p className="text-lg text-muted-foreground">
-                Inizia gratis, scegli il piano adatto a te.
-              </p>
-              <p className="text-lg font-semibold mt-2">
-                Provalo Subito — 3 GG Gratis
+              <p className="text-lg text-muted-foreground max-w-lg mx-auto">
+                Prova tutte le funzionalità per 7 giorni, senza carta di credito. Poi scegli il piano più adatto a te.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto items-start">
               <Card className="rounded-md">
                 <CardContent className="p-7">
                   <div className="mb-6">
@@ -877,7 +874,15 @@ export default function LandingPage() {
                       <span className="text-muted-foreground">/mese</span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">Perfetto per iniziare</p>
-                    <p className="text-xs text-muted-foreground mt-1">4 funzionalita</p>
+                  </div>
+                  <div className="rounded-md p-3 mb-6" style={{ background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.12)" }}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Rocket className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                      <span className="text-sm font-semibold">7 giorni di prova completa</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Accedi a tutte le funzionalità Premium per 7 giorni. Poi decidi se passare a Premium o Project Room con ulteriori 3 giorni gratis.
+                    </p>
                   </div>
                   <ul className="space-y-3 mb-7">
                     {freeFeatures.map((feature, i) => (
@@ -898,19 +903,21 @@ export default function LandingPage() {
               <Card className="rounded-md">
                 <CardContent className="p-7">
                   <div className="mb-6">
-                    <h3 className="font-semibold text-lg">Premium</h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-semibold text-lg">Premium</h3>
+                      <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">3 GG gratis</Badge>
+                    </div>
                     <div className="mt-2 flex items-baseline gap-1 flex-wrap">
                       <span className="text-4xl font-bold">€99</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
-                    <p className="text-xs font-medium mt-1">3 giorni di prova gratuita</p>
                     <p className="text-sm text-muted-foreground mt-2">Per professionisti</p>
-                    <p className="text-xs text-muted-foreground mt-1">Data Room completa</p>
+                    <p className="text-xs font-medium mt-1" style={{ color: "hsl(var(--primary))" }}>Data Room completa</p>
                   </div>
                   <ul className="space-y-3 mb-7">
                     {premiumFeatures.map((feature, i) => (
                       <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
                         <span>{feature}</span>
                       </li>
                     ))}
@@ -930,19 +937,21 @@ export default function LandingPage() {
                 </div>
                 <CardContent className="p-7">
                   <div className="mb-6">
-                    <h3 className="font-semibold text-lg">Project Room</h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-semibold text-lg">Project Room</h3>
+                      <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">3 GG gratis</Badge>
+                    </div>
                     <div className="mt-2 flex items-baseline gap-1 flex-wrap">
                       <span className="text-4xl font-bold">€199</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
-                    <p className="text-xs font-medium mt-1">3 giorni di prova gratuita</p>
                     <p className="text-sm text-muted-foreground mt-2">Per startup e fundraising</p>
-                    <p className="text-xs text-muted-foreground mt-1">Data Room + Fundraising OS</p>
+                    <p className="text-xs font-medium mt-1" style={{ color: "hsl(var(--primary))" }}>Data Room + Fundraising OS</p>
                   </div>
                   <ul className="space-y-3 mb-7">
                     {projectRoomFeatures.map((feature, i) => (
                       <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+                        <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
                         <span>{feature}</span>
                       </li>
                     ))}
