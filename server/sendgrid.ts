@@ -380,3 +380,41 @@ export async function sendFolderInvitation(
     return false;
   }
 }
+
+export async function sendContactForm(
+  data: {
+    fullName: string;
+    company: string;
+    email: string;
+    phone?: string;
+    message: string;
+  }
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const msg = {
+      to: fromEmail,
+      from: fromEmail,
+      replyTo: data.email,
+      subject: `[StreamSafer] Richiesta da ${data.fullName} - ${data.company}`,
+      html: buildSimpleEmailHtml({
+        headline: 'Nuova Richiesta StreamSafer',
+        bodyText: `<strong>${data.fullName}</strong> di <strong>${data.company}</strong> ha inviato una richiesta.<br><br>Email: ${data.email}${data.phone ? `<br>Telefono: ${data.phone}` : ''}<br><br>Messaggio:<br>${data.message.replace(/\n/g, '<br>')}`,
+        highlightLabel: 'Azienda',
+        highlightValue: data.company,
+        footerNote: `Rispondi direttamente a ${data.email}`,
+      }),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    console.log(`Contact form email sent from ${data.email}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending contact form email:', error);
+    return false;
+  }
+}

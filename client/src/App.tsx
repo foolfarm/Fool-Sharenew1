@@ -15,6 +15,7 @@ import FieldEditorPage from "@/pages/field-editor";
 import ProjectRoomEditPage from "@/pages/project-room-edit";
 import ProjectRoomViewPage from "@/pages/project-room-view";
 import PricingPage from "@/pages/pricing";
+import StreamSaferPage from "@/pages/streamsafer";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <ProtectedRoute path="/project-rooms/:id/edit" component={ProjectRoomEditPage} />
       <Route path="/p/:shareId" component={ProjectRoomViewPage} />
       <ProtectedRoute path="/pricing" component={PricingPage} />
+      <Route path="/streamsafer" component={StreamSaferPage} />
       <Route component={NotFound} />
     </Switch>
   );

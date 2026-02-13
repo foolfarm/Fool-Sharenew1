@@ -7,7 +7,7 @@ import {
   ObjectStorageService, 
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
-import { sendDocumentInvitation, sendFolderInvitation } from "./sendgrid";
+import { sendDocumentInvitation, sendFolderInvitation, sendContactForm } from "./sendgrid";
 import { insertDocumentSchema, signatureRecords, ndaTokens, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
@@ -2367,6 +2367,42 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching project room analytics:", error);
       res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  // Contact form
+  app.post("/api/contact", async (req: any, res) => {
+    try {
+      const contactSchema = z.object({
+        fullName: z.string().min(1),
+        company: z.string().min(1),
+        email: z.string().email(),
+        phone: z.string().optional(),
+        message: z.string().min(1),
+        privacy: z.literal(true),
+      });
+
+      const parsed = contactSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Dati non validi", details: parsed.error });
+      }
+
+      const sent = await sendContactForm({
+        fullName: parsed.data.fullName,
+        company: parsed.data.company,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+        message: parsed.data.message,
+      });
+
+      if (!sent) {
+        return res.status(500).json({ error: "Errore nell'invio dell'email" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error processing contact form:", error);
+      res.status(500).json({ error: "Errore nell'invio del messaggio" });
     }
   });
 
