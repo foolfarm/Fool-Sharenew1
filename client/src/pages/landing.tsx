@@ -779,10 +779,11 @@ export default function LandingPage() {
               <div className="text-center mb-10">
                 <Badge variant="secondary" className="mb-4">Tecnologia Brevettata IT / EU / USA</Badge>
                 <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
-                  L'ecosistema Fragmentalis
+                  FoolShare è basata sulla tecnologia Fragmentalis
                 </h2>
-                <p className="text-muted-foreground max-w-xl mx-auto">
+                <p className="text-muted-foreground max-w-2xl mx-auto">
                   Polverizzazione del Dato brevettata. Sicurezza Quantum Resistant. Zero compromessi.
+                  La tecnologia più sicura al mondo per la sicurezza dei dati resistente al 99% di attacchi hacker e Quantum Resistant.
                 </p>
               </div>
 
@@ -796,8 +797,9 @@ export default function LandingPage() {
                       <span className="text-white font-bold text-lg">Fragmentalis</span>
                     </div>
                     <p className="text-white/80 text-sm leading-relaxed mb-4">
-                      FoolShare e basata sulla <strong className="text-white">Polverizzazione del Dato</strong> di Fragmentalis: i dati vengono
-                      frantumati in frammenti crittografati su nodi distribuiti. <strong className="text-white">Matematicamente impossibile</strong> ricostruirli.
+                      FoolShare è basata sulla tecnologia <strong className="text-white">Fragmentalis</strong> di <strong className="text-white">Polverizzazione del Dato</strong> brevettata.
+                      Sicurezza <strong className="text-white">Quantum Resistant</strong>. Zero compromessi. La tecnologia più sicura al mondo per la sicurezza dei dati,
+                      resistente al <strong className="text-white">99% di attacchi hacker</strong> e Quantum Resistant.
                     </p>
                     <div className="flex flex-wrap gap-2 mb-5">
                       <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">Brevetto IT / EU / USA</Badge>
