@@ -136,6 +136,9 @@ export default function StreamSaferPage() {
                 <Button size="lg" variant="outline" className="border-white/20 text-white" style={{ background: "rgba(255,255,255,0.08)" }} asChild>
                   <a href="#video">Guarda il Video</a>
                 </Button>
+                <Button size="lg" variant="outline" className="border-white/20 text-white" style={{ background: "rgba(255,255,255,0.08)" }} asChild>
+                  <a href="https://fragmentalis.com" target="_blank" rel="noopener noreferrer" data-testid="link-visita-fragmentalis">Visita il sito</a>
+                </Button>
               </div>
             </div>
             <div className="w-full lg:w-[420px] shrink-0">
