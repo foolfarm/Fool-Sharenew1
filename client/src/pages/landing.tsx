@@ -359,6 +359,10 @@ export default function LandingPage() {
             </div>
 
             <div className="flex items-center justify-center gap-6 flex-wrap text-sm text-muted-foreground mb-16">
+              <span className="flex items-center gap-1.5 font-medium" data-testid="text-trust-0">
+                <Rocket className="w-4 h-4" />
+                Provalo Gratis per 7 Giorni
+              </span>
               <span className="flex items-center gap-1.5" data-testid="text-trust-1">
                 <Check className="w-4 h-4" />
                 Nessuna carta di credito
@@ -370,6 +374,10 @@ export default function LandingPage() {
               <span className="flex items-center gap-1.5" data-testid="text-trust-3">
                 <Check className="w-4 h-4" />
                 GDPR compliant
+              </span>
+              <span className="flex items-center gap-1.5" data-testid="text-trust-4">
+                <Shield className="w-4 h-4" />
+                Powered by Fragmentalis Technology
               </span>
             </div>
           </div>
