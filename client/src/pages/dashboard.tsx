@@ -27,6 +27,7 @@ import { AnalyticsModal } from "@/components/AnalyticsModal";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { EditFolderModal } from "@/components/EditFolderModal";
 import { SubmissionsModal } from "@/components/SubmissionsModal";
+import { AiChatWidget } from "@/components/AiChatWidget";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
@@ -1168,6 +1169,7 @@ export default function DashboardPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AiChatWidget />
     </div>
   );
 }

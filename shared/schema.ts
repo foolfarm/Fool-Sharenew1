@@ -57,6 +57,7 @@ export const documents = pgTable("documents", {
   isFavorite: boolean("is_favorite").notNull().default(false),
   signatureFields: text("signature_fields"),
   ndaTemplateFields: text("nda_template_fields"),
+  extractedText: text("extracted_text"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

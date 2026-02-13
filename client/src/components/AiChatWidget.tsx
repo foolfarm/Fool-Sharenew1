@@ -1,0 +1,196 @@
+import { useState, useRef, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { apiRequest } from "@/lib/queryClient";
+import { MessageCircle, X, Send, Bot, User, Sparkles, Loader2 } from "lucide-react";
+
+interface Message {
+  role: "user" | "assistant";
+  content: string;
+}
+
+const WELCOME_MESSAGE: Message = {
+  role: "assistant",
+  content:
+    "Ciao! Sono il tuo assistente AI. Posso aiutarti a trovare informazioni nei tuoi documenti caricati. Chiedimi qualsiasi cosa!",
+};
+
+export function AiChatWidget() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  const [inputValue, setInputValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const [hasExtracted, setHasExtracted] = useState(false);
+
+  useEffect(() => {
+    if (hasExtracted || !isOpen) return;
+    let cancelled = false;
+    async function extractAll() {
+      try {
+        setIsExtracting(true);
+        await apiRequest("POST", "/api/ai/extract-all");
+      } catch {
+      } finally {
+        if (!cancelled) {
+          setIsExtracting(false);
+          setHasExtracted(true);
+        }
+      }
+    }
+    extractAll();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, hasExtracted]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  const handleSend = async () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed || isLoading) return;
+
+    const userMessage: Message = { role: "user", content: trimmed };
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
+    setInputValue("");
+    setIsLoading(true);
+
+    try {
+      const res = await apiRequest("POST", "/api/ai/chat", {
+        message: trimmed,
+        history: updatedMessages.filter((m) => m !== WELCOME_MESSAGE),
+      });
+      const data = await res.json();
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: data.response || data.message || "Nessuna risposta ricevuta." },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "Si è verificato un errore. Riprova più tardi." },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <>
+      {isOpen && (
+        <Card
+          className="fixed bottom-20 right-4 z-50 flex flex-col w-[400px] h-[500px] shadow-lg"
+          data-testid="panel-ai-chat"
+        >
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <span className="text-sm font-semibold">Assistente AI</span>
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setIsOpen(false)}
+              data-testid="button-close-chat"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+
+          <ScrollArea className="flex-1 px-4 py-3">
+            <div className="flex flex-col gap-3">
+              {messages.map((msg, i) => (
+                <div
+                  key={i}
+                  className={`flex items-start gap-2 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}
+                >
+                  <div className="shrink-0 mt-0.5">
+                    {msg.role === "assistant" ? (
+                      <Bot className="w-4 h-4 text-muted-foreground" />
+                    ) : (
+                      <User className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div
+                    className={`rounded-md px-3 py-2 text-sm max-w-[80%] ${
+                      msg.role === "user"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted"
+                    }`}
+                    data-testid={`message-${msg.role}-${i}`}
+                  >
+                    {msg.content}
+                  </div>
+                </div>
+              ))}
+
+              {isLoading && (
+                <div className="flex items-start gap-2">
+                  <Bot className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <div className="bg-muted rounded-md px-3 py-2 text-sm flex items-center gap-2">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span className="text-muted-foreground">Sto pensando...</span>
+                  </div>
+                </div>
+              )}
+
+              {isExtracting && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Indicizzazione documenti in corso...</span>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+          </ScrollArea>
+
+          <div className="flex items-center gap-2 px-4 py-3 border-t">
+            <Input
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Scrivi un messaggio..."
+              disabled={isLoading}
+              className="flex-1"
+              data-testid="input-chat-message"
+            />
+            <Button
+              size="icon"
+              variant="default"
+              onClick={handleSend}
+              disabled={isLoading || !inputValue.trim()}
+              data-testid="button-send-message"
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      <Button
+        size="icon"
+        variant="default"
+        className="fixed bottom-4 right-4 z-50 shadow-lg"
+        onClick={() => setIsOpen((prev) => !prev)}
+        data-testid="button-open-chat"
+      >
+        {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+      </Button>
+    </>
+  );
+}

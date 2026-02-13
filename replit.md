@@ -55,6 +55,7 @@ Documents are the core entity with fields for:
 - NDA requirement configuration
 - Electronic signature requirement (MNDA via SignatureAPI)
 - Permission controls (allowDownload, allowIndexing, allowCopying, allowEmbedding)
+- Extracted text content for AI search (extractedText)
 - Analytics (viewCount, downloadCount, uniqueViewCount)
 
 Tags table for document organization:
@@ -125,6 +126,8 @@ RESTful API endpoints under `/api/`:
 - `/api/documents/request-signature/:shareId` - Initiate MNDA signing ceremony
 - `/api/webhooks/signatureapi` - SignatureAPI webhook for signature status updates
 - `/api/uploads/request-url` - Presigned URL generation for uploads
+- `/api/ai/chat` - AI document assistant chat (POST, authenticated)
+- `/api/ai/extract-all` - Bulk text extraction for user documents (POST, authenticated)
 - `/api/project-rooms` - CRUD operations for project rooms
 - `/api/project-rooms/:id` - GET/PATCH/DELETE project room (owner only)
 - `/api/project-rooms/share/:shareId` - Public project room view (investors)

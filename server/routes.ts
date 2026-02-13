@@ -14,9 +14,12 @@ import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
 import { signatureApiService } from "./signatureapi";
 import { convertToPdf, isConvertibleType } from "./pdf-converter";
+import { extractTextFromPdf } from "./pdf-text-extractor";
+import OpenAI from "openai";
 import { objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 import { db } from "./db";
-import { eq, and, gt, desc } from "drizzle-orm";
+import { eq, and, gt, desc, isNull, isNotNull, inArray } from "drizzle-orm";
+import { documents, folders } from "@shared/schema";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -282,6 +285,20 @@ export async function registerRoutes(
       }
 
       const doc = await storage.createDocument(createDocData);
+
+      (async () => {
+        try {
+          const normalizedDocPath = objectStorageService.normalizeObjectEntityPath(normalizedPath);
+          const pdfFile = await objectStorageService.getObjectEntityFile(normalizedDocPath);
+          const [pdfBuffer] = await pdfFile.download();
+          const text = await extractTextFromPdf(Buffer.from(pdfBuffer));
+          if (text.trim()) {
+            await storage.updateDocument(doc.id, { extractedText: text.substring(0, 50000) });
+          }
+        } catch (err) {
+          console.error("[Text Extraction] Failed for document", doc.id, err);
+        }
+      })();
 
       res.status(201).json(normalizeDocumentResponse(doc));
     } catch (error) {
@@ -2421,6 +2438,111 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error processing contact form:", error);
       res.status(500).json({ error: "Errore nell'invio del messaggio" });
+    }
+  });
+
+  app.post("/api/ai/chat", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { message, history } = req.body;
+
+      if (!message || typeof message !== "string") {
+        return res.status(400).json({ error: "Message is required" });
+      }
+
+      const userDocs = await db
+        .select({
+          id: documents.id,
+          title: documents.title,
+          extractedText: documents.extractedText,
+          folderId: documents.folderId,
+        })
+        .from(documents)
+        .where(and(eq(documents.userId, userId), isNotNull(documents.extractedText)))
+        .limit(20);
+
+      const folderIds = userDocs.map((d) => d.folderId).filter(Boolean) as string[];
+      const userFolders = folderIds.length > 0
+        ? await db.select({ id: folders.id, name: folders.name }).from(folders).where(inArray(folders.id, folderIds))
+        : [];
+      const folderMap = new Map(userFolders.map((f) => [f.id, f.name]));
+
+      let systemPrompt = "Sei un assistente AI per FoolShare. Analizzi i documenti caricati dall'utente e rispondi alle domande sui loro contenuti. Ecco i documenti disponibili:\n\n";
+
+      let totalChars = systemPrompt.length;
+      for (const doc of userDocs) {
+        const folderName = doc.folderId ? (folderMap.get(doc.folderId) || "Nessuna cartella") : "Nessuna cartella";
+        const textPreview = (doc.extractedText || "").substring(0, 500);
+        const entry = `- Titolo: ${doc.title}\n  Cartella: ${folderName}\n  Contenuto: ${textPreview}\n\n`;
+        if (totalChars + entry.length > 8000) break;
+        systemPrompt += entry;
+        totalChars += entry.length;
+      }
+
+      if (userDocs.length === 0) {
+        systemPrompt += "Nessun documento con testo estratto disponibile.\n";
+      }
+
+      const openai = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+
+      const chatMessages: any[] = [{ role: "system", content: systemPrompt }];
+      if (history && Array.isArray(history)) {
+        for (const h of history) {
+          if (h.role && h.content) {
+            chatMessages.push({ role: h.role, content: h.content });
+          }
+        }
+      }
+      chatMessages.push({ role: "user", content: message });
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: chatMessages,
+        max_tokens: 2048,
+      });
+
+      const response = completion.choices[0]?.message?.content || "Nessuna risposta disponibile.";
+      res.json({ response });
+    } catch (error) {
+      console.error("Error in AI chat:", error);
+      res.status(500).json({ error: "Errore nella chat AI" });
+    }
+  });
+
+  app.post("/api/ai/extract-all", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+
+      const docsToProcess = await db
+        .select()
+        .from(documents)
+        .where(and(eq(documents.userId, userId), isNull(documents.extractedText)));
+
+      const total = docsToProcess.length;
+      let processed = 0;
+
+      for (const doc of docsToProcess) {
+        try {
+          const normalizedPath = objectStorageService.normalizeObjectEntityPath(doc.objectPath);
+          const file = await objectStorageService.getObjectEntityFile(normalizedPath);
+          const [downloadBuffer] = await file.download();
+          const text = await extractTextFromPdf(Buffer.from(downloadBuffer));
+          if (text.trim()) {
+            await storage.updateDocument(doc.id, { extractedText: text.substring(0, 50000) });
+            processed++;
+          }
+        } catch (err) {
+          console.error("[Text Extraction] Failed for document", doc.id, err);
+        }
+      }
+
+      res.json({ processed, total });
+    } catch (error) {
+      console.error("Error extracting text from documents:", error);
+      res.status(500).json({ error: "Errore nell'estrazione del testo" });
     }
   });
 
