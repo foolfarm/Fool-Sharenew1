@@ -35,6 +35,7 @@ import featureAnalyticsImg from "../assets/images/feature-analytics.png";
 import featureDataroomImg from "../assets/images/feature-dataroom.png";
 import featureNdaImg from "../assets/images/feature-nda.png";
 import featureFundraisingImg from "../assets/images/feature-fundraising.png";
+import featureAiAgentImg from "../assets/images/feature-ai-agent.png";
 
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
@@ -744,14 +745,13 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
-                <div className="rounded-md border bg-card/50 p-6 flex flex-col items-center justify-center min-h-[280px]">
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                    <Bot className="w-8 h-8 text-primary" />
-                  </div>
-                  <p className="text-lg font-semibold mb-2">Chiedimi qualsiasi cosa</p>
-                  <p className="text-sm text-muted-foreground text-center max-w-sm">
-                    L'AI Agent analizza i tuoi documenti e risponde alle tue domande su contenuti, dati finanziari, termini contrattuali e molto altro.
-                  </p>
+                <div className="rounded-md border bg-card/50 p-3">
+                  <img
+                    src={featureAiAgentImg}
+                    alt="AI Agent Integrato"
+                    className="w-full rounded-md"
+                    data-testid="img-feature-ai-agent"
+                  />
                 </div>
               </div>
             </div>
