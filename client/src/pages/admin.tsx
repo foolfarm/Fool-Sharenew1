@@ -67,16 +67,21 @@ export default function AdminPage() {
     },
   });
 
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+
   const deleteUserMutation = useMutation({
     mutationFn: async (id: string) => {
+      setDeletingUserId(id);
       const res = await apiRequest("DELETE", `/api/admin/users/${id}`);
       return res.json();
     },
     onSuccess: () => {
+      setDeletingUserId(null);
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
       toast({ title: "Utente eliminato" });
     },
     onError: () => {
+      setDeletingUserId(null);
       toast({ title: "Errore", description: "Impossibile eliminare l'utente", variant: "destructive" });
     },
   });
@@ -86,6 +91,7 @@ export default function AdminPage() {
       toast({ title: "Errore", description: "Non puoi eliminare il tuo stesso account", variant: "destructive" });
       return;
     }
+    if (deletingUserId) return;
     if (window.confirm(`Sei sicuro di voler eliminare ${user.firstName} ${user.lastName} (${user.email})? Tutti i documenti e dati dell'utente verranno eliminati permanentemente.`)) {
       deleteUserMutation.mutate(user.id);
     }
@@ -313,7 +319,7 @@ export default function AdminPage() {
                     size="icon"
                     variant="ghost"
                     onClick={() => handleDelete(user)}
-                    disabled={user.id === authUser?.id || deleteUserMutation.isPending}
+                    disabled={user.id === authUser?.id || deletingUserId === user.id}
                     data-testid={`button-delete-user-${user.id}`}
                   >
                     <Trash2 className="w-4 h-4" />
