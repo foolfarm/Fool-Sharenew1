@@ -100,7 +100,7 @@ export default function ProjectRoomEditPage() {
 
   const [folderId, setFolderId] = useState<string | null>(null);
 
-  const [visibility, setVisibility] = useState("public");
+  const [visibility, setVisibility] = useState("standard");
   const [accessPassword, setAccessPassword] = useState("");
   const [showCommitments, setShowCommitments] = useState(true);
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
@@ -148,7 +148,7 @@ export default function ProjectRoomEditPage() {
       setMaxTicket(centsToEur(room.maxTicket));
       setUseOfFunds(parseJsonField<UseOfFundsItem[]>(room.useOfFunds, []));
       setFolderId(room.folderId || null);
-      setVisibility(room.visibility || "public");
+      setVisibility(room.visibility || "standard");
       setAccessPassword(room.accessPassword || "");
       setShowCommitments(room.showCommitments ?? true);
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
@@ -997,16 +997,22 @@ export default function ProjectRoomEditPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="standard">
+                          <div className="flex items-center gap-2">
+                            <UserCheck className="h-4 w-4" />
+                            Standard - Richiede registrazione (Sicurezza Base)
+                          </div>
+                        </SelectItem>
                         <SelectItem value="public">
                           <div className="flex items-center gap-2">
                             <Globe className="h-4 w-4" />
-                            Public
+                            Public - Chiunque con il link (Meno Sicuro)
                           </div>
                         </SelectItem>
                         <SelectItem value="private">
                           <div className="flex items-center gap-2">
                             <Lock className="h-4 w-4" />
-                            Private (Password)
+                            Private - Protetto da password (Sicurezza Media)
                           </div>
                         </SelectItem>
                         <SelectItem value="invite_only">

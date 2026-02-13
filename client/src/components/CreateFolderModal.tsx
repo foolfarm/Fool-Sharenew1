@@ -20,7 +20,7 @@ interface CreateFolderModalProps {
 export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps) {
   const { toast } = useToast();
   const [name, setName] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private" | "limited">("public");
+  const [visibility, setVisibility] = useState<"standard" | "public" | "private" | "limited">("standard");
   const [accessPassword, setAccessPassword] = useState("");
   const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
   const [emailInput, setEmailInput] = useState("");
@@ -62,7 +62,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
 
   const handleClose = () => {
     setName("");
-    setVisibility("public");
+    setVisibility("standard");
     setAccessPassword("");
     setAllowedEmails([]);
     setEmailInput("");
@@ -121,9 +121,10 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="public">Pubblico - Accessibile a tutti</SelectItem>
-                <SelectItem value="private">Privato - Richiede password</SelectItem>
-                <SelectItem value="limited">Limitato - Solo email autorizzate</SelectItem>
+                <SelectItem value="standard">Standard - Richiede registrazione (Sicurezza Base)</SelectItem>
+                <SelectItem value="public">Public - Chiunque con il link (Meno Sicuro)</SelectItem>
+                <SelectItem value="private">Private - Protetto da password (Sicurezza Media)</SelectItem>
+                <SelectItem value="limited">Limited - Solo email specifiche (Massima Sicurezza)</SelectItem>
               </SelectContent>
             </Select>
           </div>

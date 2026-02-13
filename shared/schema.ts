@@ -11,7 +11,7 @@ export const folders = pgTable("folders", {
   userId: varchar("user_id").notNull(),
   name: text("name").notNull(),
   shareId: varchar("share_id").notNull().unique(),
-  visibility: text("visibility").notNull().default("public"), // public, private, limited
+  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited
   accessPassword: text("access_password"), // for private visibility
   allowedEmails: text("allowed_emails").array(), // for limited visibility
   allowDownload: boolean("allow_download").notNull().default(true),
@@ -39,7 +39,7 @@ export const documents = pgTable("documents", {
   fileSize: integer("file_size").notNull(),
   mimeType: text("mime_type").notNull().default("application/pdf"),
   shareId: varchar("share_id").notNull().unique(),
-  visibility: text("visibility").notNull().default("public"), // public, private, limited
+  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited
   accessPassword: text("access_password"), // for private visibility
   allowedEmails: text("allowed_emails").array(), // for limited visibility
   requiresNda: boolean("requires_nda").notNull().default(false),
@@ -77,7 +77,7 @@ export const insertFolderSchema = createInsertSchema(folders).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  visibility: z.enum(["public", "private", "limited"]).optional(),
+  visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),
@@ -95,7 +95,7 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   uniqueViewCount: true,
 }).extend({
   folderId: z.string().nullable().optional(),
-  visibility: z.enum(["public", "private", "limited"]).optional(),
+  visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),

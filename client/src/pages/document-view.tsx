@@ -493,6 +493,158 @@ export default function DocumentViewPage() {
 
   const isOwner = isOwnerPreview && user && document.userId === user.id;
 
+  // Show auth gate for standard visibility (requires registration)
+  if ((document as any).requiresAuth && document.visibility === "standard" && !isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur-sm">
+          <div className="max-w-5xl mx-auto px-6">
+            <div className="flex items-center justify-between h-14 gap-4">
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
+            </div>
+          </div>
+        </header>
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-8">
+              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h1 className="text-xl font-medium mb-2" data-testid="text-standard-title">{document.title}</h1>
+              <p className="text-sm text-muted-foreground" data-testid="text-standard-description">
+                Per accedere a questo documento devi essere registrato sulla piattaforma. Accedi o crea un account.
+              </p>
+            </div>
+
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login" data-testid="tab-standard-login">
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Accedi
+                </TabsTrigger>
+                <TabsTrigger value="register" data-testid="tab-standard-register">
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Registrati
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="login" className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="std-login-email">Email</Label>
+                  <Input
+                    id="std-login-email"
+                    type="email"
+                    placeholder="La tua email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && loginEmail && loginPassword) {
+                        loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                      }
+                    }}
+                    data-testid="input-standard-login-email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="std-login-password">Password</Label>
+                  <Input
+                    id="std-login-password"
+                    type="password"
+                    placeholder="La tua password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && loginEmail && loginPassword) {
+                        loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                      }
+                    }}
+                    data-testid="input-standard-login-password"
+                  />
+                </div>
+                <Button
+                  className="w-full"
+                  onClick={() => loginMutation.mutate({ email: loginEmail, password: loginPassword })}
+                  disabled={!loginEmail || !loginPassword || loginMutation.isPending}
+                  data-testid="button-standard-login"
+                >
+                  {loginMutation.isPending ? "Accesso in corso..." : "Accedi"}
+                </Button>
+              </TabsContent>
+
+              <TabsContent value="register" className="space-y-4 mt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="std-reg-first-name">Nome</Label>
+                    <Input
+                      id="std-reg-first-name"
+                      placeholder="Nome"
+                      value={registerFirstName}
+                      onChange={(e) => setRegisterFirstName(e.target.value)}
+                      data-testid="input-standard-reg-first-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="std-reg-last-name">Cognome</Label>
+                    <Input
+                      id="std-reg-last-name"
+                      placeholder="Cognome"
+                      value={registerLastName}
+                      onChange={(e) => setRegisterLastName(e.target.value)}
+                      data-testid="input-standard-reg-last-name"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="std-reg-email">Email</Label>
+                  <Input
+                    id="std-reg-email"
+                    type="email"
+                    placeholder="La tua email"
+                    value={registerEmail}
+                    onChange={(e) => setRegisterEmail(e.target.value)}
+                    data-testid="input-standard-reg-email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="std-reg-password">Password</Label>
+                  <Input
+                    id="std-reg-password"
+                    type="password"
+                    placeholder="Crea una password"
+                    value={registerPassword}
+                    onChange={(e) => setRegisterPassword(e.target.value)}
+                    data-testid="input-standard-reg-password"
+                  />
+                </div>
+                <Button
+                  className="w-full"
+                  onClick={() => registerMutation.mutate({
+                    email: registerEmail,
+                    password: registerPassword,
+                    firstName: registerFirstName,
+                    lastName: registerLastName,
+                  })}
+                  disabled={!registerEmail || !registerPassword || registerMutation.isPending}
+                  data-testid="button-standard-register"
+                >
+                  {registerMutation.isPending ? "Registrazione in corso..." : "Registrati"}
+                </Button>
+              </TabsContent>
+            </Tabs>
+
+            <div className="mt-6 text-center">
+              <Link href="/">
+                <Button variant="ghost" size="sm" data-testid="button-standard-cancel">
+                  Annulla
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   // Show password entry screen for private visibility
   if (document.visibility === "private" && !accessToken && !isOwner) {
     return (

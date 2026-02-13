@@ -357,7 +357,7 @@ export async function registerRoutes(
         title: z.string().min(1).optional(),
         originalFilename: z.string().min(1).optional(),
         folderId: z.string().nullable().optional(),
-        visibility: z.enum(["public", "private", "limited"]).optional(),
+        visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         requiresNda: z.boolean().optional(),
@@ -560,7 +560,7 @@ export async function registerRoutes(
 
       const folderSchema = z.object({
         name: z.string().min(1),
-        visibility: z.enum(["public", "private", "limited"]).optional(),
+        visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         allowDownload: z.boolean().optional(),
@@ -633,7 +633,7 @@ export async function registerRoutes(
 
       const updateSchema = z.object({
         name: z.string().min(1).optional(),
-        visibility: z.enum(["public", "private", "limited"]).optional(),
+        visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         allowDownload: z.boolean().optional(),
@@ -759,7 +759,7 @@ export async function registerRoutes(
         signatureFields: folder.signatureFields,
       };
 
-      if (!req.user) {
+      if (folder.visibility === "standard" && !req.user) {
         return res.json({ ...minimalInfo, requiresAuth: true });
       }
 
@@ -1114,6 +1114,16 @@ export async function registerRoutes(
 
       // Get effective settings (from folder if applicable)
       const effectiveSettings = await getEffectiveSettings(doc);
+
+      if (effectiveSettings.visibility === "standard" && !req.user) {
+        return res.json({
+          id: doc.id,
+          title: doc.title,
+          shareId: doc.shareId,
+          visibility: effectiveSettings.visibility,
+          requiresAuth: true,
+        });
+      }
 
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
       if (!effectiveSettings.allowIndexing) {

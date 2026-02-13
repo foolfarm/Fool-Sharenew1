@@ -84,6 +84,13 @@ function formatDate(date: Date | string | null): string {
 }
 
 function VisibilityBadge({ visibility }: { visibility: string | null }) {
+  if (visibility === "standard") {
+    return (
+      <Badge variant="secondary">
+        Standard
+      </Badge>
+    );
+  }
   if (visibility === "public") {
     return (
       <Badge variant="secondary" className="bg-teal-500/15 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20">
@@ -626,6 +633,7 @@ export default function DashboardPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tutti</SelectItem>
+                <SelectItem value="standard">Standard</SelectItem>
                 <SelectItem value="public">Public</SelectItem>
                 <SelectItem value="private">Private</SelectItem>
                 <SelectItem value="limited">Limited</SelectItem>
@@ -822,7 +830,7 @@ export default function DashboardPage() {
                   Impostazioni cartella
                 </Button>
                 <span className="text-sm text-muted-foreground">
-                  I documenti ereditano: {currentFolder.visibility === "public" ? "Pubblico" : currentFolder.visibility === "private" ? "Privato" : "Limitato"}
+                  I documenti ereditano: {currentFolder.visibility === "standard" ? "Standard" : currentFolder.visibility === "public" ? "Pubblico" : currentFolder.visibility === "private" ? "Privato" : "Limitato"}
                 </span>
               </div>
             )}

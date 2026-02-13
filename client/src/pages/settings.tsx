@@ -570,7 +570,7 @@ function DeleteSection() {
 function UploadSettingsSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
   const { toast } = useToast();
   const [settings, setSettings] = useState({
-    visibility: user?.defaultVisibility || "public",
+    visibility: user?.defaultVisibility || "standard",
     allowDownload: user?.defaultAllowDownload === "true",
     allowIndexing: user?.defaultAllowIndexing === "true",
     allowCopying: user?.defaultAllowCopying === "true",
@@ -622,8 +622,10 @@ function UploadSettingsSection({ user, isPro }: { user?: UserType; isPro: boolea
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="public">Public</SelectItem>
-              <SelectItem value="private">Private</SelectItem>
+              <SelectItem value="standard">Standard - Richiede registrazione (Sicurezza Base)</SelectItem>
+              <SelectItem value="public">Public - Chiunque con il link (Meno Sicuro)</SelectItem>
+              <SelectItem value="private">Private - Protetto da password (Sicurezza Media)</SelectItem>
+              <SelectItem value="limited">Limited - Solo email specifiche (Massima Sicurezza)</SelectItem>
             </SelectContent>
           </Select>
         </div>

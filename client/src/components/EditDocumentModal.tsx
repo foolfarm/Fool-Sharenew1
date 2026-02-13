@@ -40,7 +40,7 @@ import type { Document, Folder, Tag } from "@shared/schema";
 const updateDocumentSchema = z.object({
   originalFilename: z.string().min(1, "Filename is required"),
   folderId: z.string().nullable().optional(),
-  visibility: z.enum(["public", "private", "limited"]),
+  visibility: z.enum(["standard", "public", "private", "limited"]),
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   requiresNda: z.boolean(),
@@ -140,7 +140,7 @@ export function EditDocumentModal({
     defaultValues: {
       originalFilename: "",
       folderId: null,
-      visibility: "public",
+      visibility: "standard",
       accessPassword: null,
       allowedEmails: [],
       requiresNda: false,
@@ -191,7 +191,7 @@ export function EditDocumentModal({
       form.reset({
         originalFilename: filenameWithoutExt,
         folderId: document.folderId || null,
-        visibility: (document.visibility as "public" | "private" | "limited") || "public",
+        visibility: (document.visibility as "standard" | "public" | "private" | "limited") || "standard",
         accessPassword: document.accessPassword || null,
         allowedEmails: document.allowedEmails || [],
         requiresNda: document.requiresNda,
@@ -378,9 +378,10 @@ export function EditDocumentModal({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="public">Public - Anyone with link</SelectItem>
-                        <SelectItem value="private">Private - Password protected</SelectItem>
-                        <SelectItem value="limited">Limited - Specific emails only</SelectItem>
+                        <SelectItem value="standard">Standard - Richiede registrazione (Sicurezza Base)</SelectItem>
+                        <SelectItem value="public">Public - Chiunque con il link (Meno Sicuro)</SelectItem>
+                        <SelectItem value="private">Private - Protetto da password (Sicurezza Media)</SelectItem>
+                        <SelectItem value="limited">Limited - Solo email specifiche (Massima Sicurezza)</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>

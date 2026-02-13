@@ -247,7 +247,7 @@ export default function FolderViewPage() {
     );
   }
 
-  if (!isAuthenticated && !authLoading) {
+  if (folder?.requiresAuth && !isAuthenticated && !authLoading) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-background/95 backdrop-blur-sm">
