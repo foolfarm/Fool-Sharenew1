@@ -271,7 +271,12 @@ class DatabaseStorage implements IStorage {
   }
 
   async createUser(data: Partial<User>): Promise<User> {
-    const [newUser] = await db.insert(users).values(data as any).returning();
+    const trialData = {
+      ...data,
+      subscriptionStatus: data.subscriptionStatus || "trial",
+      subscriptionExpiresAt: data.subscriptionExpiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    };
+    const [newUser] = await db.insert(users).values(trialData as any).returning();
     return newUser;
   }
 

@@ -473,11 +473,11 @@ export default function DashboardPage() {
           <div className="max-w-6xl mx-auto px-6 py-3 flex items-center gap-3">
             <Clock className="w-4 h-4 text-primary shrink-0" />
             <p className="text-sm" data-testid="text-trial-banner">
-              Ti è stato attivato un periodo di prova per{" "}
+              Benvenuto! Hai{" "}
               <span className="font-semibold">
                 {Math.max(0, Math.ceil((new Date(user.subscriptionExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))} giorni
               </span>
-              . Hai accesso completo a tutte le funzionalità.
+              {" "}di prova gratuita con accesso a tutti i servizi Premium e Project Room.
             </p>
           </div>
         </div>
