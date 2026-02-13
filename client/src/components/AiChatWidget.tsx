@@ -232,15 +232,13 @@ export function AiChatWidget() {
       )}
 
       <div style={{ position: "fixed", bottom: "1.5rem", right: "1.5rem", zIndex: 9999 }}>
-        <Button
-          size="icon"
-          variant="default"
-          className="shadow-lg"
+        <button
           onClick={() => setIsOpen((prev) => !prev)}
+          className="inline-flex items-center justify-center rounded-full w-14 h-14 bg-primary text-primary-foreground shadow-lg hover-elevate active-elevate-2"
           data-testid="button-open-chat"
         >
-          {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-        </Button>
+          {isOpen ? <X className="w-7 h-7" /> : <MessageCircle className="w-7 h-7" />}
+        </button>
       </div>
     </>
   );
