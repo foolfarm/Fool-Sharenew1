@@ -29,6 +29,16 @@ import { EditFolderModal } from "@/components/EditFolderModal";
 import { SubmissionsModal } from "@/components/SubmissionsModal";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   FileText,
   Plus,
   Search,
@@ -116,6 +126,7 @@ export default function DashboardPage() {
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; ids: string[] }>({ open: false, ids: [] });
   const [editState, setEditState] = useState<{ open: boolean; document: Document | null }>({
     open: false,
     document: null,
@@ -307,9 +318,25 @@ export default function DashboardPage() {
   }, [moveToFolderMutation]);
 
   const handleDelete = (id: string) => {
-    if (confirm("Eliminare questo documento?")) {
-      deleteMutation.mutate(id);
+    setDeleteConfirm({ open: true, ids: [id] });
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+    setDeleteConfirm({ open: true, ids: Array.from(selectedIds) });
+  };
+
+  const confirmDelete = async () => {
+    const ids = deleteConfirm.ids;
+    for (const id of ids) {
+      try {
+        await apiRequest("DELETE", `/api/documents/${id}`);
+      } catch {}
     }
+    queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    setSelectedIds(new Set());
+    setDeleteConfirm({ open: false, ids: [] });
+    toast({ title: ids.length === 1 ? "Documento eliminato" : `${ids.length} documenti eliminati` });
   };
 
   const handleDeleteFolder = (id: string) => {
@@ -776,6 +803,31 @@ export default function DashboardPage() {
               </div>
             )}
 
+            {selectedIds.size > 0 && (
+              <div className="flex items-center gap-3 p-3 bg-muted/50 border rounded-lg mb-3">
+                <span className="text-sm font-medium" data-testid="text-selected-count">
+                  {selectedIds.size} {selectedIds.size === 1 ? "documento selezionato" : "documenti selezionati"}
+                </span>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={handleBulkDelete}
+                  data-testid="button-bulk-delete"
+                >
+                  <Trash2 className="h-3.5 w-3.5 mr-1" />
+                  Elimina selezionati
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedIds(new Set())}
+                  data-testid="button-deselect-all"
+                >
+                  Deseleziona
+                </Button>
+              </div>
+            )}
+
             {/* Documents Table */}
             {filteredDocuments && filteredDocuments.length > 0 ? (
               <>
@@ -1091,6 +1143,31 @@ export default function DashboardPage() {
         documentId={submissionsState.documentId}
         documentTitle={submissionsState.title}
       />
+
+      <AlertDialog open={deleteConfirm.open} onOpenChange={(open) => { if (!open) setDeleteConfirm({ open: false, ids: [] }); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {deleteConfirm.ids.length === 1 ? "Sei sicuro di eliminare il documento?" : `Sei sicuro di eliminare ${deleteConfirm.ids.length} documenti?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteConfirm.ids.length === 1
+                ? "Questa azione è irreversibile. Il documento verrà eliminato definitivamente."
+                : `Questa azione è irreversibile. I ${deleteConfirm.ids.length} documenti selezionati verranno eliminati definitivamente.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete"
+            >
+              Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
