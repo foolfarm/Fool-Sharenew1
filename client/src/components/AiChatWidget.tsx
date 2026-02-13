@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -23,12 +24,11 @@ export function AiChatWidget() {
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [hasExtracted, setHasExtracted] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const [hasExtracted, setHasExtracted] = useState(false);
-
   useEffect(() => {
-    if (hasExtracted || !isOpen) return;
+    if (hasExtracted) return;
     let cancelled = false;
     async function extractAll() {
       try {
@@ -46,7 +46,7 @@ export function AiChatWidget() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, hasExtracted]);
+  }, [hasExtracted]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -89,11 +89,11 @@ export function AiChatWidget() {
     }
   };
 
-  return (
+  const widget = (
     <>
       {isOpen && (
         <Card
-          className="fixed bottom-20 right-4 z-50 flex flex-col w-[400px] h-[500px] shadow-lg"
+          className="fixed bottom-20 right-6 z-[9999] flex flex-col w-[400px] h-[500px] shadow-lg"
           data-testid="panel-ai-chat"
         >
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
@@ -185,7 +185,7 @@ export function AiChatWidget() {
       <Button
         size="icon"
         variant="default"
-        className="fixed bottom-4 right-4 z-50 shadow-lg"
+        className="fixed bottom-6 right-6 z-[9999] shadow-lg"
         onClick={() => setIsOpen((prev) => !prev)}
         data-testid="button-open-chat"
       >
@@ -193,4 +193,6 @@ export function AiChatWidget() {
       </Button>
     </>
   );
+
+  return createPortal(widget, document.body);
 }
