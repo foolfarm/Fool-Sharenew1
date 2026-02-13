@@ -957,6 +957,7 @@ export default function DashboardPage() {
                               >
                                 <ClipboardList className="h-4 w-4" />
                               </Button>
+                              {isPro && (
                               <Button
                                 size="icon"
                                 variant="ghost"
@@ -966,6 +967,7 @@ export default function DashboardPage() {
                               >
                                 <BarChart2 className="h-4 w-4" />
                               </Button>
+                              )}
                               <Button
                                 size="icon"
                                 variant="ghost"

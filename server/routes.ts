@@ -378,12 +378,12 @@ export async function registerRoutes(
       const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
       const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
       if (!isPro) {
-        delete updateData.requiresNda;
-        delete updateData.requiresSignature;
-        delete updateData.ndaText;
-        delete updateData.ndaDocumentPath;
-        delete updateData.signatureFields;
-        delete updateData.ndaTemplateFields;
+        if (updateData.requiresNda === true) delete updateData.requiresNda;
+        if (updateData.requiresSignature === true) delete updateData.requiresSignature;
+        if (updateData.ndaText !== undefined && updateData.ndaText !== null && updateData.ndaText !== "") delete updateData.ndaText;
+        if (updateData.ndaDocumentPath !== undefined && updateData.ndaDocumentPath !== null && updateData.ndaDocumentPath !== "") delete updateData.ndaDocumentPath;
+        if (updateData.signatureFields !== undefined && updateData.signatureFields !== null && updateData.signatureFields !== "") delete updateData.signatureFields;
+        if (updateData.ndaTemplateFields !== undefined && updateData.ndaTemplateFields !== null && updateData.ndaTemplateFields !== "") delete updateData.ndaTemplateFields;
         delete updateData.visibility;
         delete updateData.accessPassword;
         delete updateData.allowedEmails;
@@ -465,6 +465,13 @@ export async function registerRoutes(
 
       if (doc.userId !== userId) {
         return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const user = await storage.getUserById(userId);
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      if (!isPro) {
+        return res.status(403).json({ error: "Analytics avanzate disponibili solo con Premium." });
       }
 
       const startDate = req.query.startDate ? new Date(req.query.startDate) : undefined;
@@ -1581,6 +1588,7 @@ export async function registerRoutes(
             await storage.updateUser(user.id, {
               subscriptionStatus: "free",
               stripeSubscriptionId: null,
+              subscriptionExpiresAt: null,
             });
           }
           break;
@@ -1757,6 +1765,7 @@ export async function registerRoutes(
       await storage.updateUser(user.id, {
         subscriptionStatus: "free",
         stripeSubscriptionId: null,
+        subscriptionExpiresAt: null,
       });
 
       res.json({ success: true });
