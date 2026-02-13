@@ -266,6 +266,9 @@ export default function LandingPage() {
               <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="nav-streamsafer">
                 StreamSafer
               </Link>
+              <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="nav-contattaci">
+                Contattaci
+              </Link>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -1210,7 +1213,7 @@ export default function LandingPage() {
               <h4 className="font-semibold text-sm mb-3">Supporto</h4>
               <ul className="space-y-2">
                 <li>
-                  <span className="text-sm text-muted-foreground">Contatti</span>
+                  <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-contattaci">Contattaci</Link>
                 </li>
                 <li>
                   <span className="text-sm text-muted-foreground">FAQ</span>

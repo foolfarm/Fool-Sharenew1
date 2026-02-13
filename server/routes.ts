@@ -2380,7 +2380,8 @@ export async function registerRoutes(
         phone: z.string().optional(),
         message: z.string().min(1),
         privacy: z.literal(true),
-        source: z.enum(["streamsafer", "foolshare"]).optional(),
+        source: z.enum(["streamsafer", "foolshare", "contattaci"]).optional(),
+        reason: z.enum(["info", "problema"]).optional(),
       });
 
       const parsed = contactSchema.safeParse(req.body);
@@ -2388,15 +2389,28 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Dati non validi", details: parsed.error });
       }
 
-      const isFoolShare = parsed.data.source === "foolshare";
+      let emailSubject: string | undefined;
+      let emailHeadline: string | undefined;
+
+      if (parsed.data.source === "contattaci") {
+        const reasonLabel = parsed.data.reason === "problema" ? "Segnalazione Problema" : "Richiesta Informazioni";
+        emailSubject = `[FoolShare] ${reasonLabel} da ${parsed.data.fullName} - ${parsed.data.company}`;
+        emailHeadline = reasonLabel;
+      } else if (parsed.data.source === "foolshare") {
+        emailSubject = `[FoolShare] Interesse tecnologia da ${parsed.data.fullName} - ${parsed.data.company}`;
+        emailHeadline = 'Interesse Tecnologia FoolShare';
+      }
+
+      const isContattaci = parsed.data.source === "contattaci";
       const sent = await sendContactForm({
         fullName: parsed.data.fullName,
         company: parsed.data.company,
         email: parsed.data.email,
         phone: parsed.data.phone,
         message: parsed.data.message,
-        subject: isFoolShare ? `[FoolShare] Interesse tecnologia da ${parsed.data.fullName} - ${parsed.data.company}` : undefined,
-        headline: isFoolShare ? 'Interesse Tecnologia FoolShare' : undefined,
+        subject: emailSubject,
+        headline: emailHeadline,
+        toEmail: isContattaci ? "info@foolfarm.com" : undefined,
       });
 
       if (!sent) {

@@ -390,6 +390,7 @@ export async function sendContactForm(
     message: string;
     subject?: string;
     headline?: string;
+    toEmail?: string;
   }
 ): Promise<boolean> {
   try {
@@ -399,7 +400,7 @@ export async function sendContactForm(
     const emailHeadline = data.headline || 'Nuova Richiesta StreamSafer';
 
     const msg = {
-      to: fromEmail,
+      to: data.toEmail || fromEmail,
       from: fromEmail,
       replyTo: data.email,
       subject: emailSubject,

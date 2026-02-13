@@ -948,25 +948,6 @@ export default function DashboardPage() {
                                   <Share2 className="h-4 w-4" />
                                 </Button>
                               </ShareDropdown>
-                              <Link href={`/documents/${doc.id}/fields`}>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  title="Campi compilabili"
-                                  data-testid={`button-fields-${doc.id}`}
-                                >
-                                  <FormInput className="h-4 w-4" />
-                                </Button>
-                              </Link>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                title="Compilazioni ricevute"
-                                onClick={() => setSubmissionsState({ open: true, documentId: doc.id, title: doc.title })}
-                                data-testid={`button-submissions-${doc.id}`}
-                              >
-                                <ClipboardList className="h-4 w-4" />
-                              </Button>
                               {isPro && (
                               <Button
                                 size="icon"
