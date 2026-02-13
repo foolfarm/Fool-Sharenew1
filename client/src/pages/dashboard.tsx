@@ -60,6 +60,7 @@ import {
   Target,
   TrendingUp,
   Clock,
+  Crown,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -105,6 +106,7 @@ export default function DashboardPage() {
   const { user, logoutMutation } = useAuth();
   const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
   const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || !!isTrialActive;
+  const isProjectRoom = user?.subscriptionStatus === "project_room";
   const hasProjectRoom = user?.subscriptionStatus === "project_room" || !!isTrialActive;
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -430,6 +432,18 @@ export default function DashboardPage() {
                 />
               </div>
             </div>
+
+            {!isProjectRoom && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate("/pricing")}
+                data-testid="button-upgrade"
+              >
+                <Crown className="w-3.5 h-3.5 mr-1.5" />
+                {user?.subscriptionStatus === "premium" ? "Passa a Project Room" : "Passa a Premium"}
+              </Button>
+            )}
 
             <div className="flex items-center gap-2">
               <ThemeToggle />

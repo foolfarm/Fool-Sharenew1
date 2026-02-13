@@ -14,6 +14,7 @@ import AdminPage from "@/pages/admin";
 import FieldEditorPage from "@/pages/field-editor";
 import ProjectRoomEditPage from "@/pages/project-room-edit";
 import ProjectRoomViewPage from "@/pages/project-room-view";
+import PricingPage from "@/pages/pricing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,6 +30,7 @@ function Router() {
       <ProtectedRoute path="/project-rooms/new" component={ProjectRoomEditPage} />
       <ProtectedRoute path="/project-rooms/:id/edit" component={ProjectRoomEditPage} />
       <Route path="/p/:shareId" component={ProjectRoomViewPage} />
+      <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route component={NotFound} />
     </Switch>
   );
