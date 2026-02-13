@@ -123,6 +123,10 @@ RESTful API endpoints under `/api/`:
 - `/api/documents/accept-nda/:shareId` - NDA acceptance (returns access token)
 - `/api/documents/view/:shareId` - PDF viewer (requires token if NDA)
 - `/api/documents/download/:shareId` - PDF download (requires token if NDA)
+- `/api/folders/share/:shareId` - Public folder access (returns folder + documents, enforces access tokens)
+- `/api/folders/verify-password/:shareId` - Password verification for private folders
+- `/api/folders/verify-email/:shareId` - Email verification for limited folders
+- `/api/folders/accept-nda/:shareId` - NDA acceptance for folders (returns token)
 - `/api/documents/request-signature/:shareId` - Initiate MNDA signing ceremony
 - `/api/webhooks/signatureapi` - SignatureAPI webhook for signature status updates
 - `/api/uploads/request-url` - Presigned URL generation for uploads

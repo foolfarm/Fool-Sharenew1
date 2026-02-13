@@ -135,6 +135,8 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
       docSettings.visibility = folder.visibility;
       docSettings.accessPassword = folder.accessPassword;
       docSettings.allowedEmails = folder.allowedEmails;
+      if (folder.requiresNda) docSettings.requiresNda = true;
+      if (folder.requiresSignature) docSettings.requiresSignature = true;
       // Use folder's NDA text/document/signatureFields as fallback when document enables NDA but has no custom text
       if (docSettings.requiresNda && !docSettings.ndaText && folder.ndaText) {
         docSettings.ndaText = folder.ndaText;
@@ -728,6 +730,173 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting folder:", error);
       res.status(500).json({ error: "Failed to delete folder" });
+    }
+  });
+
+  // Public folder share routes
+  app.get("/api/folders/share/:shareId", async (req: any, res) => {
+    try {
+      res.set("Cache-Control", "no-store");
+      const folder = await storage.getFolderByShareId(req.params.shareId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      const minimalInfo = {
+        id: folder.id,
+        name: folder.name,
+        shareId: folder.shareId,
+        visibility: folder.visibility,
+        requiresNda: folder.requiresNda,
+        requiresSignature: folder.requiresSignature,
+        ndaText: folder.ndaText,
+        ndaDocumentPath: folder.ndaDocumentPath,
+        allowDownload: folder.allowDownload,
+        allowPrint: folder.allowPrint,
+        allowIndexing: folder.allowIndexing,
+        allowCopying: folder.allowCopying,
+        allowEmbedding: folder.allowEmbedding,
+        signatureFields: folder.signatureFields,
+      };
+
+      const queryAccessToken = req.query.accessToken as string | undefined;
+      const queryNdaToken = req.query.token as string | undefined;
+
+      if (folder.visibility === "private") {
+        const valid = await verifyAccessToken(queryAccessToken, req.params.shareId, "private");
+        if (!valid) {
+          return res.json(minimalInfo);
+        }
+      }
+
+      if (folder.visibility === "limited") {
+        const valid = await verifyAccessToken(queryAccessToken, req.params.shareId, "limited");
+        if (!valid) {
+          return res.json(minimalInfo);
+        }
+      }
+
+      if (folder.requiresNda) {
+        const valid = await verifyNdaToken(queryNdaToken, req.params.shareId);
+        if (!valid) {
+          return res.json(minimalInfo);
+        }
+      }
+
+      const docs = await storage.getDocumentsByFolderId(folder.id);
+      const documentsResponse = docs.map(doc => ({
+        id: doc.id,
+        title: doc.title,
+        originalFilename: doc.originalFilename,
+        shareId: doc.shareId,
+        fileSize: doc.fileSize,
+        mimeType: doc.mimeType,
+        createdAt: doc.createdAt,
+      }));
+
+      res.json({
+        ...minimalInfo,
+        documents: documentsResponse,
+      });
+    } catch (error) {
+      console.error("Error fetching shared folder:", error);
+      res.status(500).json({ error: "Failed to fetch shared folder" });
+    }
+  });
+
+  app.post("/api/folders/verify-password/:shareId", async (req: any, res) => {
+    try {
+      const { password } = req.body;
+      if (!password) {
+        return res.status(400).json({ error: "Password is required" });
+      }
+
+      const folder = await storage.getFolderByShareId(req.params.shareId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (folder.accessPassword !== password) {
+        return res.status(403).json({ error: "Invalid password" });
+      }
+
+      const accessToken = await generateAccessToken(req.params.shareId, "private");
+      res.json({ accessToken });
+    } catch (error) {
+      console.error("Error verifying folder password:", error);
+      res.status(500).json({ error: "Failed to verify password" });
+    }
+  });
+
+  app.post("/api/folders/verify-email/:shareId", async (req: any, res) => {
+    try {
+      if (!req.isAuthenticated || !req.isAuthenticated()) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const userEmail = req.user?.email;
+      if (!userEmail) {
+        return res.status(400).json({ error: "User email not available" });
+      }
+
+      const folder = await storage.getFolderByShareId(req.params.shareId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      const normalizedEmail = userEmail.toLowerCase().trim();
+      const allowedEmails = (folder.allowedEmails || []).map((e: string) => e.toLowerCase().trim());
+
+      if (!allowedEmails.includes(normalizedEmail)) {
+        return res.status(403).json({ error: "email_not_allowed" });
+      }
+
+      const accessToken = await generateAccessToken(req.params.shareId, "limited", normalizedEmail);
+      res.json({ accessToken });
+    } catch (error) {
+      console.error("Error verifying folder email:", error);
+      res.status(500).json({ error: "Failed to verify email" });
+    }
+  });
+
+  app.post("/api/folders/accept-nda/:shareId", async (req: any, res) => {
+    try {
+      const ndaSchema = z.object({
+        name: z.string().min(1),
+        email: z.string().email(),
+        phone: z.string().min(1),
+      });
+
+      const parsed = ndaSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      const folder = await storage.getFolderByShareId(req.params.shareId);
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (!folder.requiresNda) {
+        return res.status(400).json({ error: "This folder does not require NDA acceptance" });
+      }
+
+      const ipAddress = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip || req.connection?.remoteAddress || "unknown";
+
+      await storage.createNdaAcceptance({
+        shareId: req.params.shareId,
+        documentId: null,
+        name: parsed.data.name,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+        ipAddress,
+      });
+
+      const token = await generateNdaToken(req.params.shareId);
+      res.json({ token });
+    } catch (error) {
+      console.error("Error accepting folder NDA:", error);
+      res.status(500).json({ error: "Failed to accept NDA" });
     }
   });
 

@@ -675,18 +675,34 @@ export default function DashboardPage() {
                           <Folder className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                           <span className="font-medium text-sm truncate">{folder.name}</span>
                         </div>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEditFolder(folder);
-                          }}
-                          data-testid={`button-edit-folder-${folder.id}`}
-                        >
-                          <Pencil className="w-3 h-3" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const url = `${window.location.origin}/f/${folder.shareId}`;
+                              navigator.clipboard.writeText(url);
+                              toast({ title: "Link cartella copiato" });
+                            }}
+                            data-testid={`button-share-folder-${folder.id}`}
+                          >
+                            <Share2 className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditFolder(folder);
+                            }}
+                            data-testid={`button-edit-folder-${folder.id}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </Button>
+                        </div>
                       </div>
                       <div className="mt-2">
                         <VisibilityBadge visibility={folder.visibility} />
@@ -774,6 +790,28 @@ export default function DashboardPage() {
             {/* Current folder info bar */}
             {currentFolder && (
               <div className="flex items-center gap-2 mb-4 p-3 bg-muted/50 rounded-lg">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const url = `${window.location.origin}/f/${currentFolder.shareId}`;
+                    navigator.clipboard.writeText(url);
+                    toast({ title: "Link cartella copiato" });
+                  }}
+                  data-testid="button-share-current-folder"
+                >
+                  <Share2 className="w-4 h-4 mr-1" />
+                  Condividi cartella
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => window.open(`/f/${currentFolder.shareId}`, "_blank")}
+                  data-testid="button-preview-folder"
+                >
+                  <ExternalLink className="w-4 h-4 mr-1" />
+                  Anteprima
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"
