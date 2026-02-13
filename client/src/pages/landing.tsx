@@ -23,6 +23,7 @@ import {
   ArrowDown,
   Rocket,
   Send,
+  Bot,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -708,6 +709,49 @@ export default function LandingPage() {
                     className="w-full rounded-md"
                     data-testid="img-feature-fundraising"
                   />
+                </div>
+              </div>
+
+              <div className="grid lg:grid-cols-2 gap-12 items-center mt-20">
+                <div>
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
+                    <Bot className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
+                    AI Agent Integrato
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed mb-6">
+                    Un assistente AI sempre disponibile che analizza automaticamente tutti i tuoi documenti caricati.
+                    Chiedi qualsiasi cosa: contenuti, dati, posizioni dei file. L'AI conosce tutto dei tuoi documenti
+                    e ti aiuta a trovare le informazioni che cerchi in pochi secondi.
+                  </p>
+                  <ul className="space-y-2.5">
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Analisi automatica dei documenti caricati
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Risposte immediate sui contenuti
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Ricerca intelligente tra tutti i file
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Sempre disponibile nella dashboard
+                    </li>
+                  </ul>
+                </div>
+                <div className="rounded-md border bg-card/50 p-6 flex flex-col items-center justify-center min-h-[280px]">
+                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                    <Bot className="w-8 h-8 text-primary" />
+                  </div>
+                  <p className="text-lg font-semibold mb-2">Chiedimi qualsiasi cosa</p>
+                  <p className="text-sm text-muted-foreground text-center max-w-sm">
+                    L'AI Agent analizza i tuoi documenti e risponde alle tue domande su contenuti, dati finanziari, termini contrattuali e molto altro.
+                  </p>
                 </div>
               </div>
             </div>
