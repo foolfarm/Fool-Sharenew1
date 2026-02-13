@@ -23,8 +23,6 @@ import {
   ArrowDown,
   Rocket,
 } from "lucide-react";
-import fragmentalisHeroImg from "../assets/images/fragmentalis-hero.png";
-import streamsaferImg from "../assets/images/streamsafer-device.png";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -787,30 +785,30 @@ export default function LandingPage() {
                 </p>
               </div>
 
-              <div className="grid md:grid-cols-2 gap-5">
-                <div className="relative rounded-md overflow-hidden group">
-                  <img src={fragmentalisHeroImg} alt="Fragmentalis Data Pulverization" className="w-full h-full object-cover absolute inset-0" />
-                  <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.92) 40%, rgba(0,0,0,0.55) 100%)" }} />
-                  <div className="relative p-7 sm:p-8 flex flex-col justify-end min-h-[340px]">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Shield className="w-5 h-5 text-white/90" />
-                      <span className="text-white font-bold text-lg">Fragmentalis</span>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="rounded-2xl overflow-hidden" style={{ background: "linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%)" }}>
+                  <div className="p-8 sm:p-10">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400/80 mb-6">Tecnologia</p>
+                    <div className="flex items-center gap-3 mb-5">
+                      <Shield className="w-5 h-5 text-white/70" />
+                      <span className="text-white font-semibold text-xl" style={{ letterSpacing: "-0.01em" }}>Fragmentalis</span>
                     </div>
-                    <p className="text-white/80 text-sm leading-relaxed mb-4">
-                      FoolShare è basata sulla tecnologia <strong className="text-white">Fragmentalis</strong> di <strong className="text-white">Polverizzazione del Dato</strong> brevettata.
-                      Sicurezza <strong className="text-white">Quantum Resistant</strong>. Zero compromessi. La tecnologia più sicura al mondo per la sicurezza dei dati,
-                      resistente al <strong className="text-white">99% di attacchi hacker</strong> e Quantum Resistant.
+                    <p className="text-white/60 text-[15px] leading-[1.7] mb-7">
+                      FoolShare è basata sulla <span className="text-white font-medium">Polverizzazione del Dato</span> di
+                      Fragmentalis: i dati vengono frantumati in frammenti crittografati
+                      su nodi distribuiti. <span className="text-white font-medium">Matematicamente impossibile</span> ricostruirli.
                     </p>
-                    <div className="flex flex-wrap gap-2 mb-5">
-                      <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">Brevetto IT / EU / USA</Badge>
-                      <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">Zero single point of failure</Badge>
-                      <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">Security by design</Badge>
+                    <div className="flex flex-wrap gap-x-6 gap-y-2 mb-8">
+                      <span className="text-white/50 text-[13px]">Brevetto IT / EU / USA</span>
+                      <span className="text-white/50 text-[13px]">Zero single point of failure</span>
+                      <span className="text-white/50 text-[13px]">Security by design</span>
                     </div>
                     <a
                       href="https://fragmentalis.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-white underline underline-offset-4"
+                      className="inline-flex items-center gap-2 text-sm font-medium text-white/90 transition-colors"
+                      style={{ borderBottom: "1px solid rgba(255,255,255,0.2)", paddingBottom: "2px" }}
                       data-testid="link-fragmentalis"
                     >
                       fragmentalis.com
@@ -819,37 +817,31 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <div className="rounded-md overflow-hidden flex flex-col">
-                  <div className="relative rounded-md overflow-hidden border flex-1">
-                    <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900" />
-                    <img src={streamsaferImg} alt="StreamSafer" className="absolute right-0 bottom-0 h-[70%] object-contain opacity-20" />
-                    <div className="relative p-7 sm:p-8 flex flex-col justify-between min-h-[340px]">
-                      <div>
-                        <div className="flex items-center gap-2 mb-3">
-                          <Lock className="w-5 h-5 text-white/90" />
-                          <span className="text-white font-bold text-lg">StreamSafer</span>
-                          <Badge className="text-[10px] ml-1 no-default-hover-elevate no-default-active-elevate" style={{ background: "rgba(59,130,246,0.3)", color: "#93c5fd", border: "1px solid rgba(59,130,246,0.4)" }}>Quantum Resistant</Badge>
-                        </div>
-                        <p className="text-white/80 text-sm leading-relaxed mb-4">
-                          Il comunicatore aziendale sicuro. Resistente al <strong className="text-white">99% di data leak e attacchi hacker</strong>.
-                          Crittografia post-quantistica su architettura Fragmentalis.
-                        </p>
-                        <div className="flex flex-wrap gap-2 mb-5">
-                          <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">Anti data leak 99%</Badge>
-                          <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">E2E Encryption</Badge>
-                          <Badge variant="outline" className="border-white/30 text-white/90 text-xs no-default-hover-elevate no-default-active-elevate">Mobile-first</Badge>
-                        </div>
-                      </div>
-                      <div className="rounded-md overflow-hidden border border-white/10">
-                        <iframe
-                          src="https://www.youtube.com/embed/NPKMP_7GWTc"
-                          title="StreamSafer"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                          className="w-full aspect-video"
-                          data-testid="video-streamsafer"
-                        />
-                      </div>
+                <div className="rounded-2xl overflow-hidden" style={{ background: "linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%)" }}>
+                  <div className="p-8 sm:p-10 flex flex-col h-full">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400/80 mb-6">Mobile Communicator</p>
+                    <div className="flex items-center gap-3 mb-1">
+                      <Lock className="w-5 h-5 text-white/70" />
+                      <span className="text-white font-semibold text-xl" style={{ letterSpacing: "-0.01em" }}>StreamSafer</span>
+                    </div>
+                    <p className="text-white/60 text-[15px] leading-[1.7] mb-5 mt-4">
+                      Il comunicatore aziendale sicuro. Resistente al <span className="text-white font-medium">99% di data leak e
+                      attacchi hacker</span>. Crittografia post-quantistica su architettura Fragmentalis.
+                    </p>
+                    <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
+                      <span className="text-white/50 text-[13px]">Anti data leak 99%</span>
+                      <span className="text-white/50 text-[13px]">E2E Encryption</span>
+                      <span className="text-white/50 text-[13px]">Mobile-first</span>
+                    </div>
+                    <div className="mt-auto rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <iframe
+                        src="https://www.youtube.com/embed/NPKMP_7GWTc"
+                        title="StreamSafer"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="w-full aspect-video"
+                        data-testid="video-streamsafer"
+                      />
                     </div>
                   </div>
                 </div>
