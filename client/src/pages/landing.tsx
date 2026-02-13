@@ -322,7 +322,9 @@ export default function LandingPage() {
             >
               Document Sharing
               <br />
-              <span className="text-muted-foreground">, Data Room & Fundraising</span>
+              Data Room & Fundraising
+              <br />
+              <span className="text-muted-foreground">in un'unica piattaforma</span>
             </h1>
 
             <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
