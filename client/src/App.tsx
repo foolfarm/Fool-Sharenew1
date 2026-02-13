@@ -18,6 +18,16 @@ import PricingPage from "@/pages/pricing";
 import StreamSaferPage from "@/pages/streamsafer";
 import ContattaciPage from "@/pages/contattaci";
 import NotFound from "@/pages/not-found";
+import { AiChatWidget } from "@/components/AiChatWidget";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
+
+function AiChatWrapper() {
+  const { user } = useAuth();
+  const [location] = useLocation();
+  if (!user || location !== "/dashboard") return null;
+  return <AiChatWidget />;
+}
 
 function Router() {
   return (
@@ -47,6 +57,7 @@ function App() {
         <AuthProvider>
           <Toaster />
           <Router />
+          <AiChatWrapper />
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>

@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -89,110 +88,112 @@ export function AiChatWidget() {
     }
   };
 
-  const widget = (
+  return (
     <>
       {isOpen && (
-        <Card
-          className="fixed bottom-20 right-6 z-[9999] flex flex-col w-[400px] h-[500px] shadow-lg"
+        <div
+          style={{ position: "fixed", bottom: "5rem", right: "1.5rem", zIndex: 9999 }}
           data-testid="panel-ai-chat"
         >
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-sm font-semibold">Assistente AI</span>
+          <Card className="flex flex-col w-[400px] h-[500px] shadow-lg">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />
+                <span className="text-sm font-semibold">Assistente AI</span>
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setIsOpen(false)}
+                data-testid="button-close-chat"
+              >
+                <X className="w-4 h-4" />
+              </Button>
             </div>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setIsOpen(false)}
-              data-testid="button-close-chat"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
 
-          <ScrollArea className="flex-1 px-4 py-3">
-            <div className="flex flex-col gap-3">
-              {messages.map((msg, i) => (
-                <div
-                  key={i}
-                  className={`flex items-start gap-2 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}
-                >
-                  <div className="shrink-0 mt-0.5">
-                    {msg.role === "assistant" ? (
-                      <Bot className="w-4 h-4 text-muted-foreground" />
-                    ) : (
-                      <User className="w-4 h-4 text-muted-foreground" />
-                    )}
-                  </div>
+            <ScrollArea className="flex-1 px-4 py-3">
+              <div className="flex flex-col gap-3">
+                {messages.map((msg, i) => (
                   <div
-                    className={`rounded-md px-3 py-2 text-sm max-w-[80%] ${
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted"
-                    }`}
-                    data-testid={`message-${msg.role}-${i}`}
+                    key={i}
+                    className={`flex items-start gap-2 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}
                   >
-                    {msg.content}
+                    <div className="shrink-0 mt-0.5">
+                      {msg.role === "assistant" ? (
+                        <Bot className="w-4 h-4 text-muted-foreground" />
+                      ) : (
+                        <User className="w-4 h-4 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div
+                      className={`rounded-md px-3 py-2 text-sm max-w-[80%] ${
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted"
+                      }`}
+                      data-testid={`message-${msg.role}-${i}`}
+                    >
+                      {msg.content}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
 
-              {isLoading && (
-                <div className="flex items-start gap-2">
-                  <Bot className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <div className="bg-muted rounded-md px-3 py-2 text-sm flex items-center gap-2">
+                {isLoading && (
+                  <div className="flex items-start gap-2">
+                    <Bot className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <div className="bg-muted rounded-md px-3 py-2 text-sm flex items-center gap-2">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span className="text-muted-foreground">Sto pensando...</span>
+                    </div>
+                  </div>
+                )}
+
+                {isExtracting && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    <span className="text-muted-foreground">Sto pensando...</span>
+                    <span>Indicizzazione documenti in corso...</span>
                   </div>
-                </div>
-              )}
+                )}
 
-              {isExtracting && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>Indicizzazione documenti in corso...</span>
-                </div>
-              )}
+                <div ref={messagesEndRef} />
+              </div>
+            </ScrollArea>
 
-              <div ref={messagesEndRef} />
+            <div className="flex items-center gap-2 px-4 py-3 border-t">
+              <Input
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Scrivi un messaggio..."
+                disabled={isLoading}
+                className="flex-1"
+                data-testid="input-chat-message"
+              />
+              <Button
+                size="icon"
+                variant="default"
+                onClick={handleSend}
+                disabled={isLoading || !inputValue.trim()}
+                data-testid="button-send-message"
+              >
+                <Send className="w-4 h-4" />
+              </Button>
             </div>
-          </ScrollArea>
-
-          <div className="flex items-center gap-2 px-4 py-3 border-t">
-            <Input
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Scrivi un messaggio..."
-              disabled={isLoading}
-              className="flex-1"
-              data-testid="input-chat-message"
-            />
-            <Button
-              size="icon"
-              variant="default"
-              onClick={handleSend}
-              disabled={isLoading || !inputValue.trim()}
-              data-testid="button-send-message"
-            >
-              <Send className="w-4 h-4" />
-            </Button>
-          </div>
-        </Card>
+          </Card>
+        </div>
       )}
 
-      <Button
-        size="icon"
-        variant="default"
-        className="fixed bottom-6 right-6 z-[9999] shadow-lg"
-        onClick={() => setIsOpen((prev) => !prev)}
-        data-testid="button-open-chat"
-      >
-        {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-      </Button>
+      <div style={{ position: "fixed", bottom: "1.5rem", right: "1.5rem", zIndex: 9999 }}>
+        <Button
+          size="icon"
+          variant="default"
+          className="shadow-lg"
+          onClick={() => setIsOpen((prev) => !prev)}
+          data-testid="button-open-chat"
+        >
+          {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+        </Button>
+      </div>
     </>
   );
-
-  return createPortal(widget, document.body);
 }
