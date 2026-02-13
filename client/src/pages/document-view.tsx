@@ -989,11 +989,21 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex items-center justify-between h-14 gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <Link href="/">
-                <Button size="icon" variant="ghost" className="h-8 w-8" data-testid="button-back">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-              </Link>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                data-testid="button-back"
+                onClick={() => {
+                  if (window.history.length > 1) {
+                    window.history.back();
+                  } else {
+                    window.location.href = "/dashboard";
+                  }
+                }}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
               <div className="min-w-0">
                 <h1 className="font-medium text-sm truncate" data-testid="text-document-title">
                   {document.title}
