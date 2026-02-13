@@ -54,6 +54,7 @@ interface FolderData {
   allowIndexing: boolean;
   allowCopying: boolean;
   allowEmbedding: boolean;
+  requiresAuth?: boolean;
   documents?: FolderDoc[];
 }
 
@@ -230,6 +231,171 @@ export default function FolderViewPage() {
             </Button>
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <Skeleton className="w-14 h-14 rounded-full mx-auto" />
+          <Skeleton className="w-48 h-6 mx-auto" />
+          <p className="text-sm text-muted-foreground">Verifica accesso in corso...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && !authLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur-sm">
+          <div className="max-w-5xl mx-auto px-6">
+            <div className="flex items-center justify-between h-14 gap-4">
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
+            </div>
+          </div>
+        </header>
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-8">
+              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h1 className="text-xl font-medium mb-2" data-testid="text-folder-auth-required">{folder?.name || "Cartella condivisa"}</h1>
+              <p className="text-sm text-muted-foreground">
+                Per accedere a questa cartella devi essere registrato sulla piattaforma. Accedi o crea un account.
+              </p>
+            </div>
+
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login" data-testid="tab-folder-auth-login">
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Accedi
+                </TabsTrigger>
+                <TabsTrigger value="register" data-testid="tab-folder-auth-register">
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Registrati
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="login" className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="folder-auth-login-email">Email</Label>
+                  <Input
+                    id="folder-auth-login-email"
+                    type="email"
+                    placeholder="La tua email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && loginEmail && loginPassword) {
+                        loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                      }
+                    }}
+                    data-testid="input-folder-auth-login-email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="folder-auth-login-password">Password</Label>
+                  <Input
+                    id="folder-auth-login-password"
+                    type="password"
+                    placeholder="La tua password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && loginEmail && loginPassword) {
+                        loginMutation.mutate({ email: loginEmail, password: loginPassword });
+                      }
+                    }}
+                    data-testid="input-folder-auth-login-password"
+                  />
+                </div>
+                <Button
+                  className="w-full"
+                  onClick={() => loginMutation.mutate({ email: loginEmail, password: loginPassword })}
+                  disabled={!loginEmail || !loginPassword || loginMutation.isPending}
+                  data-testid="button-folder-auth-login"
+                >
+                  {loginMutation.isPending ? "Accesso in corso..." : "Accedi"}
+                </Button>
+              </TabsContent>
+
+              <TabsContent value="register" className="space-y-4 mt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="folder-auth-reg-first-name">Nome</Label>
+                    <Input
+                      id="folder-auth-reg-first-name"
+                      placeholder="Nome"
+                      value={regFirstName}
+                      onChange={(e) => setRegFirstName(e.target.value)}
+                      data-testid="input-folder-auth-reg-first-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="folder-auth-reg-last-name">Cognome</Label>
+                    <Input
+                      id="folder-auth-reg-last-name"
+                      placeholder="Cognome"
+                      value={regLastName}
+                      onChange={(e) => setRegLastName(e.target.value)}
+                      data-testid="input-folder-auth-reg-last-name"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="folder-auth-reg-email">Email</Label>
+                  <Input
+                    id="folder-auth-reg-email"
+                    type="email"
+                    placeholder="La tua email"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    data-testid="input-folder-auth-reg-email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="folder-auth-reg-password">Password</Label>
+                  <Input
+                    id="folder-auth-reg-password"
+                    type="password"
+                    placeholder="Minimo 6 caratteri"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    data-testid="input-folder-auth-reg-password"
+                  />
+                </div>
+                <Button
+                  className="w-full"
+                  onClick={() => {
+                    registerMutation.mutate({
+                      email: regEmail,
+                      password: regPassword,
+                      firstName: regFirstName || undefined,
+                      lastName: regLastName || undefined,
+                    });
+                  }}
+                  disabled={!regEmail || !regPassword || registerMutation.isPending}
+                  data-testid="button-folder-auth-register"
+                >
+                  {registerMutation.isPending ? "Registrazione in corso..." : "Registrati"}
+                </Button>
+              </TabsContent>
+            </Tabs>
+
+            <div className="mt-4">
+              <Link href="/">
+                <Button variant="outline" className="w-full" size="sm" data-testid="button-folder-auth-cancel">
+                  Annulla
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }

@@ -759,6 +759,10 @@ export async function registerRoutes(
         signatureFields: folder.signatureFields,
       };
 
+      if (!req.user) {
+        return res.json({ ...minimalInfo, requiresAuth: true });
+      }
+
       const queryAccessToken = req.query.accessToken as string | undefined;
       const queryNdaToken = req.query.token as string | undefined;
 
