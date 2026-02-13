@@ -774,66 +774,164 @@ export default function LandingPage() {
             </div>
 
             <div className="mt-16">
+              <div className="text-center mb-10">
+                <Badge variant="secondary" className="mb-4">Tecnologia Brevettata</Badge>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
+                  Sicurezza senza compromessi
+                </h2>
+                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                  FoolShare e l'ecosistema Fragmentalis: la prima piattaforma al mondo basata sulla Polverizzazione del Dato.
+                </p>
+              </div>
+
               <Card className="rounded-md overflow-visible">
                 <CardContent className="p-8 sm:p-10">
                   <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
                     <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-11 h-11 rounded-md bg-foreground flex items-center justify-center">
-                          <Rocket className="w-5 h-5 text-background" />
+                      <div className="flex items-center gap-3 mb-5">
+                        <div className="w-12 h-12 rounded-md bg-foreground flex items-center justify-center">
+                          <Shield className="w-6 h-6 text-background" />
                         </div>
                         <div>
-                          <h3 className="font-semibold text-lg leading-tight">Powered by Fragmentalis Technology</h3>
-                          <p className="text-xs text-muted-foreground">Patented Distributed Architecture</p>
+                          <h3 className="font-bold text-xl leading-tight">Powered by Fragmentalis</h3>
+                          <p className="text-xs text-muted-foreground font-medium">Data Pulverization — Brevettata in Italia, Europa e USA</p>
                         </div>
                       </div>
                       <p className="text-muted-foreground leading-relaxed mb-4">
-                        FoolShare utilizza la tecnologia proprietaria <strong className="text-foreground">Fragmentalis Data Pulverization</strong>{" "}
-                        che frammenta i dati su nodi distribuiti e sicuri.
+                        FoolShare e costruita sulla tecnologia proprietaria <strong className="text-foreground">Fragmentalis Data Pulverization</strong>:{" "}
+                        un sistema brevettato che <strong className="text-foreground">polverizza i dati</strong> in frammenti crittografati distribuiti su nodi indipendenti.
                       </p>
                       <p className="text-muted-foreground leading-relaxed mb-6">
-                        Le informazioni non vengono mai archiviate in un unico punto.
-                        Anche in caso di violazione, e matematicamente impossibile ricostruirle.
+                        Nessun singolo nodo contiene informazioni utilizzabili. Anche in caso di violazione totale, e{" "}
+                        <strong className="text-foreground">matematicamente impossibile</strong> ricostruire i dati originali. Non e una promessa: e fisica e matematica.
                       </p>
-                      <ul className="space-y-2.5">
-                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                          <Check className="w-4 h-4 shrink-0" />
-                          Nessun server centrale
+                      <ul className="space-y-3 mb-6">
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground"><strong className="text-foreground">Brevetto italiano, europeo e statunitense</strong></span>
                         </li>
-                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                          <Check className="w-4 h-4 shrink-0" />
-                          Nessun single point of failure
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground">Nessun server centrale — nessun single point of failure</span>
                         </li>
-                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                          <Check className="w-4 h-4 shrink-0" />
-                          Zero possibilita di ricostruzione dei dati
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground">Zero possibilita di ricostruzione dei dati — by design</span>
                         </li>
-                        <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                          <Check className="w-4 h-4 shrink-0" />
-                          Sicurezza by design
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground">Architettura distribuita e resiliente al 100%</span>
+                        </li>
+                      </ul>
+                      <a
+                        href="https://fragmentalis.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+                        data-testid="link-fragmentalis"
+                      >
+                        Scopri Fragmentalis
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                    <div className="lg:w-[380px] shrink-0 space-y-4">
+                      <div className="rounded-md bg-muted/50 p-6">
+                        <p className="text-sm text-muted-foreground leading-relaxed mb-3">
+                          WhatsApp, Telegram, Signal? I loro server centrali sono un{" "}
+                          <strong className="text-foreground">punto unico di vulnerabilita</strong>.
+                        </p>
+                        <p className="font-bold text-sm">
+                          FoolShare + Fragmentalis = sicurezza distribuita brevettata.
+                        </p>
+                      </div>
+                      <div className="rounded-md border bg-card p-6">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Lock className="w-4 h-4" />
+                          <span className="font-bold text-sm">IT</span>
+                          <span className="text-xs text-muted-foreground">/</span>
+                          <span className="font-bold text-sm">EU</span>
+                          <span className="text-xs text-muted-foreground">/</span>
+                          <span className="font-bold text-sm">USA</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          La tecnologia di Polverizzazione del Dato e protetta da brevetti concessi in Italia, Europa e Stati Uniti d'America.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="rounded-md overflow-visible mt-6">
+                <CardContent className="p-8 sm:p-10">
+                  <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-5">
+                        <div className="w-12 h-12 rounded-md bg-foreground flex items-center justify-center">
+                          <Lock className="w-6 h-6 text-background" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-xl leading-tight">StreamSafer</h3>
+                          <p className="text-xs text-muted-foreground font-medium">Il Comunicatore Aziendale Sicuro</p>
+                        </div>
+                      </div>
+                      <p className="text-muted-foreground leading-relaxed mb-4">
+                        <strong className="text-foreground">StreamSafer</strong> e il mobile communicator aziendale progettato per le comunicazioni sicure
+                        di ultima generazione. Basato sulla stessa architettura brevettata di Fragmentalis.
+                      </p>
+                      <p className="text-muted-foreground leading-relaxed mb-6">
+                        Resistente al <strong className="text-foreground">99% dei data leak e attacchi hacker</strong>, con crittografia{" "}
+                        <strong className="text-foreground">Quantum Resistant</strong>: pronto per le minacce di oggi e del futuro post-quantistico.
+                      </p>
+                      <ul className="space-y-3 mb-6">
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground"><strong className="text-foreground">Quantum Resistant</strong> — crittografia post-quantistica</span>
+                        </li>
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground">Resistente al 99% di data leak e attacchi hacker</span>
+                        </li>
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground">Comunicazioni aziendali end-to-end sicure</span>
+                        </li>
+                        <li className="flex items-center gap-2.5 text-sm">
+                          <div className="w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3" />
+                          </div>
+                          <span className="text-muted-foreground">Polverizzazione del Dato su architettura distribuita</span>
                         </li>
                       </ul>
                     </div>
-                    <div className="lg:w-[320px] shrink-0">
-                      <div className="rounded-md bg-muted/50 p-6">
-                        <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                          WhatsApp, Telegram, Signal? Server centrali = punto unico di vulnerabilita.
-                        </p>
-                        <p className="font-semibold text-sm">
-                          FoolShare + Fragmentalis = sicurezza distribuita brevettata.
-                        </p>
-                        <div className="mt-4">
-                          <a
-                            href="https://fragmentalis.com"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-muted-foreground underline underline-offset-2"
-                            data-testid="link-fragmentalis"
-                          >
-                            fragmentalis.com
-                          </a>
-                        </div>
+                    <div className="lg:w-[380px] shrink-0">
+                      <div className="rounded-md overflow-hidden border">
+                        <iframe
+                          src="https://www.youtube.com/embed/NPKMP_7GWTc"
+                          title="StreamSafer — Comunicatore Aziendale Sicuro"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                          className="w-full aspect-video"
+                          data-testid="video-streamsafer"
+                        />
                       </div>
+                      <p className="text-xs text-muted-foreground mt-3 text-center">
+                        Guarda StreamSafer in azione
+                      </p>
                     </div>
                   </div>
                 </CardContent>
