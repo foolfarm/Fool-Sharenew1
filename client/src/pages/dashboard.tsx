@@ -61,6 +61,7 @@ import {
   TrendingUp,
   Clock,
   Crown,
+  Eye,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -416,7 +417,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-6">
           <div className="flex items-center justify-between h-14 gap-4">
             <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
 
@@ -484,7 +485,7 @@ export default function DashboardPage() {
 
       {isTrialActive && user?.subscriptionExpiresAt && (
         <div className="bg-primary/10 border-b">
-          <div className="max-w-6xl mx-auto px-6 py-3 flex items-center gap-3">
+          <div className="max-w-7xl mx-auto px-6 py-3 flex items-center gap-3">
             <Clock className="w-4 h-4 text-primary shrink-0" />
             <p className="text-sm" data-testid="text-trial-banner">
               Benvenuto! Hai{" "}
@@ -497,7 +498,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <main className="max-w-6xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             {currentFolder ? (
@@ -919,6 +920,15 @@ export default function DashboardPage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => window.open(`/d/${doc.shareId}?ownerPreview=true`, "_blank")}
+                                title="Visualizza"
+                                data-testid={`button-preview-${doc.id}`}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
                               <Button
                                 size="icon"
                                 variant="ghost"

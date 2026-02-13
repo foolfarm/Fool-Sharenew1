@@ -215,6 +215,7 @@ export default function DocumentViewPage() {
   const shareId = params?.shareId;
   const { toast } = useToast();
   const { user, isAuthenticated, isLoading: authLoading, loginMutation, registerMutation } = useAuth();
+  const isOwnerPreview = new URLSearchParams(window.location.search).get("ownerPreview") === "true";
   const [ndaAccepted, setNdaAccepted] = useState(false);
   const [ndaToken, setNdaToken] = useState<string | null>(null);
   const [ndaName, setNdaName] = useState("");
@@ -490,8 +491,10 @@ export default function DocumentViewPage() {
     );
   }
 
+  const isOwner = isOwnerPreview && user && document.userId === user.id;
+
   // Show password entry screen for private visibility
-  if (document.visibility === "private" && !accessToken) {
+  if (document.visibility === "private" && !accessToken && !isOwner) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-background/95 backdrop-blur-sm">
@@ -547,7 +550,7 @@ export default function DocumentViewPage() {
   }
 
   // Show email verification screen for limited visibility
-  if (document.visibility === "limited" && !accessToken) {
+  if (document.visibility === "limited" && !accessToken && !isOwner) {
     if (authLoading || (isAuthenticated && !limitedCheckDone && !verifyEmailMutation.isPending)) {
       return (
         <div className="min-h-screen bg-background flex items-center justify-center">
@@ -767,7 +770,7 @@ export default function DocumentViewPage() {
 
   // Show signature requirement screen if document requires signature and not yet signed
   // This replaces the NDA checkbox flow when requiresSignature is true
-  if (document.requiresSignature && !signerEmail) {
+  if (document.requiresSignature && !signerEmail && !isOwner) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-background/95 backdrop-blur-sm">
@@ -830,7 +833,7 @@ export default function DocumentViewPage() {
   }
 
   // Show NDA acceptance screen if required and not yet accepted
-  if (document.requiresNda && !ndaToken) {
+  if (document.requiresNda && !ndaToken && !isOwner) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-background/95 backdrop-blur-sm">
