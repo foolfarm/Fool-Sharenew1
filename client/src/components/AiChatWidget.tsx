@@ -17,6 +17,54 @@ const WELCOME_MESSAGE: Message = {
     "Ciao! Sono il tuo assistente AI. Posso aiutarti a trovare informazioni nei tuoi documenti caricati. Chiedimi qualsiasi cosa!",
 };
 
+function formatMessage(text: string) {
+  const lines = text.split("\n");
+  const elements: JSX.Element[] = [];
+  let listItems: string[] = [];
+
+  const flushList = () => {
+    if (listItems.length > 0) {
+      elements.push(
+        <ul key={`ul-${elements.length}`} className="list-disc pl-4 space-y-0.5">
+          {listItems.map((item, j) => (
+            <li key={j}>{renderInline(item)}</li>
+          ))}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  function renderInline(str: string) {
+    const parts = str.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, idx) => {
+      if (part.startsWith("**") && part.endsWith("**")) {
+        return <strong key={idx}>{part.slice(2, -2)}</strong>;
+      }
+      return <span key={idx}>{part}</span>;
+    });
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith("- ") || line.startsWith("• ")) {
+      listItems.push(line.slice(2));
+    } else {
+      flushList();
+      if (line.length > 0) {
+        const isNumbered = /^\d+\.\s/.test(line);
+        elements.push(
+          <p key={`p-${i}`} className={isNumbered ? "font-medium" : ""}>
+            {renderInline(line)}
+          </p>
+        );
+      }
+    }
+  }
+  flushList();
+  return <div className="space-y-1.5">{elements}</div>;
+}
+
 export function AiChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
@@ -133,7 +181,7 @@ export function AiChatWidget() {
                       }`}
                       data-testid={`message-${msg.role}-${i}`}
                     >
-                      {msg.content}
+                      {msg.role === "assistant" ? formatMessage(msg.content) : msg.content}
                     </div>
                   </div>
                 ))}
