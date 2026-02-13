@@ -320,9 +320,9 @@ export default function LandingPage() {
               className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-6"
               style={{ letterSpacing: "-0.03em" }}
             >
-              Document Sharing, Data Room,
+              Document Sharing
               <br />
-              <span className="text-muted-foreground">Fundraising in un'unica piattaforma</span>
+              <span className="text-muted-foreground">, Data Room & Fundraising</span>
             </h1>
 
             <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
