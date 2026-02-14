@@ -25,6 +25,8 @@ export const folders = pgTable("folders", {
   ndaDocumentPath: text("nda_document_path"),
   signatureFields: text("signature_fields"),
   ndaTemplateFields: text("nda_template_fields"),
+  viewCount: integer("view_count").notNull().default(0),
+  uniqueViewCount: integer("unique_view_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -71,9 +73,21 @@ export const documentViews = pgTable("document_views", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const folderViews = pgTable("folder_views", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  folderId: varchar("folder_id").notNull().references(() => folders.id, { onDelete: "cascade" }),
+  viewerIp: text("viewer_ip").notNull(),
+  viewerEmail: text("viewer_email"),
+  country: text("country"),
+  accessType: text("access_type"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertFolderSchema = createInsertSchema(folders).omit({
   id: true,
   shareId: true,
+  viewCount: true,
+  uniqueViewCount: true,
   createdAt: true,
   updatedAt: true,
 }).extend({
@@ -119,6 +133,10 @@ export type DocumentDB = typeof documents.$inferSelect;
 export type Document = Omit<DocumentDB, 'allowEmbedding'> & { allowEmbedding: boolean };
 export type InsertDocumentView = z.infer<typeof insertDocumentViewSchema>;
 export type DocumentView = typeof documentViews.$inferSelect;
+
+export const insertFolderViewSchema = createInsertSchema(folderViews).omit({ id: true, createdAt: true });
+export type InsertFolderView = z.infer<typeof insertFolderViewSchema>;
+export type FolderView = typeof folderViews.$inferSelect;
 
 export const signatureRecords = pgTable("signature_records", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

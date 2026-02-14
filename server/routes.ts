@@ -787,6 +787,29 @@ export async function registerRoutes(
         }
       }
 
+      let accessType = "public";
+      if (folder.requiresNda) {
+        accessType = "nda";
+      } else if (folder.visibility === "standard") {
+        accessType = "standard";
+      } else if (folder.visibility === "public") {
+        accessType = "public";
+      } else if (folder.visibility === "private") {
+        accessType = "password";
+      } else if (folder.visibility === "limited") {
+        accessType = "email";
+      }
+
+      const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+
+      storage.createFolderView({
+        folderId: folder.id,
+        viewerIp: ip,
+        viewerEmail: null,
+        country: null,
+        accessType,
+      }).catch(err => console.error("Error recording folder view:", err));
+
       const docs = await storage.getDocumentsByFolderId(folder.id);
       const documentsResponse = docs.map(doc => ({
         id: doc.id,
@@ -901,6 +924,67 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error accepting folder NDA:", error);
       res.status(500).json({ error: "Failed to accept NDA" });
+    }
+  });
+
+  app.get("/api/folders/:id/analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+
+      if (!folder) {
+        return res.status(404).json({ error: "Folder not found" });
+      }
+
+      if (folder.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const user = await storage.getUserById(userId);
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      if (!isPro) {
+        return res.status(403).json({ error: "Analytics avanzate disponibili solo con Premium." });
+      }
+
+      const startDate = req.query.startDate ? new Date(req.query.startDate) : undefined;
+      const endDate = req.query.endDate ? new Date(req.query.endDate) : undefined;
+
+      const analytics = await storage.getFolderAnalytics(req.params.id, startDate, endDate);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching folder analytics:", error);
+      res.status(500).json({ error: "Failed to fetch folder analytics" });
+    }
+  });
+
+  app.get("/api/folders/:id/nda-acceptances", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+      if (!folder) return res.status(404).json({ error: "Folder not found" });
+      if (folder.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+
+      const acceptances = await storage.getNdaAcceptancesByShareId(folder.shareId);
+      res.json(acceptances);
+    } catch (error) {
+      console.error("Error fetching folder NDA acceptances:", error);
+      res.status(500).json({ error: "Failed to fetch NDA acceptances" });
+    }
+  });
+
+  app.get("/api/folders/:id/signatures", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const folder = await storage.getFolderById(req.params.id);
+      if (!folder) return res.status(404).json({ error: "Folder not found" });
+      if (folder.userId !== userId) return res.status(403).json({ error: "Forbidden" });
+
+      const signatures = await db.select().from(signatureRecords).where(eq(signatureRecords.shareId, folder.shareId)).orderBy(desc(signatureRecords.createdAt));
+      res.json(signatures);
+    } catch (error) {
+      console.error("Error fetching folder signatures:", error);
+      res.status(500).json({ error: "Failed to fetch signatures" });
     }
   });
 

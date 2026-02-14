@@ -1,6 +1,6 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, gte, sql, isNull, inArray } from "drizzle-orm";
+import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
 
 export interface IStorage {
@@ -88,6 +88,14 @@ export interface IStorage {
   createTeamMember(member: InsertTeamMember): Promise<TeamMember>;
   updateTeamMember(id: string, data: Partial<InsertTeamMember>): Promise<TeamMember | undefined>;
   deleteTeamMember(id: string): Promise<boolean>;
+  createFolderView(view: InsertFolderView): Promise<FolderView>;
+  getFolderAnalytics(folderId: string, startDate?: Date, endDate?: Date): Promise<{
+    totalViews: number;
+    uniqueViews: number;
+    dailyViews: { date: string; views: number }[];
+    countries: { country: string; views: number }[];
+    accessTypes: { type: string; count: number }[];
+  }>;
 }
 
 function generateShareId(): string {
@@ -588,6 +596,88 @@ class DatabaseStorage implements IStorage {
   async deleteTeamMember(id: string): Promise<boolean> {
     const result = await db.delete(teamMembersTable).where(eq(teamMembersTable.id, id)).returning();
     return result.length > 0;
+  }
+
+  async createFolderView(view: InsertFolderView): Promise<FolderView> {
+    const hashedIp = createHash('sha256').update(view.viewerIp).digest('hex').substring(0, 16);
+    const [record] = await db.insert(folderViews).values({ ...view, viewerIp: hashedIp }).returning();
+
+    const existingViews = await db
+      .select()
+      .from(folderViews)
+      .where(and(
+        eq(folderViews.folderId, view.folderId),
+        eq(folderViews.viewerIp, hashedIp)
+      ))
+      .limit(2);
+
+    const folder = await this.getFolderById(view.folderId);
+    if (folder) {
+      const updates: any = { viewCount: folder.viewCount + 1 };
+      if (existingViews.length === 1) {
+        updates.uniqueViewCount = folder.uniqueViewCount + 1;
+      }
+      await db.update(folders).set(updates).where(eq(folders.id, view.folderId));
+    }
+
+    return record;
+  }
+
+  async getFolderAnalytics(folderId: string, startDate?: Date, endDate?: Date): Promise<{
+    totalViews: number;
+    uniqueViews: number;
+    dailyViews: { date: string; views: number }[];
+    countries: { country: string; views: number }[];
+    accessTypes: { type: string; count: number }[];
+  }> {
+    const folder = await this.getFolderById(folderId);
+    if (!folder) {
+      return { totalViews: 0, uniqueViews: 0, dailyViews: [], countries: [], accessTypes: [] };
+    }
+
+    const start = startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const conditions: any[] = [
+      eq(folderViews.folderId, folderId),
+      gte(folderViews.createdAt, start)
+    ];
+
+    if (endDate) {
+      conditions.push(lte(folderViews.createdAt, endDate));
+    }
+
+    const views = await db
+      .select()
+      .from(folderViews)
+      .where(and(...conditions));
+
+    const dailyMap = new Map<string, number>();
+    const countryMap = new Map<string, number>();
+    const accessTypeMap = new Map<string, number>();
+    const uniqueIps = new Set<string>();
+
+    views.forEach(v => {
+      uniqueIps.add(v.viewerIp);
+
+      const dateStr = v.createdAt?.toISOString().split('T')[0] || '';
+      dailyMap.set(dateStr, (dailyMap.get(dateStr) || 0) + 1);
+
+      if (v.country) {
+        countryMap.set(v.country, (countryMap.get(v.country) || 0) + 1);
+      }
+
+      if (v.accessType) {
+        accessTypeMap.set(v.accessType, (accessTypeMap.get(v.accessType) || 0) + 1);
+      }
+    });
+
+    return {
+      totalViews: folder.viewCount,
+      uniqueViews: folder.uniqueViewCount,
+      dailyViews: Array.from(dailyMap.entries()).map(([date, views]) => ({ date, views })).sort((a, b) => a.date.localeCompare(b.date)),
+      countries: Array.from(countryMap.entries()).map(([country, views]) => ({ country, views })).sort((a, b) => b.views - a.views),
+      accessTypes: Array.from(accessTypeMap.entries()).map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count),
+    };
   }
 }
 

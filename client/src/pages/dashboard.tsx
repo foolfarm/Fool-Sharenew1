@@ -24,6 +24,7 @@ import { UploadModal } from "@/components/UploadModal";
 import { ShareDropdown } from "@/components/ShareDropdown";
 import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDocumentModal";
 import { AnalyticsModal } from "@/components/AnalyticsModal";
+import { FolderAnalyticsModal } from "@/components/FolderAnalyticsModal";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { EditFolderModal } from "@/components/EditFolderModal";
 import { SubmissionsModal } from "@/components/SubmissionsModal";
@@ -48,6 +49,7 @@ import {
   ExternalLink,
   Share2,
   BarChart2,
+  BarChart3,
   Pencil,
   Trash2,
   ChevronLeft,
@@ -146,6 +148,11 @@ export default function DashboardPage() {
     open: false,
     documentId: null,
     title: "",
+  });
+  const [folderAnalyticsState, setFolderAnalyticsState] = useState<{ open: boolean; folderId: string | null; folderName: string }>({
+    open: false,
+    folderId: null,
+    folderName: "",
   });
   const [submissionsState, setSubmissionsState] = useState<{ open: boolean; documentId: string | null; title: string }>({
     open: false,
@@ -704,6 +711,18 @@ export default function DashboardPage() {
                             className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
                             onClick={(e) => {
                               e.stopPropagation();
+                              setFolderAnalyticsState({ open: true, folderId: folder.id, folderName: folder.name });
+                            }}
+                            data-testid={`button-analytics-folder-${folder.id}`}
+                          >
+                            <BarChart3 className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation();
                               handleEditFolder(folder);
                             }}
                             data-testid={`button-edit-folder-${folder.id}`}
@@ -1181,6 +1200,13 @@ export default function DashboardPage() {
         onOpenChange={(open) => setAnalyticsState((s) => ({ ...s, open }))}
         documentId={analyticsState.documentId}
         documentTitle={analyticsState.title}
+      />
+
+      <FolderAnalyticsModal
+        open={folderAnalyticsState.open}
+        onOpenChange={(open) => setFolderAnalyticsState((s) => ({ ...s, open }))}
+        folderId={folderAnalyticsState.folderId}
+        folderName={folderAnalyticsState.folderName}
       />
 
       <SubmissionsModal
