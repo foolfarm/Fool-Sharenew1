@@ -32,6 +32,9 @@ import {
   Lock,
   Globe,
   UserCheck,
+  Mail,
+  Copy,
+  X,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
@@ -102,6 +105,8 @@ export default function ProjectRoomEditPage() {
 
   const [visibility, setVisibility] = useState("standard");
   const [accessPassword, setAccessPassword] = useState("");
+  const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
+  const [newEmail, setNewEmail] = useState("");
   const [showCommitments, setShowCommitments] = useState(true);
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
@@ -150,6 +155,7 @@ export default function ProjectRoomEditPage() {
       setFolderId(room.folderId || null);
       setVisibility(room.visibility || "standard");
       setAccessPassword(room.accessPassword || "");
+      if (room.allowedEmails) setAllowedEmails(room.allowedEmails);
       setShowCommitments(room.showCommitments ?? true);
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
@@ -199,6 +205,7 @@ export default function ProjectRoomEditPage() {
         folderId: folderId || null,
         visibility,
         accessPassword: visibility === "private" ? accessPassword : null,
+        allowedEmails: visibility === "limited" ? allowedEmails : null,
         showCommitments,
         commitmentVisibility,
         status,
@@ -228,14 +235,19 @@ export default function ProjectRoomEditPage() {
           members: teamMembers.filter(m => m.name.trim()),
         });
       }
+
+      return roomId;
     },
-    onSuccess: () => {
+    onSuccess: (roomId) => {
       queryClient.invalidateQueries({ queryKey: ["/api/project-rooms"] });
-      toast({
-        title: isEditing ? "Project Room updated" : "Project Room created",
-        description: isEditing ? "Your changes have been saved." : "Your project room is ready.",
-      });
-      navigate("/dashboard");
+      if (isEditing) {
+        queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", id] });
+        toast({ title: "Project Room aggiornata", description: "Le modifiche sono state salvate." });
+      } else {
+        toast({ title: "Project Room creata", description: "La tua Project Room è pronta." });
+        if (roomId) navigate(`/project-rooms/${roomId}/edit`);
+        else navigate("/dashboard");
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -1015,10 +1027,10 @@ export default function ProjectRoomEditPage() {
                             Private - Protetto da password (Sicurezza Media)
                           </div>
                         </SelectItem>
-                        <SelectItem value="invite_only">
+                        <SelectItem value="limited">
                           <div className="flex items-center gap-2">
-                            <UserCheck className="h-4 w-4" />
-                            Invite Only
+                            <Mail className="h-4 w-4" />
+                            Limited - Solo email autorizzate (Massima Sicurezza)
                           </div>
                         </SelectItem>
                       </SelectContent>
@@ -1038,8 +1050,91 @@ export default function ProjectRoomEditPage() {
                       />
                     </div>
                   )}
+
+                  {visibility === "limited" && (
+                    <div className="space-y-4">
+                      <Label>Email Autorizzate</Label>
+                      {allowedEmails.length > 0 && (
+                        <div className="space-y-2">
+                          {allowedEmails.map((email, index) => (
+                            <div key={index} className="flex items-center justify-between gap-2 rounded-md border px-3 py-2">
+                              <span className="text-sm" data-testid={`text-allowed-email-${index}`}>{email}</span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setAllowedEmails(allowedEmails.filter((_, i) => i !== index))}
+                                data-testid={`button-remove-email-${index}`}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="email"
+                          value={newEmail}
+                          onChange={(e) => setNewEmail(e.target.value)}
+                          placeholder="email@example.com"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && newEmail.trim()) {
+                              e.preventDefault();
+                              if (!allowedEmails.includes(newEmail.trim().toLowerCase())) {
+                                setAllowedEmails([...allowedEmails, newEmail.trim().toLowerCase()]);
+                              }
+                              setNewEmail("");
+                            }
+                          }}
+                          data-testid="input-new-email"
+                        />
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            if (newEmail.trim() && !allowedEmails.includes(newEmail.trim().toLowerCase())) {
+                              setAllowedEmails([...allowedEmails, newEmail.trim().toLowerCase()]);
+                              setNewEmail("");
+                            }
+                          }}
+                          data-testid="button-add-email"
+                        >
+                          Aggiungi
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
+
+              {isEditing && room?.shareId && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Link di Condivisione</CardTitle>
+                    <CardDescription>Condividi questo link con gli investitori per dare loro accesso alla tua Project Room.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        readOnly
+                        value={`${window.location.origin}/p/${room.shareId}`}
+                        className="font-mono text-sm"
+                        data-testid="input-share-link"
+                      />
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => {
+                          navigator.clipboard.writeText(`${window.location.origin}/p/${room.shareId}`);
+                          toast({ title: "Link copiato!" });
+                        }}
+                        data-testid="button-copy-share-link"
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader>

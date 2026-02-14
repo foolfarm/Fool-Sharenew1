@@ -277,7 +277,7 @@ export const projectRooms = pgTable("project_rooms", {
   
   // Settings
   shareId: varchar("share_id").notNull().unique(),
-  visibility: text("visibility").notNull().default("public"), // public, private, invite_only
+  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited
   accessPassword: text("access_password"),
   allowedEmails: text("allowed_emails").array(),
   folderId: varchar("folder_id").references(() => folders.id, { onDelete: "set null" }), // linked folder for documents
@@ -310,7 +310,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  visibility: z.enum(["public", "private", "invite_only"]).optional(),
+  visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
   status: z.enum(["draft", "active", "closed", "funded"]).optional(),
   commitmentVisibility: z.enum(["full", "amount_only", "hidden"]).optional(),
   accessPassword: z.string().nullable().optional(),

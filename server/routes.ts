@@ -2313,6 +2313,26 @@ export async function registerRoutes(
       if (!room) return res.status(404).json({ error: "Project room not found" });
       if (room.status === "draft") return res.status(404).json({ error: "Project room not found" });
 
+      if (room.visibility === "standard") {
+        if (!req.session?.userId && !req.session?.passport?.user?.id) {
+          return res.status(401).json({ error: "Authentication required", requiresAuth: true });
+        }
+      }
+
+      if (room.visibility === "private") {
+        const token = req.query.token as string;
+        if (!token || !(await verifyAccessToken(token, room.shareId, "private"))) {
+          return res.status(403).json({ error: "Password required", requiresPassword: true, roomName: room.name });
+        }
+      }
+
+      if (room.visibility === "limited") {
+        const token = req.query.token as string;
+        if (!token || !(await verifyAccessToken(token, room.shareId, "limited"))) {
+          return res.status(403).json({ error: "Email verification required", requiresEmail: true, roomName: room.name });
+        }
+      }
+
       const owner = await storage.getUserById(room.userId);
       
       let documents: any[] = [];
@@ -2402,6 +2422,43 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching public project room:", error);
       res.status(500).json({ error: "Failed to fetch project room" });
+    }
+  });
+
+  app.post("/api/project-rooms/verify-password/:shareId", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomByShareId(req.params.shareId);
+      if (!room) return res.status(404).json({ error: "Not found" });
+      if (room.visibility !== "private" || !room.accessPassword) {
+        return res.status(400).json({ error: "Password not required" });
+      }
+      if (req.body.password !== room.accessPassword) {
+        return res.status(403).json({ error: "Incorrect password" });
+      }
+      const token = await generateAccessToken(room.shareId, "private");
+      res.json({ token });
+    } catch (error) {
+      console.error("Error verifying project room password:", error);
+      res.status(500).json({ error: "Failed to verify password" });
+    }
+  });
+
+  app.post("/api/project-rooms/verify-email/:shareId", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomByShareId(req.params.shareId);
+      if (!room) return res.status(404).json({ error: "Not found" });
+      if (room.visibility !== "limited" || !room.allowedEmails) {
+        return res.status(400).json({ error: "Email verification not required" });
+      }
+      const email = req.body.email?.toLowerCase();
+      if (!room.allowedEmails.map((e: string) => e.toLowerCase()).includes(email)) {
+        return res.status(403).json({ error: "Email not authorized" });
+      }
+      const token = await generateAccessToken(room.shareId, "limited", email);
+      res.json({ token });
+    } catch (error) {
+      console.error("Error verifying project room email:", error);
+      res.status(500).json({ error: "Failed to verify email" });
     }
   });
 

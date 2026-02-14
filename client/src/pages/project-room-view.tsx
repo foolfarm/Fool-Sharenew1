@@ -166,15 +166,45 @@ export default function ProjectRoomViewPage() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [displayPreference, setDisplayPreference] = useState("anonymous");
+  const [accessGate, setAccessGate] = useState<"none" | "password" | "email" | "auth">("none");
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [gateRoomName, setGateRoomName] = useState("");
+  const [gatePassword, setGatePassword] = useState("");
+  const [gateEmail, setGateEmail] = useState("");
+  const [gateLoading, setGateLoading] = useState(false);
+  const [gateError, setGateError] = useState("");
 
   const { data: room, isLoading, error } = useQuery<PublicProjectRoom>({
-    queryKey: ["/api/project-rooms/share", shareId],
+    queryKey: ["/api/project-rooms/share", shareId, accessToken],
     queryFn: async () => {
-      const res = await fetch(`/api/project-rooms/share/${shareId}`);
-      if (!res.ok) throw new Error("Project room not found");
+      const url = accessToken 
+        ? `/api/project-rooms/share/${shareId}?token=${accessToken}`
+        : `/api/project-rooms/share/${shareId}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        if (errorData.requiresAuth) {
+          setAccessGate("auth");
+          setGateRoomName(errorData.roomName || "Project Room");
+          throw new Error("AUTH_REQUIRED");
+        }
+        if (errorData.requiresPassword) {
+          setAccessGate("password");
+          setGateRoomName(errorData.roomName || "Project Room");
+          throw new Error("PASSWORD_REQUIRED");
+        }
+        if (errorData.requiresEmail) {
+          setAccessGate("email");
+          setGateRoomName(errorData.roomName || "Project Room");
+          throw new Error("EMAIL_REQUIRED");
+        }
+        throw new Error("Project room not found");
+      }
+      setAccessGate("none");
       return res.json();
     },
     enabled: !!shareId,
+    retry: false,
   });
 
   const commitMutation = useMutation({
@@ -221,6 +251,52 @@ export default function ProjectRoomViewPage() {
     commitMutation.mutate();
   };
 
+  const handlePasswordSubmit = async () => {
+    setGateLoading(true);
+    setGateError("");
+    try {
+      const res = await fetch(`/api/project-rooms/verify-password/${shareId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: gatePassword }),
+      });
+      if (!res.ok) {
+        setGateError("Password non corretta");
+        return;
+      }
+      const data = await res.json();
+      setAccessToken(data.token);
+      setAccessGate("none");
+    } catch {
+      setGateError("Errore di verifica");
+    } finally {
+      setGateLoading(false);
+    }
+  };
+
+  const handleEmailSubmit = async () => {
+    setGateLoading(true);
+    setGateError("");
+    try {
+      const res = await fetch(`/api/project-rooms/verify-email/${shareId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: gateEmail }),
+      });
+      if (!res.ok) {
+        setGateError("Email non autorizzata");
+        return;
+      }
+      const data = await res.json();
+      setAccessToken(data.token);
+      setAccessGate("none");
+    } catch {
+      setGateError("Errore di verifica");
+    } finally {
+      setGateLoading(false);
+    }
+  };
+
   if (!match) return null;
 
   if (isLoading) {
@@ -239,6 +315,85 @@ export default function ProjectRoomViewPage() {
             <div className="w-[300px] shrink-0">
               <Skeleton className="h-48 w-full" />
             </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessGate === "auth") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-md text-center">
+          <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-medium mb-2">{gateRoomName}</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            Per accedere a questa Project Room devi essere registrato sulla piattaforma.
+          </p>
+          <Button onClick={() => window.location.href = "/auth"} data-testid="button-pr-login">
+            Accedi o Registrati
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessGate === "password") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-md text-center">
+          <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-medium mb-2">{gateRoomName}</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            Questa Project Room è protetta da password.
+          </p>
+          <div className="space-y-3">
+            <Input
+              type="password"
+              placeholder="Inserisci la password"
+              value={gatePassword}
+              onChange={(e) => setGatePassword(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handlePasswordSubmit(); }}
+              data-testid="input-pr-password"
+            />
+            {gateError && <p className="text-sm text-destructive">{gateError}</p>}
+            <Button className="w-full" onClick={handlePasswordSubmit} disabled={!gatePassword || gateLoading} data-testid="button-pr-password-submit">
+              {gateLoading ? "Verifica..." : "Accedi"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessGate === "email") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-md text-center">
+          <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+            <Mail className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-medium mb-2">{gateRoomName}</h1>
+          <p className="text-sm text-muted-foreground mb-6">
+            L'accesso a questa Project Room è limitato. Inserisci la tua email per verificare l'autorizzazione.
+          </p>
+          <div className="space-y-3">
+            <Input
+              type="email"
+              placeholder="La tua email"
+              value={gateEmail}
+              onChange={(e) => setGateEmail(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handleEmailSubmit(); }}
+              data-testid="input-pr-email"
+            />
+            {gateError && <p className="text-sm text-destructive">{gateError}</p>}
+            <Button className="w-full" onClick={handleEmailSubmit} disabled={!gateEmail || gateLoading} data-testid="button-pr-email-submit">
+              {gateLoading ? "Verifica..." : "Verifica Email"}
+            </Button>
           </div>
         </div>
       </div>
