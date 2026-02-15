@@ -270,7 +270,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
   }, [pdfUrl, containerWidth]);
 
   return (
-    <div ref={containerRef} className="flex-1 overflow-auto bg-muted/30 p-4 relative" data-testid="responsive-pdf-viewer">
+    <div ref={containerRef} className="p-4 relative" data-testid="responsive-pdf-viewer">
       {loading && (
         <div className="flex flex-col items-center justify-center py-12 gap-3">
           <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
@@ -1361,7 +1361,7 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
           </div>
         </main>
       ) : (
-        <main className="flex-1 flex flex-col overflow-hidden">
+        <main className="flex-1 overflow-auto bg-muted/30">
           <ResponsivePdfViewer pdfUrl={pdfUrl} allowCopying={document.allowCopying ?? true} />
         </main>
       )}
