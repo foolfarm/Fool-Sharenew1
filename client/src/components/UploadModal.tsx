@@ -240,11 +240,11 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <div className="w-9 h-9 rounded border flex items-center justify-center">
+              <div className="flex items-center gap-3 p-3 border rounded-lg overflow-hidden">
+                <div className="w-9 h-9 rounded border flex items-center justify-center flex-shrink-0">
                   {(() => { const Icon = getFileIcon(file.name); return <Icon className="w-4 h-4 text-muted-foreground" />; })()}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <p className="text-sm font-medium truncate">{file.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {(file.size / 1024 / 1024).toFixed(2)} MB
@@ -254,7 +254,7 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8"
+                    className="h-8 w-8 flex-shrink-0"
                     onClick={() => setFile(null)}
                     data-testid="button-remove-file"
                   >
@@ -538,11 +538,11 @@ export function ReplaceFileModal({ open, onOpenChange, documentId, documentTitle
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 border rounded-lg">
-                <div className="w-9 h-9 rounded border flex items-center justify-center">
+              <div className="flex items-center gap-3 p-3 border rounded-lg overflow-hidden">
+                <div className="w-9 h-9 rounded border flex items-center justify-center flex-shrink-0">
                   {(() => { const Icon = getFileIcon(file.name); return <Icon className="w-4 h-4 text-muted-foreground" />; })()}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <p className="text-sm font-medium truncate">{file.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {(file.size / 1024 / 1024).toFixed(2)} MB
@@ -552,6 +552,7 @@ export function ReplaceFileModal({ open, onOpenChange, documentId, documentTitle
                   <Button
                     size="icon"
                     variant="ghost"
+                    className="flex-shrink-0"
                     onClick={() => setFile(null)}
                     data-testid="button-remove-replace-file"
                   >
