@@ -75,6 +75,8 @@ import {
   Crown,
   Eye,
   RefreshCw,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -166,6 +168,7 @@ export default function DashboardPage() {
   const [folderSortDirection, setFolderSortDirection] = useState<"asc" | "desc">("asc");
   const [visibilityFilter, setVisibilityFilter] = useState<string>("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [folderView, setFolderView] = useState<"grid" | "list">("grid");
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
@@ -780,89 +783,214 @@ export default function DashboardPage() {
             {/* Folders Section (only at root) */}
             {!currentFolderId && filteredFolders && filteredFolders.length > 0 && (
               <div className="mb-6">
-                <h2 className="text-base font-semibold text-muted-foreground mb-3">Cartelle</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {filteredFolders.map((folder) => {
-                    const folderDocCount = documents?.filter(doc => doc.folderId === folder.id).length || 0;
-                    return (
-                    <div
-                      key={folder.id}
-                      className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""}`}
-                      style={{ backgroundColor: `${folder.color || '#6366f1'}12`, borderLeft: `3px solid ${folder.color || '#6366f1'}` }}
-                      onClick={() => setCurrentFolderId(folder.id)}
-                      onDragOver={(e) => handleFolderDragOver(e, folder.id)}
-                      onDragLeave={handleFolderDragLeave}
-                      onDrop={(e) => handleFolderDrop(e, folder.id)}
-                      data-testid={`folder-${folder.id}`}
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h2 className="text-base font-semibold text-muted-foreground">Cartelle</h2>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="icon"
+                      variant={folderView === "grid" ? "default" : "ghost"}
+                      onClick={() => setFolderView("grid")}
+                      data-testid="button-folder-view-grid"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="rounded-lg p-2" style={{ backgroundColor: `${folder.color || '#6366f1'}20` }}>
-                            <FolderOpen className="w-8 h-8 flex-shrink-0" style={{ color: folder.color || '#6366f1' }} />
-                          </div>
-                          <span className="text-base font-semibold truncate">{folder.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              folderFavoriteMutation.mutate(folder.id);
-                            }}
-                            data-testid={`button-favorite-folder-${folder.id}`}
-                          >
-                            <Star className={`w-3.5 h-3.5 ${folder.isFavorite ? "fill-amber-400 text-amber-400" : ""}`} />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const url = `${window.location.origin}/f/${folder.shareId}`;
-                              navigator.clipboard.writeText(url);
-                              toast({ title: "Link cartella copiato" });
-                            }}
-                            data-testid={`button-share-folder-${folder.id}`}
-                          >
-                            <Share2 className="w-3 h-3" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setFolderAnalyticsState({ open: true, folderId: folder.id, folderName: folder.name });
-                            }}
-                            data-testid={`button-analytics-folder-${folder.id}`}
-                          >
-                            <BarChart3 className="w-3 h-3" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEditFolder(folder);
-                            }}
-                            data-testid={`button-edit-folder-${folder.id}`}
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="mt-2">
-                        <VisibilityBadge visibility={folder.visibility} />
-                      </div>
-                      <span className="text-xs text-muted-foreground">{folderDocCount} {folderDocCount === 1 ? 'documento' : 'documenti'}</span>
-                    </div>
-                    );
-                  })}
+                      <LayoutGrid className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant={folderView === "list" ? "default" : "ghost"}
+                      onClick={() => setFolderView("list")}
+                      data-testid="button-folder-view-list"
+                    >
+                      <List className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
+
+                {folderView === "grid" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {filteredFolders.map((folder) => {
+                      const folderDocCount = documents?.filter(doc => doc.folderId === folder.id).length || 0;
+                      return (
+                      <div
+                        key={folder.id}
+                        className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""}`}
+                        style={{ backgroundColor: `${folder.color || '#6366f1'}12`, borderLeft: `3px solid ${folder.color || '#6366f1'}` }}
+                        onClick={() => setCurrentFolderId(folder.id)}
+                        onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+                        onDragLeave={handleFolderDragLeave}
+                        onDrop={(e) => handleFolderDrop(e, folder.id)}
+                        data-testid={`folder-${folder.id}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="rounded-lg p-2" style={{ backgroundColor: `${folder.color || '#6366f1'}20` }}>
+                              <FolderOpen className="w-8 h-8 flex-shrink-0" style={{ color: folder.color || '#6366f1' }} />
+                            </div>
+                            <span className="text-base font-semibold truncate">{folder.name}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-6 w-6"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                folderFavoriteMutation.mutate(folder.id);
+                              }}
+                              data-testid={`button-favorite-folder-${folder.id}`}
+                            >
+                              <Star className={`w-3.5 h-3.5 ${folder.isFavorite ? "fill-amber-400 text-amber-400" : ""}`} />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const url = `${window.location.origin}/f/${folder.shareId}`;
+                                navigator.clipboard.writeText(url);
+                                toast({ title: "Link cartella copiato" });
+                              }}
+                              data-testid={`button-share-folder-${folder.id}`}
+                            >
+                              <Share2 className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFolderAnalyticsState({ open: true, folderId: folder.id, folderName: folder.name });
+                              }}
+                              data-testid={`button-analytics-folder-${folder.id}`}
+                            >
+                              <BarChart3 className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditFolder(folder);
+                              }}
+                              data-testid={`button-edit-folder-${folder.id}`}
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="mt-2">
+                          <VisibilityBadge visibility={folder.visibility} />
+                        </div>
+                        <span className="text-xs text-muted-foreground">{folderDocCount} {folderDocCount === 1 ? 'documento' : 'documenti'}</span>
+                      </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="border rounded-lg">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[40%]">Cartella</TableHead>
+                          <TableHead>Stato</TableHead>
+                          <TableHead>Documenti</TableHead>
+                          <TableHead>Visite</TableHead>
+                          <TableHead className="text-right">Azioni</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredFolders.map((folder) => {
+                          const folderDocCount = documents?.filter(doc => doc.folderId === folder.id).length || 0;
+                          return (
+                            <TableRow
+                              key={folder.id}
+                              className={`cursor-pointer group ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""}`}
+                              onClick={() => setCurrentFolderId(folder.id)}
+                              onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+                              onDragLeave={handleFolderDragLeave}
+                              onDrop={(e) => handleFolderDrop(e, folder.id)}
+                              data-testid={`folder-${folder.id}`}
+                            >
+                              <TableCell>
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="rounded-md p-1.5" style={{ backgroundColor: `${folder.color || '#6366f1'}20` }}>
+                                    <FolderOpen className="w-5 h-5 flex-shrink-0" style={{ color: folder.color || '#6366f1' }} />
+                                  </div>
+                                  <span className="font-medium truncate">{folder.name}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <VisibilityBadge visibility={folder.visibility} />
+                              </TableCell>
+                              <TableCell>
+                                <span className="text-sm text-muted-foreground">{folderDocCount}</span>
+                              </TableCell>
+                              <TableCell>
+                                <span className="text-sm text-muted-foreground">{folder.viewCount || 0}</span>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center justify-end gap-1">
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      folderFavoriteMutation.mutate(folder.id);
+                                    }}
+                                    data-testid={`button-favorite-folder-${folder.id}`}
+                                  >
+                                    <Star className={`w-3.5 h-3.5 ${folder.isFavorite ? "fill-amber-400 text-amber-400" : ""}`} />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const url = `${window.location.origin}/f/${folder.shareId}`;
+                                      navigator.clipboard.writeText(url);
+                                      toast({ title: "Link cartella copiato" });
+                                    }}
+                                    data-testid={`button-share-folder-list-${folder.id}`}
+                                  >
+                                    <Share2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setFolderAnalyticsState({ open: true, folderId: folder.id, folderName: folder.name });
+                                    }}
+                                    data-testid={`button-analytics-folder-list-${folder.id}`}
+                                  >
+                                    <BarChart3 className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleEditFolder(folder);
+                                    }}
+                                    data-testid={`button-edit-folder-list-${folder.id}`}
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </div>
             )}
 
