@@ -354,3 +354,252 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
     </Dialog>
   );
 }
+
+interface ReplaceFileModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  documentId: string;
+  documentTitle: string;
+  onReplaceComplete: () => void;
+}
+
+export function ReplaceFileModal({ open, onOpenChange, documentId, documentTitle, onReplaceComplete }: ReplaceFileModalProps) {
+  const [file, setFile] = useState<File | null>(null);
+  const [uploadState, setUploadState] = useState<UploadState>("idle");
+  const [progress, setProgress] = useState(0);
+  const [dragActive, setDragActive] = useState(false);
+  const { toast } = useToast();
+
+  const resetState = useCallback(() => {
+    setFile(null);
+    setUploadState("idle");
+    setProgress(0);
+    setDragActive(false);
+  }, []);
+
+  const handleClose = useCallback(() => {
+    if (uploadState !== "uploading" && uploadState !== "saving") {
+      resetState();
+      onOpenChange(false);
+    }
+  }, [uploadState, resetState, onOpenChange]);
+
+  const handleDrag = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+
+    const droppedFile = e.dataTransfer.files?.[0];
+    if (droppedFile && isAcceptedFile(droppedFile)) {
+      setFile(droppedFile);
+    } else {
+      toast({
+        title: "Formato non valido",
+        description: "Formati supportati: PDF, PowerPoint, Excel, Word",
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
+  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+      if (isAcceptedFile(selectedFile)) {
+        setFile(selectedFile);
+      } else {
+        toast({
+          title: "Formato non valido",
+          description: "Formati supportati: PDF, PowerPoint, Excel, Word",
+          variant: "destructive",
+        });
+      }
+    }
+  }, [toast]);
+
+  const handleReplace = useCallback(async () => {
+    if (!file) return;
+
+    setUploadState("uploading");
+    setProgress(10);
+
+    try {
+      const urlResponse = await fetch("/api/uploads/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type,
+        }),
+      });
+
+      if (!urlResponse.ok) {
+        throw new Error("Impossibile ottenere URL di upload");
+      }
+
+      const { uploadURL, objectPath } = await urlResponse.json();
+      setProgress(30);
+
+      await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+
+      setProgress(70);
+      setUploadState("saving");
+
+      const replaceResponse = await fetch(`/api/documents/${documentId}/replace`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          objectPath,
+          originalFilename: file.name,
+          fileSize: file.size,
+          mimeType: file.type,
+        }),
+      });
+
+      if (!replaceResponse.ok) {
+        throw new Error("Impossibile aggiornare il documento");
+      }
+
+      setProgress(100);
+      setUploadState("complete");
+
+      toast({ title: "Documento aggiornato" });
+
+      setTimeout(() => {
+        resetState();
+        onOpenChange(false);
+        onReplaceComplete();
+      }, 800);
+    } catch (error) {
+      setUploadState("error");
+      toast({
+        title: "Errore",
+        description: error instanceof Error ? error.message : "Si è verificato un errore",
+        variant: "destructive",
+      });
+    }
+  }, [file, documentId, toast, resetState, onOpenChange, onReplaceComplete]);
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-base">Aggiorna documento</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <p className="text-sm font-medium truncate" data-testid="text-replace-title">{documentTitle}</p>
+            <p className="text-xs text-muted-foreground" data-testid="text-replace-info">
+              Il file verrà sostituito mantenendo lo stesso link di condivisione e le impostazioni.
+            </p>
+          </div>
+
+          {!file ? (
+            <div
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+              className={`
+                relative border border-dashed rounded-lg p-8 text-center transition-colors
+                ${dragActive ? "border-foreground bg-muted/50" : "border-muted-foreground/30 hover:border-muted-foreground/50"}
+              `}
+            >
+              <input
+                type="file"
+                accept=".pdf,.pptx,.ppt,.xlsx,.xls,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
+                onChange={handleFileSelect}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                data-testid="input-file-replace"
+              />
+              <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
+              <p className="text-sm mb-1">
+                Trascina qui il nuovo file
+              </p>
+              <p className="text-xs text-muted-foreground">
+                PDF, PowerPoint, Excel, Word
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <div className="w-9 h-9 rounded border flex items-center justify-center">
+                  {(() => { const Icon = getFileIcon(file.name); return <Icon className="w-4 h-4 text-muted-foreground" />; })()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{file.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                  </p>
+                </div>
+                {uploadState === "idle" && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => setFile(null)}
+                    data-testid="button-remove-replace-file"
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
+                {uploadState === "complete" && (
+                  <div className="w-8 h-8 rounded-full bg-foreground flex items-center justify-center">
+                    <Check className="w-4 h-4 text-background" />
+                  </div>
+                )}
+              </div>
+
+              {(uploadState === "uploading" || uploadState === "saving") && (
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>
+                      {uploadState === "uploading"
+                        ? "Caricamento..."
+                        : file && file.type !== "application/pdf"
+                          ? "Conversione in PDF..."
+                          : "Salvataggio..."}
+                    </span>
+                    <span>{progress}%</span>
+                  </div>
+                  <Progress value={progress} className="h-1" />
+                </div>
+              )}
+
+              {uploadState === "idle" && (
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={handleClose} className="flex-1">
+                    Annulla
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleReplace}
+                    className="flex-1"
+                    data-testid="button-replace-confirm"
+                  >
+                    Aggiorna
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

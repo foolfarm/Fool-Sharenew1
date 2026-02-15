@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { UploadModal } from "@/components/UploadModal";
+import { UploadModal, ReplaceFileModal } from "@/components/UploadModal";
 import { ShareDropdown } from "@/components/ShareDropdown";
 import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDocumentModal";
 import { AnalyticsModal } from "@/components/AnalyticsModal";
@@ -74,6 +74,7 @@ import {
   Clock,
   Crown,
   Eye,
+  RefreshCw,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -165,6 +166,7 @@ export default function DashboardPage() {
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
+  const [replaceDoc, setReplaceDoc] = useState<{id: string, title: string} | null>(null);
 
   type DocumentWithTags = Document & { tags?: Tag[] };
   const { data: documents, isLoading: docsLoading } = useQuery<DocumentWithTags[]>({
@@ -1096,6 +1098,15 @@ export default function DashboardPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
+                                onClick={() => setReplaceDoc({ id: doc.id, title: doc.title })}
+                                title="Aggiorna file"
+                                data-testid={`button-replace-${doc.id}`}
+                              >
+                                <RefreshCw className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
                                 onClick={() => handleDelete(doc.id)}
                                 title="Elimina"
                                 className="text-destructive hover:text-destructive"
@@ -1222,6 +1233,17 @@ export default function DashboardPage() {
         onOpenChange={(open) => setSubmissionsState((s) => ({ ...s, open }))}
         documentId={submissionsState.documentId}
         documentTitle={submissionsState.title}
+      />
+
+      <ReplaceFileModal
+        open={!!replaceDoc}
+        onOpenChange={(open) => { if (!open) setReplaceDoc(null); }}
+        documentId={replaceDoc?.id || ""}
+        documentTitle={replaceDoc?.title || ""}
+        onReplaceComplete={() => {
+          setReplaceDoc(null);
+          queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+        }}
       />
 
       <AlertDialog open={deleteConfirm.open} onOpenChange={(open) => { if (!open) setDeleteConfirm({ open: false, ids: [] }); }}>

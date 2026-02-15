@@ -452,6 +452,110 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/documents/:id/replace", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const doc = await storage.getDocumentById(req.params.id);
+
+      if (!doc) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (doc.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const replaceSchema = z.object({
+        objectPath: z.string().min(1),
+        originalFilename: z.string().min(1),
+        fileSize: z.number().positive(),
+        mimeType: z.string().min(1),
+      });
+
+      const parsed = replaceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      const acceptedMimeTypes = [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.ms-powerpoint",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword",
+      ];
+      if (!acceptedMimeTypes.includes(parsed.data.mimeType)) {
+        return res.status(400).json({ error: "Formato file non supportato. Formati accettati: PDF, PowerPoint, Excel, Word." });
+      }
+
+      let normalizedPath = objectStorageService.normalizeObjectEntityPath(parsed.data.objectPath);
+      let finalMimeType = parsed.data.mimeType;
+
+      if (isConvertibleType(parsed.data.mimeType)) {
+        try {
+          console.log(`[PDF Conversion] Converting ${parsed.data.originalFilename} (${parsed.data.mimeType}) to PDF...`);
+
+          const originalFile = await objectStorageService.getObjectEntityFile(normalizedPath);
+          const [downloadBuffer] = await originalFile.download();
+
+          const pdfBuffer = await convertToPdf(Buffer.from(downloadBuffer), parsed.data.mimeType);
+
+          let entityDir = objectStorageService.getPrivateObjectDir();
+          if (!entityDir.endsWith("/")) entityDir += "/";
+          const pdfObjectId = randomUUID();
+          const fullPath = `${entityDir}uploads/${pdfObjectId}`;
+
+          const pathWithSlash = fullPath.startsWith("/") ? fullPath : `/${fullPath}`;
+          const pathParts = pathWithSlash.split("/");
+          const bucketName = pathParts[1];
+          const objectName = pathParts.slice(2).join("/");
+
+          const bucket = objectStorageClient.bucket(bucketName);
+          const pdfFile = bucket.file(objectName);
+          await pdfFile.save(pdfBuffer, { contentType: "application/pdf" });
+
+          normalizedPath = `/objects/uploads/${pdfObjectId}`;
+          finalMimeType = "application/pdf";
+
+          console.log(`[PDF Conversion] Successfully converted and uploaded PDF to ${normalizedPath}`);
+        } catch (conversionError) {
+          console.error("[PDF Conversion] Failed to convert file to PDF:", conversionError);
+          return res.status(500).json({ error: "Failed to convert file to PDF. Please upload a PDF file directly." });
+        }
+      }
+
+      await storage.updateDocument(req.params.id, { extractedText: null });
+
+      const updated = await storage.updateDocument(req.params.id, {
+        objectPath: normalizedPath,
+        originalFilename: parsed.data.originalFilename,
+        fileSize: parsed.data.fileSize,
+        mimeType: finalMimeType,
+      });
+
+      (async () => {
+        try {
+          const normalizedDocPath = objectStorageService.normalizeObjectEntityPath(normalizedPath);
+          const pdfFile = await objectStorageService.getObjectEntityFile(normalizedDocPath);
+          const [pdfBuffer] = await pdfFile.download();
+          const text = await extractTextFromPdf(Buffer.from(pdfBuffer));
+          if (text.trim()) {
+            await storage.updateDocument(req.params.id, { extractedText: text.substring(0, 50000) });
+          }
+        } catch (err) {
+          console.error("[Text Extraction] Failed for document", req.params.id, err);
+        }
+      })();
+
+      res.json(normalizeDocumentResponse(updated));
+    } catch (error) {
+      console.error("Error replacing document file:", error);
+      res.status(500).json({ error: "Failed to replace document file" });
+    }
+  });
+
   app.delete("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
