@@ -211,7 +211,7 @@ function PdfWithFields({
 
 function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCopying: boolean }) {
   const mainRef = useRef<HTMLDivElement>(null);
-  const [pageData, setPageData] = useState<{ canvas: HTMLCanvasElement; thumb: HTMLCanvasElement; cssWidth: number; cssHeight: number; thumbW: number; thumbH: number }[]>([]);
+  const [pages, setPages] = useState<{ mainSrc: string; thumbSrc: string; aspect: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [activePage, setActivePage] = useState(0);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -223,41 +223,34 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     const renderPdf = async () => {
       try {
         const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
-        const rendered: typeof pageData = [];
+        const result: typeof pages = [];
         const dpr = window.devicePixelRatio || 1;
-        const thumbTargetW = 150;
 
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const unscaledVp = page.getViewport({ scale: 1 });
+          const aspect = unscaledVp.width / unscaledVp.height;
 
-          const mainScale = 1.5;
-          const mainVp = page.getViewport({ scale: mainScale * dpr });
-          const canvas = window.document.createElement("canvas");
-          canvas.width = mainVp.width;
-          canvas.height = mainVp.height;
-          const ctx = canvas.getContext("2d")!;
-          await page.render({ canvasContext: ctx, viewport: mainVp, canvas } as any).promise;
+          const mainScale = 2 * dpr;
+          const mainVp = page.getViewport({ scale: mainScale });
+          const mainCanvas = window.document.createElement("canvas");
+          mainCanvas.width = mainVp.width;
+          mainCanvas.height = mainVp.height;
+          await page.render({ canvasContext: mainCanvas.getContext("2d")!, viewport: mainVp, canvas: mainCanvas } as any).promise;
+          const mainSrc = mainCanvas.toDataURL("image/jpeg", 0.92);
 
-          const thumbScale = thumbTargetW / unscaledVp.width;
-          const thumbVp = page.getViewport({ scale: thumbScale * dpr });
-          const thumb = window.document.createElement("canvas");
-          thumb.width = thumbVp.width;
-          thumb.height = thumbVp.height;
-          const tctx = thumb.getContext("2d")!;
-          await page.render({ canvasContext: tctx, viewport: thumbVp, canvas: thumb } as any).promise;
+          const thumbScale = 0.3 * dpr;
+          const thumbVp = page.getViewport({ scale: thumbScale });
+          const thumbCanvas = window.document.createElement("canvas");
+          thumbCanvas.width = thumbVp.width;
+          thumbCanvas.height = thumbVp.height;
+          await page.render({ canvasContext: thumbCanvas.getContext("2d")!, viewport: thumbVp, canvas: thumbCanvas } as any).promise;
+          const thumbSrc = thumbCanvas.toDataURL("image/jpeg", 0.7);
 
-          rendered.push({
-            canvas,
-            thumb,
-            cssWidth: mainVp.width / dpr,
-            cssHeight: mainVp.height / dpr,
-            thumbW: thumbVp.width / dpr,
-            thumbH: thumbVp.height / dpr,
-          });
+          result.push({ mainSrc, thumbSrc, aspect });
         }
         if (!cancelled) {
-          setPageData(rendered);
+          setPages(result);
           setLoading(false);
         }
       } catch (e) {
@@ -271,7 +264,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
 
   useEffect(() => {
     const el = mainRef.current;
-    if (!el || pageData.length === 0) return;
+    if (!el || pages.length === 0) return;
     const handleScroll = () => {
       const scrollTop = el.scrollTop;
       const containerH = el.clientHeight;
@@ -288,35 +281,27 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     };
     el.addEventListener("scroll", handleScroll, { passive: true });
     return () => el.removeEventListener("scroll", handleScroll);
-  }, [pageData]);
+  }, [pages]);
 
   const scrollToPage = (idx: number) => {
     const ref = pageRefs.current[idx];
-    if (ref && mainRef.current) {
+    if (ref) {
       ref.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
   return (
     <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
-      {!loading && pageData.length > 1 && (
+      {!loading && pages.length > 1 && (
         <div className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2" data-testid="pdf-thumbnail-sidebar">
-          {pageData.map((pg, idx) => (
+          {pages.map((pg, idx) => (
             <button
               key={idx}
               onClick={() => scrollToPage(idx)}
               className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-colors ${activePage === idx ? "border-primary" : "border-transparent hover:border-muted-foreground/30"}`}
               data-testid={`thumb-page-${idx}`}
             >
-              <canvas
-                ref={(el) => {
-                  if (el && el !== pg.thumb) {
-                    const parent = el.parentElement;
-                    if (parent) parent.replaceChild(pg.thumb, el);
-                  }
-                }}
-                style={{ width: `${pg.thumbW}px`, height: `${pg.thumbH}px`, display: "block" }}
-              />
+              <img src={pg.thumbSrc} alt={`Pagina ${idx + 1}`} className="w-full h-auto block" draggable={false} />
               <span className="absolute bottom-1 right-1 text-[10px] bg-black/60 text-white rounded px-1">{idx + 1}</span>
             </button>
           ))}
@@ -329,22 +314,18 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
             <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
           </div>
         )}
-        <div className="flex flex-col items-center gap-4">
-          {pageData.map((pg, idx) => (
+        <div className="flex flex-col items-center gap-4 max-w-4xl mx-auto">
+          {pages.map((pg, idx) => (
             <div
               key={idx}
               ref={(el) => { pageRefs.current[idx] = el; }}
-              className="max-w-full"
+              className="w-full"
             >
-              <canvas
-                ref={(el) => {
-                  if (el && el !== pg.canvas) {
-                    const parent = el.parentElement;
-                    if (parent) parent.replaceChild(pg.canvas, el);
-                  }
-                }}
-                style={{ width: `${pg.cssWidth}px`, height: `${pg.cssHeight}px`, display: "block", maxWidth: "100%" }}
-                className="bg-white shadow-sm rounded-md"
+              <img
+                src={pg.mainSrc}
+                alt={`Pagina ${idx + 1}`}
+                className="w-full h-auto bg-white shadow-sm rounded-md block"
+                draggable={false}
                 data-testid={`pdf-page-${idx}`}
               />
             </div>
