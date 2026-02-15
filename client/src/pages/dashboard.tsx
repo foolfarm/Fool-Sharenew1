@@ -700,7 +700,8 @@ export default function DashboardPage() {
                     return (
                     <div
                       key={folder.id}
-                      className={`border rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
+                      className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""}`}
+                      style={{ backgroundColor: `${folder.color || '#6366f1'}12`, borderLeft: `3px solid ${folder.color || '#6366f1'}` }}
                       onClick={() => setCurrentFolderId(folder.id)}
                       onDragOver={(e) => handleFolderDragOver(e, folder.id)}
                       onDragLeave={handleFolderDragLeave}
