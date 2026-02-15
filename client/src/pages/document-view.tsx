@@ -211,21 +211,9 @@ function PdfWithFields({
 
 const pdfDocCache = new Map<string, any>();
 const pdfDocLoadingPromises = new Map<string, Promise<any>>();
-const resolvedUrlCache = new Map<string, string>();
+const pdfDataCache = new Map<string, ArrayBuffer>();
 const thumbCache = new Map<string, { thumbs: string[]; aspects: number[]; numPages: number }>();
 const pageRenderCache = new Map<string, string>();
-
-async function resolveDirectUrl(pdfUrl: string): Promise<string> {
-  const cached = resolvedUrlCache.get(pdfUrl);
-  if (cached) return cached;
-
-  const separator = pdfUrl.includes("?") ? "&" : "?";
-  const res = await fetch(`${pdfUrl}${separator}json=1`);
-  if (!res.ok) throw new Error(`Failed to resolve PDF URL: ${res.status}`);
-  const data = await res.json();
-  resolvedUrlCache.set(pdfUrl, data.url);
-  return data.url;
-}
 
 function getPdfDocument(pdfUrl: string): Promise<any> {
   const cached = pdfDocCache.get(pdfUrl);
@@ -234,13 +222,19 @@ function getPdfDocument(pdfUrl: string): Promise<any> {
   const existing = pdfDocLoadingPromises.get(pdfUrl);
   if (existing) return existing;
 
-  const promise = resolveDirectUrl(pdfUrl).then((directUrl) => {
-    return pdfjsLib.getDocument(directUrl).promise;
-  }).then((pdf: any) => {
+  const promise = (async () => {
+    let data = pdfDataCache.get(pdfUrl);
+    if (!data) {
+      const resp = await fetch(pdfUrl);
+      if (!resp.ok) throw new Error(`Failed to fetch PDF: ${resp.status}`);
+      data = await resp.arrayBuffer();
+      pdfDataCache.set(pdfUrl, data);
+    }
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(data) }).promise;
     pdfDocCache.set(pdfUrl, pdf);
     pdfDocLoadingPromises.delete(pdfUrl);
     return pdf;
-  });
+  })();
   pdfDocLoadingPromises.set(pdfUrl, promise);
   return promise;
 }
