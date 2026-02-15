@@ -211,6 +211,8 @@ function PdfWithFields({
 
 function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCopying: boolean }) {
   const mainRef = useRef<HTMLDivElement>(null);
+  const thumbSidebarRef = useRef<HTMLDivElement>(null);
+  const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [pages, setPages] = useState<{ mainSrc: string; thumbSrc: string; aspect: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [activePage, setActivePage] = useState(0);
@@ -298,10 +300,25 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     return () => window.removeEventListener("keydown", handleKey);
   }, [fullscreen, pages.length]);
 
+  useEffect(() => {
+    const thumbEl = thumbRefs.current[activePage];
+    if (thumbEl && thumbSidebarRef.current) {
+      const sidebar = thumbSidebarRef.current;
+      const thumbTop = thumbEl.offsetTop - sidebar.offsetTop;
+      const thumbBottom = thumbTop + thumbEl.offsetHeight;
+      const visibleTop = sidebar.scrollTop;
+      const visibleBottom = visibleTop + sidebar.clientHeight;
+      if (thumbTop < visibleTop || thumbBottom > visibleBottom) {
+        thumbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }, [activePage]);
+
   const scrollToPage = (idx: number) => {
     const ref = pageRefs.current[idx];
-    if (ref) {
-      ref.scrollIntoView({ behavior: "smooth", block: "start" });
+    const container = mainRef.current;
+    if (ref && container) {
+      container.scrollTo({ top: ref.offsetTop - container.offsetTop, behavior: "smooth" });
     }
   };
 
@@ -356,10 +373,11 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
   return (
     <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
       {!loading && pages.length > 1 && (
-        <div className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2" data-testid="pdf-thumbnail-sidebar">
+        <div ref={thumbSidebarRef} className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2" data-testid="pdf-thumbnail-sidebar">
           {pages.map((pg, idx) => (
             <button
               key={idx}
+              ref={(el) => { thumbRefs.current[idx] = el; }}
               onClick={() => scrollToPage(idx)}
               className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-colors ${activePage === idx ? "border-primary" : "border-transparent hover:border-muted-foreground/30"}`}
               data-testid={`thumb-page-${idx}`}
