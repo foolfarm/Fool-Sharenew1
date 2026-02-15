@@ -374,20 +374,6 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     }
   }, [fullscreen, fsPage, pdfUrl, mainImages]);
 
-  useEffect(() => {
-    const thumbEl = thumbRefs.current[activePage];
-    if (thumbEl && thumbSidebarRef.current) {
-      const sidebar = thumbSidebarRef.current;
-      const thumbTop = thumbEl.offsetTop - sidebar.offsetTop;
-      const thumbBottom = thumbTop + thumbEl.offsetHeight;
-      const visibleTop = sidebar.scrollTop;
-      const visibleBottom = visibleTop + sidebar.clientHeight;
-      if (thumbTop < visibleTop || thumbBottom > visibleBottom) {
-        thumbEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-  }, [activePage]);
-
   const scrollToPage = (idx: number) => {
     const ref = pageRefs.current[idx];
     const container = mainRef.current;
@@ -447,19 +433,30 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
   return (
     <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
       {!loading && numPages > 1 && (
-        <div ref={thumbSidebarRef} className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2" data-testid="pdf-thumbnail-sidebar">
-          {thumbs.map((src, idx) => (
-            <button
-              key={idx}
-              ref={(el) => { thumbRefs.current[idx] = el; }}
-              onClick={() => scrollToPage(idx)}
-              className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-colors ${activePage === idx ? "border-primary" : "border-transparent hover:border-muted-foreground/30"}`}
-              data-testid={`thumb-page-${idx}`}
-            >
-              <img src={src} alt={`Pagina ${idx + 1}`} className="w-full h-auto block" draggable={false} />
-              <span className="absolute bottom-1 right-1 text-[10px] bg-black/60 text-white rounded px-1">{idx + 1}</span>
-            </button>
-          ))}
+        <div
+          ref={thumbSidebarRef}
+          className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2"
+          data-testid="pdf-thumbnail-sidebar"
+          onWheel={(e) => e.stopPropagation()}
+        >
+          {thumbs.map((src, idx) => {
+            const isActive = activePage === idx;
+            return (
+              <button
+                key={idx}
+                ref={(el) => { thumbRefs.current[idx] = el; }}
+                onClick={() => {
+                  setActivePage(idx);
+                  scrollToPage(idx);
+                }}
+                className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-all ${isActive ? "border-primary ring-2 ring-primary/30 shadow-md" : "border-transparent hover:border-muted-foreground/30"}`}
+                data-testid={`thumb-page-${idx}`}
+              >
+                <img src={src} alt={`Pagina ${idx + 1}`} className="w-full h-auto block" draggable={false} />
+                <span className={`absolute bottom-1 right-1 text-[10px] rounded px-1 ${isActive ? "bg-primary text-primary-foreground" : "bg-black/60 text-white"}`}>{idx + 1}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
