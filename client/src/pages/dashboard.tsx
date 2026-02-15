@@ -95,21 +95,21 @@ function VisibilityBadge({ visibility }: { visibility: string | null }) {
   }
   if (visibility === "public") {
     return (
-      <Badge variant="secondary" className="bg-teal-500/15 text-teal-600 dark:text-teal-400 hover:bg-teal-500/20">
+      <Badge variant="secondary" className="bg-teal-500/15 text-teal-600 dark:text-teal-400">
         Public
       </Badge>
     );
   }
   if (visibility === "private") {
     return (
-      <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20">
+      <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400">
         Private
       </Badge>
     );
   }
   if (visibility === "limited") {
     return (
-      <Badge variant="secondary" className="bg-blue-500/15 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20">
+      <Badge variant="secondary" className="bg-blue-500/15 text-blue-600 dark:text-blue-400">
         Limited
       </Badge>
     );
@@ -673,12 +673,14 @@ export default function DashboardPage() {
             {/* Folders Section (only at root) */}
             {!currentFolderId && filteredFolders && filteredFolders.length > 0 && (
               <div className="mb-6">
-                <h2 className="text-sm font-medium text-muted-foreground mb-3">Cartelle</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {filteredFolders.map((folder) => (
+                <h2 className="text-base font-semibold text-muted-foreground mb-3">Cartelle</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {filteredFolders.map((folder) => {
+                    const folderDocCount = documents?.filter(doc => doc.folderId === folder.id).length || 0;
+                    return (
                     <div
                       key={folder.id}
-                      className={`border rounded-lg p-4 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
+                      className={`border rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
                       onClick={() => setCurrentFolderId(folder.id)}
                       onDragOver={(e) => handleFolderDragOver(e, folder.id)}
                       onDragLeave={handleFolderDragLeave}
@@ -686,9 +688,11 @@ export default function DashboardPage() {
                       data-testid={`folder-${folder.id}`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Folder className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                          <span className="font-medium text-sm truncate">{folder.name}</span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="bg-primary/10 rounded-lg p-2">
+                            <FolderOpen className="w-8 h-8 text-primary flex-shrink-0" />
+                          </div>
+                          <span className="text-base font-semibold truncate">{folder.name}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Button
@@ -734,8 +738,10 @@ export default function DashboardPage() {
                       <div className="mt-2">
                         <VisibilityBadge visibility={folder.visibility} />
                       </div>
+                      <span className="text-xs text-muted-foreground">{folderDocCount} {folderDocCount === 1 ? 'documento' : 'documenti'}</span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -743,19 +749,21 @@ export default function DashboardPage() {
             {/* Project Rooms Section (only at root) */}
             {!currentFolderId && projectRooms && projectRooms.length > 0 && (
               <div className="mb-6">
-                <h2 className="text-sm font-medium text-muted-foreground mb-3">Project Rooms</h2>
+                <h2 className="text-base font-semibold text-muted-foreground mb-3">Project Rooms</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {projectRooms.map((room) => (
                     <div
                       key={room.id}
-                      className="border rounded-lg p-4 hover-elevate cursor-pointer group"
+                      className="border rounded-xl p-5 hover-elevate cursor-pointer group"
                       onClick={() => navigate(`/project-rooms/${room.id}/edit`)}
                       data-testid={`project-room-${room.id}`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Briefcase className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                          <span className="font-medium text-sm truncate">{room.name}</span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="bg-primary/10 rounded-lg p-2">
+                            <Briefcase className="w-6 h-6 text-primary flex-shrink-0" />
+                          </div>
+                          <span className="text-base font-semibold truncate">{room.name}</span>
                         </div>
                         <Badge
                           variant="secondary"

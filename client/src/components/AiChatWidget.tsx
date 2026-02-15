@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { apiRequest } from "@/lib/queryClient";
 import { MessageCircle, X, Send, Bot, User, Sparkles, Loader2 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface Message {
   role: "user" | "assistant";
@@ -146,7 +147,9 @@ export function AiChatWidget() {
           <Card className="flex flex-col w-[400px] h-[500px] shadow-lg">
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-primary" />
+                <Avatar className="w-6 h-6">
+                  <AvatarFallback className="bg-primary/15 text-primary text-[10px] font-bold">AI</AvatarFallback>
+                </Avatar>
                 <span className="text-sm font-semibold">Assistente AI</span>
               </div>
               <Button
@@ -168,7 +171,9 @@ export function AiChatWidget() {
                   >
                     <div className="shrink-0 mt-0.5">
                       {msg.role === "assistant" ? (
-                        <Bot className="w-4 h-4 text-muted-foreground" />
+                        <Avatar className="w-7 h-7">
+                          <AvatarFallback className="bg-primary/15 text-primary text-xs">AI</AvatarFallback>
+                        </Avatar>
                       ) : (
                         <User className="w-4 h-4 text-muted-foreground" />
                       )}
@@ -188,7 +193,9 @@ export function AiChatWidget() {
 
                 {isLoading && (
                   <div className="flex items-start gap-2">
-                    <Bot className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <Avatar className="w-7 h-7 shrink-0">
+                      <AvatarFallback className="bg-primary/15 text-primary text-xs">AI</AvatarFallback>
+                    </Avatar>
                     <div className="bg-muted rounded-md px-3 py-2 text-sm flex items-center gap-2">
                       <Loader2 className="w-3 h-3 animate-spin" />
                       <span className="text-muted-foreground">Sto pensando...</span>
@@ -237,7 +244,11 @@ export function AiChatWidget() {
           className="inline-flex items-center justify-center rounded-full w-14 h-14 bg-primary text-primary-foreground shadow-lg hover-elevate active-elevate-2"
           data-testid="button-open-chat"
         >
-          {isOpen ? <X className="w-7 h-7" /> : <MessageCircle className="w-7 h-7" />}
+          {isOpen ? <X className="w-7 h-7" /> : (
+            <Avatar className="w-8 h-8 border-0">
+              <AvatarFallback className="bg-transparent text-primary-foreground text-sm font-bold">AI</AvatarFallback>
+            </Avatar>
+          )}
         </button>
       </div>
     </>
