@@ -27,6 +27,8 @@ export const folders = pgTable("folders", {
   ndaTemplateFields: text("nda_template_fields"),
   viewCount: integer("view_count").notNull().default(0),
   uniqueViewCount: integer("unique_view_count").notNull().default(0),
+  isFavorite: boolean("is_favorite").notNull().default(false),
+  color: text("color").notNull().default("#6366f1"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
