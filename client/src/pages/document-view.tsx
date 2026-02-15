@@ -300,15 +300,13 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
   const loadVisiblePages = useCallback(() => {
     const container = mainRef.current;
     if (!container || numPages === 0) return;
-    const scrollTop = container.scrollTop;
-    const viewH = container.clientHeight;
-    const buffer = viewH;
+    const containerRect = container.getBoundingClientRect();
+    const buffer = containerRect.height;
 
     pageRefs.current.forEach((ref, idx) => {
       if (!ref) return;
-      const top = ref.offsetTop - container.offsetTop;
-      const bottom = top + ref.offsetHeight;
-      const inRange = bottom >= scrollTop - buffer && top <= scrollTop + viewH + buffer;
+      const rect = ref.getBoundingClientRect();
+      const inRange = rect.bottom >= containerRect.top - buffer && rect.top <= containerRect.bottom + buffer;
       if (inRange && !mainImages[idx] && !renderingRef.current.has(idx)) {
         renderingRef.current.add(idx);
         renderPageHiRes(pdfUrl, idx + 1).then((src) => {
@@ -333,14 +331,14 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
-        const scrollTop = el.scrollTop;
-        const containerH = el.clientHeight;
-        const mid = scrollTop + containerH / 3;
+        const containerRect = el.getBoundingClientRect();
+        const midY = containerRect.top + containerRect.height / 3;
         let closest = 0;
         let closestDist = Infinity;
         pageRefs.current.forEach((ref, idx) => {
           if (ref) {
-            const dist = Math.abs(ref.offsetTop - mid);
+            const rect = ref.getBoundingClientRect();
+            const dist = Math.abs(rect.top - midY);
             if (dist < closestDist) { closestDist = dist; closest = idx; }
           }
         });
@@ -376,9 +374,8 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
 
   const scrollToPage = (idx: number) => {
     const ref = pageRefs.current[idx];
-    const container = mainRef.current;
-    if (ref && container) {
-      container.scrollTo({ top: ref.offsetTop - container.offsetTop, behavior: "smooth" });
+    if (ref) {
+      ref.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
@@ -1586,7 +1583,7 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
           </div>
         </main>
       ) : (
-        <main className="flex-1 overflow-auto bg-muted/30">
+        <main className="flex-1 flex flex-col overflow-hidden bg-muted/30">
           <ResponsivePdfViewer pdfUrl={pdfUrl} allowCopying={document.allowCopying ?? true} />
         </main>
       )}
