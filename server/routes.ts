@@ -1406,6 +1406,9 @@ export async function registerRoutes(
       }
 
       const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
+      if (req.query.json === "1") {
+        return res.json({ url: signedUrl });
+      }
       res.redirect(signedUrl);
     } catch (error) {
       console.error("Error viewing document:", error);

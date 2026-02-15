@@ -209,15 +209,48 @@ function PdfWithFields({
   );
 }
 
-const pdfCache = new Map<string, { thumbs: string[]; aspects: number[]; numPages: number }>();
+const pdfDocCache = new Map<string, any>();
+const pdfDocLoadingPromises = new Map<string, Promise<any>>();
+const resolvedUrlCache = new Map<string, string>();
+const thumbCache = new Map<string, { thumbs: string[]; aspects: number[]; numPages: number }>();
 const pageRenderCache = new Map<string, string>();
+
+async function resolveDirectUrl(pdfUrl: string): Promise<string> {
+  const cached = resolvedUrlCache.get(pdfUrl);
+  if (cached) return cached;
+
+  const separator = pdfUrl.includes("?") ? "&" : "?";
+  const res = await fetch(`${pdfUrl}${separator}json=1`);
+  if (!res.ok) throw new Error(`Failed to resolve PDF URL: ${res.status}`);
+  const data = await res.json();
+  resolvedUrlCache.set(pdfUrl, data.url);
+  return data.url;
+}
+
+function getPdfDocument(pdfUrl: string): Promise<any> {
+  const cached = pdfDocCache.get(pdfUrl);
+  if (cached) return Promise.resolve(cached);
+
+  const existing = pdfDocLoadingPromises.get(pdfUrl);
+  if (existing) return existing;
+
+  const promise = resolveDirectUrl(pdfUrl).then((directUrl) => {
+    return pdfjsLib.getDocument(directUrl).promise;
+  }).then((pdf: any) => {
+    pdfDocCache.set(pdfUrl, pdf);
+    pdfDocLoadingPromises.delete(pdfUrl);
+    return pdf;
+  });
+  pdfDocLoadingPromises.set(pdfUrl, promise);
+  return promise;
+}
 
 function renderPageHiRes(pdfUrl: string, pageNum: number): Promise<string> {
   const cacheKey = `${pdfUrl}__p${pageNum}`;
   const cached = pageRenderCache.get(cacheKey);
   if (cached) return Promise.resolve(cached);
 
-  return pdfjsLib.getDocument(pdfUrl).promise.then(async (pdf) => {
+  return getPdfDocument(pdfUrl).then(async (pdf) => {
     const page = await pdf.getPage(pageNum);
     const dpr = window.devicePixelRatio || 1;
     const vp = page.getViewport({ scale: 1.5 * dpr });
@@ -252,7 +285,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     let cancelled = false;
     setLoading(true);
 
-    const cached = pdfCache.get(pdfUrl);
+    const cached = thumbCache.get(pdfUrl);
     if (cached) {
       setThumbs(cached.thumbs);
       setAspects(cached.aspects);
@@ -263,7 +296,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
 
     const loadThumbs = async () => {
       try {
-        const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+        const pdf = await getPdfDocument(pdfUrl);
         const thumbResults: string[] = [];
         const aspectResults: number[] = [];
         const dpr = window.devicePixelRatio || 1;
@@ -282,7 +315,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
           thumbResults.push(canvas.toDataURL("image/jpeg", 0.6));
         }
         if (!cancelled) {
-          pdfCache.set(pdfUrl, { thumbs: thumbResults, aspects: aspectResults, numPages: pdf.numPages });
+          thumbCache.set(pdfUrl, { thumbs: thumbResults, aspects: aspectResults, numPages: pdf.numPages });
           setThumbs(thumbResults);
           setAspects(aspectResults);
           setNumPages(pdf.numPages);
