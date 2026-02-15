@@ -1232,8 +1232,8 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
   const hasFields = fields && fields.length > 0;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b bg-background/95 backdrop-blur-sm">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
+      <header className="border-b bg-background/95 backdrop-blur-sm flex-shrink-0">
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex items-center justify-between h-14 gap-4">
             <div className="flex items-center gap-3 min-w-0">
