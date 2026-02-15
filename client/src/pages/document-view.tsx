@@ -210,25 +210,13 @@ function PdfWithFields({
 }
 
 function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCopying: boolean }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [pageData, setPageData] = useState<{ canvas: HTMLCanvasElement; cssWidth: number; cssHeight: number }[]>([]);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const [pageData, setPageData] = useState<{ canvas: HTMLCanvasElement; thumb: HTMLCanvasElement; cssWidth: number; cssHeight: number; thumbW: number; thumbH: number }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [containerWidth, setContainerWidth] = useState(0);
+  const [activePage, setActivePage] = useState(0);
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const obs = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setContainerWidth(entry.contentRect.width);
-      }
-    });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (containerWidth === 0) return;
     let cancelled = false;
     setLoading(true);
 
@@ -237,24 +225,36 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
         const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
         const rendered: typeof pageData = [];
         const dpr = window.devicePixelRatio || 1;
-        const padding = 32;
-        const availableWidth = containerWidth - padding;
+        const thumbTargetW = 150;
 
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
-          const unscaledViewport = page.getViewport({ scale: 1 });
-          const scale = availableWidth / unscaledViewport.width;
-          const viewport = page.getViewport({ scale: scale * dpr });
+          const unscaledVp = page.getViewport({ scale: 1 });
 
+          const mainScale = 1.5;
+          const mainVp = page.getViewport({ scale: mainScale * dpr });
           const canvas = window.document.createElement("canvas");
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
+          canvas.width = mainVp.width;
+          canvas.height = mainVp.height;
           const ctx = canvas.getContext("2d")!;
-          await page.render({ canvasContext: ctx, viewport, canvas } as any).promise;
+          await page.render({ canvasContext: ctx, viewport: mainVp, canvas } as any).promise;
 
-          const cssWidth = viewport.width / dpr;
-          const cssHeight = viewport.height / dpr;
-          rendered.push({ canvas, cssWidth, cssHeight });
+          const thumbScale = thumbTargetW / unscaledVp.width;
+          const thumbVp = page.getViewport({ scale: thumbScale * dpr });
+          const thumb = window.document.createElement("canvas");
+          thumb.width = thumbVp.width;
+          thumb.height = thumbVp.height;
+          const tctx = thumb.getContext("2d")!;
+          await page.render({ canvasContext: tctx, viewport: thumbVp, canvas: thumb } as any).promise;
+
+          rendered.push({
+            canvas,
+            thumb,
+            cssWidth: mainVp.width / dpr,
+            cssHeight: mainVp.height / dpr,
+            thumbW: thumbVp.width / dpr,
+            thumbH: thumbVp.height / dpr,
+          });
         }
         if (!cancelled) {
           setPageData(rendered);
@@ -267,31 +267,91 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     };
     renderPdf();
     return () => { cancelled = true; };
-  }, [pdfUrl, containerWidth]);
+  }, [pdfUrl]);
+
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el || pageData.length === 0) return;
+    const handleScroll = () => {
+      const scrollTop = el.scrollTop;
+      const containerH = el.clientHeight;
+      const mid = scrollTop + containerH / 3;
+      let closest = 0;
+      let closestDist = Infinity;
+      pageRefs.current.forEach((ref, idx) => {
+        if (ref) {
+          const dist = Math.abs(ref.offsetTop - mid);
+          if (dist < closestDist) { closestDist = dist; closest = idx; }
+        }
+      });
+      setActivePage(closest);
+    };
+    el.addEventListener("scroll", handleScroll, { passive: true });
+    return () => el.removeEventListener("scroll", handleScroll);
+  }, [pageData]);
+
+  const scrollToPage = (idx: number) => {
+    const ref = pageRefs.current[idx];
+    if (ref && mainRef.current) {
+      ref.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
-    <div ref={containerRef} className="p-4 relative" data-testid="responsive-pdf-viewer">
-      {loading && (
-        <div className="flex flex-col items-center justify-center py-12 gap-3">
-          <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
+    <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
+      {!loading && pageData.length > 1 && (
+        <div className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2" data-testid="pdf-thumbnail-sidebar">
+          {pageData.map((pg, idx) => (
+            <button
+              key={idx}
+              onClick={() => scrollToPage(idx)}
+              className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-colors ${activePage === idx ? "border-primary" : "border-transparent hover:border-muted-foreground/30"}`}
+              data-testid={`thumb-page-${idx}`}
+            >
+              <canvas
+                ref={(el) => {
+                  if (el && el !== pg.thumb) {
+                    const parent = el.parentElement;
+                    if (parent) parent.replaceChild(pg.thumb, el);
+                  }
+                }}
+                style={{ width: `${pg.thumbW}px`, height: `${pg.thumbH}px`, display: "block" }}
+              />
+              <span className="absolute bottom-1 right-1 text-[10px] bg-black/60 text-white rounded px-1">{idx + 1}</span>
+            </button>
+          ))}
         </div>
       )}
-      <div className="flex flex-col items-center gap-4">
-        {pageData.map((pg, idx) => (
-          <canvas
-            key={idx}
-            ref={(el) => {
-              if (el && el !== pg.canvas) {
-                const parent = el.parentElement;
-                if (parent) parent.replaceChild(pg.canvas, el);
-              }
-            }}
-            style={{ width: `${pg.cssWidth}px`, height: `${pg.cssHeight}px`, display: "block" }}
-            className="bg-white shadow-sm rounded-md"
-            data-testid={`pdf-page-${idx}`}
-          />
-        ))}
+
+      <div ref={mainRef} className="flex-1 overflow-auto bg-muted/30 p-4">
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-12 gap-3">
+            <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
+          </div>
+        )}
+        <div className="flex flex-col items-center gap-4">
+          {pageData.map((pg, idx) => (
+            <div
+              key={idx}
+              ref={(el) => { pageRefs.current[idx] = el; }}
+              className="max-w-full"
+            >
+              <canvas
+                ref={(el) => {
+                  if (el && el !== pg.canvas) {
+                    const parent = el.parentElement;
+                    if (parent) parent.replaceChild(pg.canvas, el);
+                  }
+                }}
+                style={{ width: `${pg.cssWidth}px`, height: `${pg.cssHeight}px`, display: "block", maxWidth: "100%" }}
+                className="bg-white shadow-sm rounded-md"
+                data-testid={`pdf-page-${idx}`}
+              />
+            </div>
+          ))}
+        </div>
       </div>
+
       {!allowCopying && (
         <div
           className="absolute inset-0 z-10"
