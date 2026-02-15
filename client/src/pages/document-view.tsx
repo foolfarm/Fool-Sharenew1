@@ -209,96 +209,170 @@ function PdfWithFields({
   );
 }
 
+const pdfCache = new Map<string, { thumbs: string[]; aspects: number[]; numPages: number }>();
+const pageRenderCache = new Map<string, string>();
+
+function renderPageHiRes(pdfUrl: string, pageNum: number): Promise<string> {
+  const cacheKey = `${pdfUrl}__p${pageNum}`;
+  const cached = pageRenderCache.get(cacheKey);
+  if (cached) return Promise.resolve(cached);
+
+  return pdfjsLib.getDocument(pdfUrl).promise.then(async (pdf) => {
+    const page = await pdf.getPage(pageNum);
+    const dpr = window.devicePixelRatio || 1;
+    const vp = page.getViewport({ scale: 1.5 * dpr });
+    const canvas = window.document.createElement("canvas");
+    canvas.width = vp.width;
+    canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext("2d")!, viewport: vp, canvas } as any).promise;
+    const src = canvas.toDataURL("image/jpeg", 0.88);
+    pageRenderCache.set(cacheKey, src);
+    return src;
+  });
+}
+
 function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCopying: boolean }) {
   const mainRef = useRef<HTMLDivElement>(null);
   const thumbSidebarRef = useRef<HTMLDivElement>(null);
   const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [pages, setPages] = useState<{ mainSrc: string; thumbSrc: string; aspect: number }[]>([]);
+  const [thumbs, setThumbs] = useState<string[]>([]);
+  const [aspects, setAspects] = useState<number[]>([]);
+  const [numPages, setNumPages] = useState(0);
+  const [mainImages, setMainImages] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
   const [activePage, setActivePage] = useState(0);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [zoom, setZoom] = useState(100);
   const [fullscreen, setFullscreen] = useState(false);
   const [fsPage, setFsPage] = useState(0);
+  const renderingRef = useRef<Set<number>>(new Set());
   const ZOOM_STEPS = [50, 75, 100, 125, 150, 200];
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
 
-    const renderPdf = async () => {
+    const cached = pdfCache.get(pdfUrl);
+    if (cached) {
+      setThumbs(cached.thumbs);
+      setAspects(cached.aspects);
+      setNumPages(cached.numPages);
+      setLoading(false);
+      return;
+    }
+
+    const loadThumbs = async () => {
       try {
         const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
-        const result: typeof pages = [];
+        const thumbResults: string[] = [];
+        const aspectResults: number[] = [];
         const dpr = window.devicePixelRatio || 1;
 
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const unscaledVp = page.getViewport({ scale: 1 });
-          const aspect = unscaledVp.width / unscaledVp.height;
+          aspectResults.push(unscaledVp.width / unscaledVp.height);
 
-          const mainScale = 2 * dpr;
-          const mainVp = page.getViewport({ scale: mainScale });
-          const mainCanvas = window.document.createElement("canvas");
-          mainCanvas.width = mainVp.width;
-          mainCanvas.height = mainVp.height;
-          await page.render({ canvasContext: mainCanvas.getContext("2d")!, viewport: mainVp, canvas: mainCanvas } as any).promise;
-          const mainSrc = mainCanvas.toDataURL("image/jpeg", 0.92);
-
-          const thumbScale = 0.3 * dpr;
+          const thumbScale = 0.25 * dpr;
           const thumbVp = page.getViewport({ scale: thumbScale });
-          const thumbCanvas = window.document.createElement("canvas");
-          thumbCanvas.width = thumbVp.width;
-          thumbCanvas.height = thumbVp.height;
-          await page.render({ canvasContext: thumbCanvas.getContext("2d")!, viewport: thumbVp, canvas: thumbCanvas } as any).promise;
-          const thumbSrc = thumbCanvas.toDataURL("image/jpeg", 0.7);
-
-          result.push({ mainSrc, thumbSrc, aspect });
+          const canvas = window.document.createElement("canvas");
+          canvas.width = thumbVp.width;
+          canvas.height = thumbVp.height;
+          await page.render({ canvasContext: canvas.getContext("2d")!, viewport: thumbVp, canvas } as any).promise;
+          thumbResults.push(canvas.toDataURL("image/jpeg", 0.6));
         }
         if (!cancelled) {
-          setPages(result);
+          pdfCache.set(pdfUrl, { thumbs: thumbResults, aspects: aspectResults, numPages: pdf.numPages });
+          setThumbs(thumbResults);
+          setAspects(aspectResults);
+          setNumPages(pdf.numPages);
           setLoading(false);
         }
       } catch (e) {
-        console.error("PDF render error:", e);
+        console.error("PDF thumb error:", e);
         if (!cancelled) setLoading(false);
       }
     };
-    renderPdf();
+    loadThumbs();
     return () => { cancelled = true; };
   }, [pdfUrl]);
 
+  const loadVisiblePages = useCallback(() => {
+    const container = mainRef.current;
+    if (!container || numPages === 0) return;
+    const scrollTop = container.scrollTop;
+    const viewH = container.clientHeight;
+    const buffer = viewH;
+
+    pageRefs.current.forEach((ref, idx) => {
+      if (!ref) return;
+      const top = ref.offsetTop - container.offsetTop;
+      const bottom = top + ref.offsetHeight;
+      const inRange = bottom >= scrollTop - buffer && top <= scrollTop + viewH + buffer;
+      if (inRange && !mainImages[idx] && !renderingRef.current.has(idx)) {
+        renderingRef.current.add(idx);
+        renderPageHiRes(pdfUrl, idx + 1).then((src) => {
+          setMainImages((prev) => ({ ...prev, [idx]: src }));
+          renderingRef.current.delete(idx);
+        });
+      }
+    });
+  }, [numPages, pdfUrl, mainImages]);
+
+  useEffect(() => {
+    if (numPages === 0) return;
+    const timer = setTimeout(loadVisiblePages, 100);
+    return () => clearTimeout(timer);
+  }, [numPages, loadVisiblePages]);
+
   useEffect(() => {
     const el = mainRef.current;
-    if (!el || pages.length === 0) return;
+    if (!el || numPages === 0) return;
+    let ticking = false;
     const handleScroll = () => {
-      const scrollTop = el.scrollTop;
-      const containerH = el.clientHeight;
-      const mid = scrollTop + containerH / 3;
-      let closest = 0;
-      let closestDist = Infinity;
-      pageRefs.current.forEach((ref, idx) => {
-        if (ref) {
-          const dist = Math.abs(ref.offsetTop - mid);
-          if (dist < closestDist) { closestDist = dist; closest = idx; }
-        }
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const scrollTop = el.scrollTop;
+        const containerH = el.clientHeight;
+        const mid = scrollTop + containerH / 3;
+        let closest = 0;
+        let closestDist = Infinity;
+        pageRefs.current.forEach((ref, idx) => {
+          if (ref) {
+            const dist = Math.abs(ref.offsetTop - mid);
+            if (dist < closestDist) { closestDist = dist; closest = idx; }
+          }
+        });
+        setActivePage(closest);
+        loadVisiblePages();
+        ticking = false;
       });
-      setActivePage(closest);
     };
     el.addEventListener("scroll", handleScroll, { passive: true });
     return () => el.removeEventListener("scroll", handleScroll);
-  }, [pages]);
+  }, [numPages, loadVisiblePages]);
 
   useEffect(() => {
     if (!fullscreen) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setFullscreen(false);
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") setFsPage((p) => Math.min(p + 1, pages.length - 1));
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") setFsPage((p) => Math.min(p + 1, numPages - 1));
       if (e.key === "ArrowLeft" || e.key === "ArrowUp") setFsPage((p) => Math.max(p - 1, 0));
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [fullscreen, pages.length]);
+  }, [fullscreen, numPages]);
+
+  useEffect(() => {
+    if (fullscreen && !mainImages[fsPage] && !renderingRef.current.has(fsPage)) {
+      renderingRef.current.add(fsPage);
+      renderPageHiRes(pdfUrl, fsPage + 1).then((src) => {
+        setMainImages((prev) => ({ ...prev, [fsPage]: src }));
+        renderingRef.current.delete(fsPage);
+      });
+    }
+  }, [fullscreen, fsPage, pdfUrl, mainImages]);
 
   useEffect(() => {
     const thumbEl = thumbRefs.current[activePage];
@@ -336,17 +410,17 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     setFullscreen(true);
   };
 
-  if (fullscreen && pages.length > 0) {
-    const pg = pages[fsPage];
+  if (fullscreen && numPages > 0) {
+    const imgSrc = mainImages[fsPage] || thumbs[fsPage];
     return (
       <div className="fixed inset-0 z-50 bg-black flex flex-col" data-testid="pdf-fullscreen">
         <div className="flex items-center justify-between px-4 py-2 bg-black/80 text-white flex-shrink-0">
-          <span className="text-sm font-medium">{fsPage + 1} / {pages.length}</span>
+          <span className="text-sm font-medium">{fsPage + 1} / {numPages}</span>
           <div className="flex items-center gap-1">
             <Button size="icon" variant="ghost" onClick={() => setFsPage(Math.max(0, fsPage - 1))} disabled={fsPage === 0} className="text-white hover:bg-white/20" data-testid="fullscreen-prev">
               <ChevronLeft className="w-5 h-5" />
             </Button>
-            <Button size="icon" variant="ghost" onClick={() => setFsPage(Math.min(pages.length - 1, fsPage + 1))} disabled={fsPage === pages.length - 1} className="text-white hover:bg-white/20" data-testid="fullscreen-next">
+            <Button size="icon" variant="ghost" onClick={() => setFsPage(Math.min(numPages - 1, fsPage + 1))} disabled={fsPage === numPages - 1} className="text-white hover:bg-white/20" data-testid="fullscreen-next">
               <ChevronRight className="w-5 h-5" />
             </Button>
             <Button size="icon" variant="ghost" onClick={() => setFullscreen(false)} className="text-white hover:bg-white/20" data-testid="fullscreen-close">
@@ -356,7 +430,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
         </div>
         <div className="flex-1 flex items-center justify-center overflow-hidden p-4">
           <img
-            src={pg.mainSrc}
+            src={imgSrc}
             alt={`Pagina ${fsPage + 1}`}
             className="max-w-full max-h-full object-contain"
             draggable={false}
@@ -372,9 +446,9 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
 
   return (
     <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
-      {!loading && pages.length > 1 && (
+      {!loading && numPages > 1 && (
         <div ref={thumbSidebarRef} className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2" data-testid="pdf-thumbnail-sidebar">
-          {pages.map((pg, idx) => (
+          {thumbs.map((src, idx) => (
             <button
               key={idx}
               ref={(el) => { thumbRefs.current[idx] = el; }}
@@ -382,7 +456,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
               className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-colors ${activePage === idx ? "border-primary" : "border-transparent hover:border-muted-foreground/30"}`}
               data-testid={`thumb-page-${idx}`}
             >
-              <img src={pg.thumbSrc} alt={`Pagina ${idx + 1}`} className="w-full h-auto block" draggable={false} />
+              <img src={src} alt={`Pagina ${idx + 1}`} className="w-full h-auto block" draggable={false} />
               <span className="absolute bottom-1 right-1 text-[10px] bg-black/60 text-white rounded px-1">{idx + 1}</span>
             </button>
           ))}
@@ -390,7 +464,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
       )}
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        {!loading && pages.length > 0 && (
+        {!loading && numPages > 0 && (
           <div className="flex items-center justify-center gap-2 px-3 py-2 border-b bg-background flex-shrink-0" data-testid="pdf-toolbar">
             <Button size="icon" variant="ghost" onClick={zoomOut} disabled={zoom <= ZOOM_STEPS[0]} data-testid="btn-zoom-out">
               <ZoomOut className="w-4 h-4" />
@@ -403,7 +477,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
             <Button size="icon" variant="ghost" onClick={() => enterFullscreen()} data-testid="btn-fullscreen">
               <Maximize className="w-4 h-4" />
             </Button>
-            <span className="text-xs text-muted-foreground ml-2">{activePage + 1} / {pages.length}</span>
+            <span className="text-xs text-muted-foreground ml-2">{activePage + 1} / {numPages}</span>
           </div>
         )}
 
@@ -414,22 +488,36 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
             </div>
           )}
           <div className="flex flex-col items-center gap-4 mx-auto" style={{ maxWidth: `${Math.round(896 * zoom / 100)}px` }}>
-            {pages.map((pg, idx) => (
-              <div
-                key={idx}
-                ref={(el) => { pageRefs.current[idx] = el; }}
-                className="w-full cursor-pointer"
-                onDoubleClick={() => enterFullscreen(idx)}
-              >
-                <img
-                  src={pg.mainSrc}
-                  alt={`Pagina ${idx + 1}`}
-                  className="w-full h-auto bg-white shadow-sm rounded-md block"
-                  draggable={false}
-                  data-testid={`pdf-page-${idx}`}
-                />
-              </div>
-            ))}
+            {Array.from({ length: numPages }).map((_, idx) => {
+              const aspect = aspects[idx] || (16 / 9);
+              const imgSrc = mainImages[idx];
+              return (
+                <div
+                  key={idx}
+                  ref={(el) => { pageRefs.current[idx] = el; }}
+                  className="w-full cursor-pointer"
+                  onDoubleClick={() => enterFullscreen(idx)}
+                >
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={`Pagina ${idx + 1}`}
+                      className="w-full h-auto bg-white shadow-sm rounded-md block"
+                      draggable={false}
+                      data-testid={`pdf-page-${idx}`}
+                    />
+                  ) : (
+                    <div
+                      className="w-full bg-muted/60 rounded-md flex items-center justify-center"
+                      style={{ aspectRatio: `${aspect}` }}
+                      data-testid={`pdf-page-placeholder-${idx}`}
+                    >
+                      <div className="animate-pulse text-muted-foreground text-sm">Caricamento pagina {idx + 1}...</div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
