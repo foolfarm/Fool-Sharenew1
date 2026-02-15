@@ -53,6 +53,7 @@ export interface IStorage {
   getDocumentTags(documentId: string): Promise<Tag[]>;
   setDocumentTags(documentId: string, tagIds: string[]): Promise<void>;
   toggleDocumentFavorite(id: string, userId: string): Promise<DocumentDB | undefined>;
+  toggleFolderFavorite(id: string, userId: string): Promise<Folder | undefined>;
   // Document fields
   getDocumentFields(documentId: string): Promise<DocumentField[]>;
   createDocumentField(field: InsertDocumentField): Promise<DocumentField>;
@@ -453,6 +454,17 @@ class DatabaseStorage implements IStorage {
       .update(documents)
       .set({ isFavorite: !doc.isFavorite })
       .where(eq(documents.id, id))
+      .returning();
+    return updated;
+  }
+
+  async toggleFolderFavorite(id: string, userId: string): Promise<Folder | undefined> {
+    const folder = await this.getFolderById(id);
+    if (!folder || folder.userId !== userId) return undefined;
+    const [updated] = await db
+      .update(folders)
+      .set({ isFavorite: !folder.isFavorite })
+      .where(eq(folders.id, id))
       .returning();
     return updated;
   }

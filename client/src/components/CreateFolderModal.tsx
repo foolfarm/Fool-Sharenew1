@@ -12,6 +12,19 @@ import { X, FolderPlus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
+const FOLDER_COLORS = [
+  "#6366f1", // indigo - default
+  "#ec4899", // pink
+  "#f97316", // orange
+  "#eab308", // yellow
+  "#22c55e", // green
+  "#06b6d4", // cyan
+  "#8b5cf6", // purple
+  "#ef4444", // red
+  "#64748b", // slate
+  "#78716c", // stone
+];
+
 interface CreateFolderModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -20,6 +33,7 @@ interface CreateFolderModalProps {
 export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps) {
   const { toast } = useToast();
   const [name, setName] = useState("");
+  const [color, setColor] = useState("#6366f1");
   const [visibility, setVisibility] = useState<"standard" | "public" | "private" | "limited">("standard");
   const [accessPassword, setAccessPassword] = useState("");
   const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
@@ -37,6 +51,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
     mutationFn: async () => {
       await apiRequest("POST", "/api/folders", {
         name,
+        color,
         visibility,
         accessPassword: visibility === "private" ? accessPassword : null,
         allowedEmails: visibility === "limited" ? allowedEmails : null,
@@ -62,6 +77,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
 
   const handleClose = () => {
     setName("");
+    setColor("#6366f1");
     setVisibility("standard");
     setAccessPassword("");
     setAllowedEmails([]);
@@ -112,6 +128,22 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
               placeholder="es. Contratti 2025"
               data-testid="input-folder-name"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Colore cartella</Label>
+            <div className="flex flex-wrap gap-2">
+              {FOLDER_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`w-8 h-8 rounded-full border-2 transition-transform ${color === c ? "border-foreground scale-110" : "border-transparent"}`}
+                  style={{ backgroundColor: c }}
+                  onClick={() => setColor(c)}
+                  data-testid={`color-${c.replace("#", "")}`}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="space-y-2">

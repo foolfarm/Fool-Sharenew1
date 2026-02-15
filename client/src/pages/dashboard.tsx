@@ -257,6 +257,18 @@ export default function DashboardPage() {
     },
   });
 
+  const folderFavoriteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("PATCH", `/api/folders/${id}/favorite`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile aggiornare il preferito", variant: "destructive" });
+    },
+  });
+
   const moveToFolderMutation = useMutation({
     mutationFn: async ({ docId, folderId }: { docId: string; folderId: string | null }) => {
       await apiRequest("PATCH", `/api/documents/${docId}`, { folderId });
@@ -403,6 +415,8 @@ export default function DashboardPage() {
     const matchesVisibility = visibilityFilter === "all" || doc.visibility === visibilityFilter;
     return matchesFolder && matchesSearch && matchesTags && matchesVisibility;
   })?.sort((a, b) => {
+    if (a.isFavorite && !b.isFavorite) return -1;
+    if (!a.isFavorite && b.isFavorite) return 1;
     let comparison = 0;
     switch (sortColumn) {
       case "title":
@@ -448,7 +462,11 @@ export default function DashboardPage() {
   // Filter folders by search (only show at root level)
   const filteredFolders = !currentFolderId ? folders?.filter((f) =>
     f.name.toLowerCase().includes(searchQuery.toLowerCase())
-  ) : [];
+  )?.sort((a, b) => {
+    if (a.isFavorite && !b.isFavorite) return -1;
+    if (!a.isFavorite && b.isFavorite) return 1;
+    return a.name.localeCompare(b.name);
+  }) : [];
 
   const userInitials = user
     ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || user.email?.[0]?.toUpperCase() || "U"
@@ -554,7 +572,7 @@ export default function DashboardPage() {
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
-                <Folder className="w-5 h-5 text-muted-foreground" />
+                <Folder className="w-5 h-5" style={{ color: currentFolder.color || '#6366f1' }} />
                 <h1 className="text-lg font-medium">{currentFolder.name}</h1>
                 <VisibilityBadge visibility={currentFolder.visibility} />
               </>
@@ -691,12 +709,24 @@ export default function DashboardPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="bg-primary/10 rounded-lg p-2">
-                            <FolderOpen className="w-8 h-8 text-primary flex-shrink-0" />
+                          <div className="rounded-lg p-2" style={{ backgroundColor: `${folder.color || '#6366f1'}20` }}>
+                            <FolderOpen className="w-8 h-8 flex-shrink-0" style={{ color: folder.color || '#6366f1' }} />
                           </div>
                           <span className="text-base font-semibold truncate">{folder.name}</span>
                         </div>
                         <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              folderFavoriteMutation.mutate(folder.id);
+                            }}
+                            data-testid={`button-favorite-folder-${folder.id}`}
+                          >
+                            <Star className={`w-3.5 h-3.5 ${folder.isFavorite ? "fill-amber-400 text-amber-400" : ""}`} />
+                          </Button>
                           <Button
                             size="icon"
                             variant="ghost"

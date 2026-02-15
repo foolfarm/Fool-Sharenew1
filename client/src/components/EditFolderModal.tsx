@@ -13,6 +13,19 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Folder as FolderType } from "@shared/schema";
 
+const FOLDER_COLORS = [
+  "#6366f1", // indigo - default
+  "#ec4899", // pink
+  "#f97316", // orange
+  "#eab308", // yellow
+  "#22c55e", // green
+  "#06b6d4", // cyan
+  "#8b5cf6", // purple
+  "#ef4444", // red
+  "#64748b", // slate
+  "#78716c", // stone
+];
+
 interface EditFolderModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,6 +37,7 @@ interface EditFolderModalProps {
 export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = false }: EditFolderModalProps) {
   const { toast } = useToast();
   const [name, setName] = useState("");
+  const [color, setColor] = useState("#6366f1");
   const [visibility, setVisibility] = useState<"standard" | "public" | "private" | "limited">("standard");
   const [accessPassword, setAccessPassword] = useState("");
   const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
@@ -44,6 +58,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
   useEffect(() => {
     if (folder) {
       setName(folder.name);
+      setColor(folder.color || "#6366f1");
       setVisibility(folder.visibility as any || "standard");
       setAccessPassword(folder.accessPassword || "");
       setAllowedEmails(folder.allowedEmails || []);
@@ -70,6 +85,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
       if (!folder) return;
       await apiRequest("PATCH", `/api/folders/${folder.id}`, {
         name,
+        color,
         visibility,
         accessPassword: visibility === "private" ? accessPassword : null,
         allowedEmails: visibility === "limited" ? allowedEmails : null,
@@ -178,6 +194,22 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
               onChange={(e) => setName(e.target.value)}
               data-testid="input-folder-name"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Colore cartella</Label>
+            <div className="flex flex-wrap gap-2">
+              {FOLDER_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`w-8 h-8 rounded-full border-2 transition-transform ${color === c ? "border-foreground scale-110" : "border-transparent"}`}
+                  style={{ backgroundColor: c }}
+                  onClick={() => setColor(c)}
+                  data-testid={`color-${c.replace("#", "")}`}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="space-y-2">

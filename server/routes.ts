@@ -750,6 +750,7 @@ export async function registerRoutes(
         ndaText: z.string().nullable().optional(),
         ndaDocumentPath: z.string().nullable().optional(),
         signatureFields: z.string().nullable().optional(),
+        color: z.string().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
@@ -813,6 +814,17 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error updating folder:", error);
       res.status(500).json({ error: "Failed to update folder" });
+    }
+  });
+
+  app.patch("/api/folders/:id/favorite", isAuthenticated, async (req: any, res) => {
+    try {
+      const folder = await storage.toggleFolderFavorite(req.params.id, req.user.id);
+      if (!folder) return res.status(404).json({ error: "Folder not found" });
+      res.json(folder);
+    } catch (error) {
+      console.error("Error toggling folder favorite:", error);
+      res.status(500).json({ error: "Failed to toggle folder favorite" });
     }
   });
 
