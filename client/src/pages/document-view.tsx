@@ -578,8 +578,8 @@ export default function DocumentViewPage() {
                     <Input
                       id="std-reg-first-name"
                       placeholder="Nome"
-                      value={registerFirstName}
-                      onChange={(e) => setRegisterFirstName(e.target.value)}
+                      value={regFirstName}
+                      onChange={(e) => setRegFirstName(e.target.value)}
                       data-testid="input-standard-reg-first-name"
                     />
                   </div>
@@ -588,8 +588,8 @@ export default function DocumentViewPage() {
                     <Input
                       id="std-reg-last-name"
                       placeholder="Cognome"
-                      value={registerLastName}
-                      onChange={(e) => setRegisterLastName(e.target.value)}
+                      value={regLastName}
+                      onChange={(e) => setRegLastName(e.target.value)}
                       data-testid="input-standard-reg-last-name"
                     />
                   </div>
@@ -600,8 +600,8 @@ export default function DocumentViewPage() {
                     id="std-reg-email"
                     type="email"
                     placeholder="La tua email"
-                    value={registerEmail}
-                    onChange={(e) => setRegisterEmail(e.target.value)}
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
                     data-testid="input-standard-reg-email"
                   />
                 </div>
@@ -611,20 +611,20 @@ export default function DocumentViewPage() {
                     id="std-reg-password"
                     type="password"
                     placeholder="Crea una password"
-                    value={registerPassword}
-                    onChange={(e) => setRegisterPassword(e.target.value)}
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
                     data-testid="input-standard-reg-password"
                   />
                 </div>
                 <Button
                   className="w-full"
                   onClick={() => registerMutation.mutate({
-                    email: registerEmail,
-                    password: registerPassword,
-                    firstName: registerFirstName,
-                    lastName: registerLastName,
+                    email: regEmail,
+                    password: regPassword,
+                    firstName: regFirstName,
+                    lastName: regLastName,
                   })}
-                  disabled={!registerEmail || !registerPassword || registerMutation.isPending}
+                  disabled={!regEmail || !regPassword || registerMutation.isPending}
                   data-testid="button-standard-register"
                 >
                   {registerMutation.isPending ? "Registrazione in corso..." : "Registrati"}

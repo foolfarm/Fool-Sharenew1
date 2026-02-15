@@ -2313,23 +2313,31 @@ export async function registerRoutes(
       if (!room) return res.status(404).json({ error: "Project room not found" });
       if (room.status === "draft") return res.status(404).json({ error: "Project room not found" });
 
+      const minimalRoom = {
+        id: room.id,
+        name: room.name,
+        shareId: room.shareId,
+        visibility: room.visibility,
+        status: room.status,
+      };
+
       if (room.visibility === "standard") {
-        if (!req.session?.userId && !req.session?.passport?.user?.id) {
-          return res.status(401).json({ error: "Authentication required", requiresAuth: true });
+        if (!(req as any).user) {
+          return res.json({ ...minimalRoom, requiresAuth: true });
         }
       }
 
       if (room.visibility === "private") {
         const token = req.query.token as string;
         if (!token || !(await verifyAccessToken(token, room.shareId, "private"))) {
-          return res.status(403).json({ error: "Password required", requiresPassword: true, roomName: room.name });
+          return res.json({ ...minimalRoom, requiresPassword: true });
         }
       }
 
       if (room.visibility === "limited") {
         const token = req.query.token as string;
         if (!token || !(await verifyAccessToken(token, room.shareId, "limited"))) {
-          return res.status(403).json({ error: "Email verification required", requiresEmail: true, roomName: room.name });
+          return res.json({ ...minimalRoom, requiresEmail: true });
         }
       }
 

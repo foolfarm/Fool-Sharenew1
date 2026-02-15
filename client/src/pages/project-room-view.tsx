@@ -174,7 +174,7 @@ export default function ProjectRoomViewPage() {
   const [gateLoading, setGateLoading] = useState(false);
   const [gateError, setGateError] = useState("");
 
-  const { data: room, isLoading, error } = useQuery<PublicProjectRoom>({
+  const { data: room, isLoading, error } = useQuery<PublicProjectRoom & { requiresAuth?: boolean; requiresPassword?: boolean; requiresEmail?: boolean }>({
     queryKey: ["/api/project-rooms/share", shareId, accessToken],
     queryFn: async () => {
       const url = accessToken 
@@ -182,26 +182,22 @@ export default function ProjectRoomViewPage() {
         : `/api/project-rooms/share/${shareId}`;
       const res = await fetch(url);
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        if (errorData.requiresAuth) {
-          setAccessGate("auth");
-          setGateRoomName(errorData.roomName || "Project Room");
-          throw new Error("AUTH_REQUIRED");
-        }
-        if (errorData.requiresPassword) {
-          setAccessGate("password");
-          setGateRoomName(errorData.roomName || "Project Room");
-          throw new Error("PASSWORD_REQUIRED");
-        }
-        if (errorData.requiresEmail) {
-          setAccessGate("email");
-          setGateRoomName(errorData.roomName || "Project Room");
-          throw new Error("EMAIL_REQUIRED");
-        }
         throw new Error("Project room not found");
       }
-      setAccessGate("none");
-      return res.json();
+      const data = await res.json();
+      if (data.requiresAuth) {
+        setAccessGate("auth");
+        setGateRoomName(data.name || "Project Room");
+      } else if (data.requiresPassword) {
+        setAccessGate("password");
+        setGateRoomName(data.name || "Project Room");
+      } else if (data.requiresEmail) {
+        setAccessGate("email");
+        setGateRoomName(data.name || "Project Room");
+      } else {
+        setAccessGate("none");
+      }
+      return data;
     },
     enabled: !!shareId,
     retry: false,
