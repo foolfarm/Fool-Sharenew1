@@ -162,7 +162,10 @@ export default function DashboardPage() {
   });
   const [sortColumn, setSortColumn] = useState<string>("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [folderSortColumn, setFolderSortColumn] = useState<string>("name");
+  const [folderSortDirection, setFolderSortDirection] = useState<"asc" | "desc">("asc");
   const [visibilityFilter, setVisibilityFilter] = useState<string>("all");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
@@ -413,7 +416,8 @@ export default function DashboardPage() {
       (doc.tags || []).some(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesTags = selectedTagIds.size === 0 || (doc.tags || []).some(t => selectedTagIds.has(t.id));
     const matchesVisibility = visibilityFilter === "all" || doc.visibility === visibilityFilter;
-    return matchesFolder && matchesSearch && matchesTags && matchesVisibility;
+    const matchesFavorite = !favoritesOnly || doc.isFavorite;
+    return matchesFolder && matchesSearch && matchesTags && matchesVisibility && matchesFavorite;
   })?.sort((a, b) => {
     if (a.isFavorite && !b.isFavorite) return -1;
     if (!a.isFavorite && b.isFavorite) return 1;
@@ -459,13 +463,37 @@ export default function DashboardPage() {
       : <ArrowDown className="h-3 w-3 ml-1" />;
   };
 
-  // Filter folders by search (only show at root level)
-  const filteredFolders = !currentFolderId ? folders?.filter((f) =>
-    f.name.toLowerCase().includes(searchQuery.toLowerCase())
-  )?.sort((a, b) => {
+  const handleFolderSort = (column: string) => {
+    if (folderSortColumn === column) {
+      setFolderSortDirection(prev => prev === "asc" ? "desc" : "asc");
+    } else {
+      setFolderSortColumn(column);
+      setFolderSortDirection("asc");
+    }
+  };
+
+  const filteredFolders = !currentFolderId ? folders?.filter((f) => {
+    const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFavorite = !favoritesOnly || f.isFavorite;
+    return matchesSearch && matchesFavorite;
+  })?.sort((a, b) => {
     if (a.isFavorite && !b.isFavorite) return -1;
     if (!a.isFavorite && b.isFavorite) return 1;
-    return a.name.localeCompare(b.name);
+    let comparison = 0;
+    switch (folderSortColumn) {
+      case "name":
+        comparison = a.name.localeCompare(b.name);
+        break;
+      case "createdAt":
+        comparison = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+        break;
+      case "viewCount":
+        comparison = (a.viewCount || 0) - (b.viewCount || 0);
+        break;
+      default:
+        comparison = a.name.localeCompare(b.name);
+    }
+    return folderSortDirection === "asc" ? comparison : -comparison;
   }) : [];
 
   const userInitials = user
@@ -650,7 +678,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Stato:</span>
@@ -667,15 +695,74 @@ export default function DashboardPage() {
               </SelectContent>
             </Select>
           </div>
-          {visibilityFilter !== "all" && (
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Ordina documenti:</span>
+            <Select value={sortColumn} onValueChange={(v) => { setSortColumn(v); setSortDirection("desc"); }}>
+              <SelectTrigger className="w-[150px] h-9" data-testid="select-doc-sort">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="createdAt">Data caricamento</SelectItem>
+                <SelectItem value="title">Nome</SelectItem>
+                <SelectItem value="viewCount">Visite</SelectItem>
+                <SelectItem value="downloadCount">Download</SelectItem>
+                <SelectItem value="visibility">Stato</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setSortDirection(prev => prev === "asc" ? "desc" : "asc")}
+              data-testid="button-toggle-doc-sort-dir"
+            >
+              {sortDirection === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+            </Button>
+          </div>
+
+          {!currentFolderId && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Ordina cartelle:</span>
+              <Select value={folderSortColumn} onValueChange={(v) => { setFolderSortColumn(v); setFolderSortDirection("asc"); }}>
+                <SelectTrigger className="w-[150px] h-9" data-testid="select-folder-sort">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="name">Nome</SelectItem>
+                  <SelectItem value="createdAt">Data creazione</SelectItem>
+                  <SelectItem value="viewCount">Visite</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setFolderSortDirection(prev => prev === "asc" ? "desc" : "asc")}
+                data-testid="button-toggle-folder-sort-dir"
+              >
+                {folderSortDirection === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+              </Button>
+            </div>
+          )}
+
+          <Button
+            size="sm"
+            variant={favoritesOnly ? "default" : "outline"}
+            onClick={() => setFavoritesOnly(prev => !prev)}
+            data-testid="button-favorites-only"
+          >
+            <Star className={`w-3.5 h-3.5 mr-1.5 ${favoritesOnly ? "fill-current" : ""}`} />
+            Preferiti
+          </Button>
+
+          {(visibilityFilter !== "all" || favoritesOnly) && (
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => setVisibilityFilter("all")}
+              onClick={() => { setVisibilityFilter("all"); setFavoritesOnly(false); }}
               className="text-xs"
-              data-testid="button-clear-visibility-filter"
+              data-testid="button-clear-all-filters"
             >
-              Pulisci
+              Pulisci filtri
             </Button>
           )}
         </div>
