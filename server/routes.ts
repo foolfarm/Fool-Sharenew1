@@ -1360,6 +1360,10 @@ export async function registerRoutes(
       const isOwner = sessionUser && sessionUser.id === doc.userId;
 
       if (!isOwner) {
+        if (effectiveSettings.visibility === "standard" && !sessionUser) {
+          return res.status(403).json({ error: "Authentication required", visibility: "standard" });
+        }
+
         const accessToken = req.query.accessToken as string | undefined;
         
         if (effectiveSettings.visibility === "private") {
@@ -1428,6 +1432,10 @@ export async function registerRoutes(
       if (!isOwner) {
         if (!effectiveSettings.allowDownload) {
           return res.status(403).json({ error: "Download not allowed for this document" });
+        }
+
+        if (effectiveSettings.visibility === "standard" && !sessionUser) {
+          return res.status(403).json({ error: "Authentication required", visibility: "standard" });
         }
 
         const accessToken = req.query.accessToken as string | undefined;

@@ -250,7 +250,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           const ctx = canvas.getContext("2d")!;
-          await page.render({ canvasContext: ctx, viewport }).promise;
+          await page.render({ canvasContext: ctx, viewport, canvas } as any).promise;
 
           const cssWidth = viewport.width / dpr;
           const cssHeight = viewport.height / dpr;
@@ -418,12 +418,12 @@ export default function DocumentViewPage() {
     },
     onSuccess: (data) => {
       setAccessToken(data.accessToken);
-      toast({ title: "Access granted" });
+      toast({ title: "Accesso concesso" });
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Invalid password",
+        title: "Errore",
+        description: "Password non valida",
         variant: "destructive",
       });
     },
@@ -476,7 +476,7 @@ export default function DocumentViewPage() {
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
-    toast({ title: "Link copied" });
+    toast({ title: "Link copiato" });
   };
 
   const handleDownload = () => {
@@ -761,7 +761,7 @@ export default function DocumentViewPage() {
               </div>
               <h1 className="text-xl font-medium mb-2">{document.title}</h1>
               <p className="text-sm text-muted-foreground">
-                This document is password protected
+                Questo documento è protetto da password
               </p>
             </div>
 
@@ -777,7 +777,7 @@ export default function DocumentViewPage() {
               <div className="flex gap-3">
                 <Link href="/" className="flex-1">
                   <Button variant="outline" className="w-full" size="sm">
-                    Cancel
+                    Annulla
                   </Button>
                 </Link>
                 <Button
@@ -787,7 +787,7 @@ export default function DocumentViewPage() {
                   size="sm"
                   data-testid="button-verify-password"
                 >
-                  {verifyPasswordMutation.isPending ? "Verifying..." : "Access"}
+                  {verifyPasswordMutation.isPending ? "Verifica in corso..." : "Accedi"}
                 </Button>
               </div>
             </div>
