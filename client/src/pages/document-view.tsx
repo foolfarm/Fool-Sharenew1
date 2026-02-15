@@ -209,6 +209,102 @@ function PdfWithFields({
   );
 }
 
+function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCopying: boolean }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [pageData, setPageData] = useState<{ canvas: HTMLCanvasElement; cssWidth: number; cssHeight: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const obs = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (containerWidth === 0) return;
+    let cancelled = false;
+    setLoading(true);
+
+    const renderPdf = async () => {
+      try {
+        const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+        const rendered: typeof pageData = [];
+        const dpr = window.devicePixelRatio || 1;
+        const padding = 32;
+        const availableWidth = containerWidth - padding;
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const unscaledViewport = page.getViewport({ scale: 1 });
+          const scale = availableWidth / unscaledViewport.width;
+          const viewport = page.getViewport({ scale: scale * dpr });
+
+          const canvas = window.document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d")!;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const cssWidth = viewport.width / dpr;
+          const cssHeight = viewport.height / dpr;
+          rendered.push({ canvas, cssWidth, cssHeight });
+        }
+        if (!cancelled) {
+          setPageData(rendered);
+          setLoading(false);
+        }
+      } catch (e) {
+        console.error("PDF render error:", e);
+        if (!cancelled) setLoading(false);
+      }
+    };
+    renderPdf();
+    return () => { cancelled = true; };
+  }, [pdfUrl, containerWidth]);
+
+  return (
+    <div ref={containerRef} className="flex-1 overflow-auto bg-muted/30 p-4 relative" data-testid="responsive-pdf-viewer">
+      {loading && (
+        <div className="flex flex-col items-center justify-center py-12 gap-3">
+          <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
+        </div>
+      )}
+      <div className="flex flex-col items-center gap-4">
+        {pageData.map((pg, idx) => (
+          <canvas
+            key={idx}
+            ref={(el) => {
+              if (el && el !== pg.canvas) {
+                const parent = el.parentElement;
+                if (parent) parent.replaceChild(pg.canvas, el);
+              }
+            }}
+            style={{ width: `${pg.cssWidth}px`, height: `${pg.cssHeight}px`, display: "block" }}
+            className="bg-white shadow-sm rounded-md"
+            data-testid={`pdf-page-${idx}`}
+          />
+        ))}
+      </div>
+      {!allowCopying && (
+        <div
+          className="absolute inset-0 z-10"
+          style={{ userSelect: "none", cursor: "default" }}
+          onMouseDown={(e) => e.preventDefault()}
+          onContextMenu={(e) => e.preventDefault()}
+          data-testid="overlay-copy-protection"
+        />
+      )}
+    </div>
+  );
+}
+
 export default function DocumentViewPage() {
   usePageMeta("Visualizza Documento | FoolShare", "Visualizza il documento condiviso in modo sicuro.");
   const [match, params] = useRoute("/d/:shareId");
@@ -1265,24 +1361,8 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
           </div>
         </main>
       ) : (
-        <main className="flex-1 bg-muted/30 relative">
-          <iframe
-            ref={iframeRef}
-            src={pdfUrl}
-            className="w-full h-full min-h-[calc(100vh-3.5rem)]"
-            title={document.title}
-            data-testid="iframe-pdf-viewer"
-          />
-          {!document.allowCopying && (
-            <div
-              className="absolute inset-0 z-10"
-              style={{ userSelect: "none", cursor: "default" }}
-              onMouseDown={(e) => e.preventDefault()}
-              onContextMenu={(e) => e.preventDefault()}
-              onWheel={handleOverlayWheel}
-              data-testid="overlay-copy-protection"
-            />
-          )}
+        <main className="flex-1 flex flex-col overflow-hidden">
+          <ResponsivePdfViewer pdfUrl={pdfUrl} allowCopying={document.allowCopying ?? true} />
         </main>
       )}
     </div>
