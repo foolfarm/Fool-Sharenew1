@@ -481,7 +481,12 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
           </div>
         )}
 
-        <div ref={mainRef} className="flex-1 overflow-auto bg-muted/30 p-4 relative" style={{ overscrollBehavior: "contain" }}>
+        <div
+          ref={mainRef}
+          className="flex-1 overflow-auto bg-muted/30 p-4"
+          style={{ overscrollBehavior: "contain", ...(allowCopying ? {} : { userSelect: "none", WebkitUserSelect: "none" }) }}
+          onContextMenu={allowCopying ? undefined : (e) => e.preventDefault()}
+        >
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
@@ -519,15 +524,6 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
               );
             })}
           </div>
-          {!allowCopying && (
-            <div
-              className="absolute inset-0 z-10"
-              style={{ userSelect: "none", cursor: "default" }}
-              onMouseDown={(e) => e.preventDefault()}
-              onContextMenu={(e) => e.preventDefault()}
-              data-testid="overlay-copy-protection"
-            />
-          )}
         </div>
       </div>
     </div>
