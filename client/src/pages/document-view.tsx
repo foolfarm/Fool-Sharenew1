@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText } from "lucide-react";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText, ZoomIn, ZoomOut, Maximize, Minimize, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SignatureModal } from "@/components/SignatureModal";
@@ -215,6 +215,10 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
   const [loading, setLoading] = useState(true);
   const [activePage, setActivePage] = useState(0);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [zoom, setZoom] = useState(100);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fsPage, setFsPage] = useState(0);
+  const ZOOM_STEPS = [50, 75, 100, 125, 150, 200];
 
   useEffect(() => {
     let cancelled = false;
@@ -283,12 +287,71 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
     return () => el.removeEventListener("scroll", handleScroll);
   }, [pages]);
 
+  useEffect(() => {
+    if (!fullscreen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreen(false);
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") setFsPage((p) => Math.min(p + 1, pages.length - 1));
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") setFsPage((p) => Math.max(p - 1, 0));
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [fullscreen, pages.length]);
+
   const scrollToPage = (idx: number) => {
     const ref = pageRefs.current[idx];
     if (ref) {
       ref.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
+
+  const zoomIn = () => {
+    const next = ZOOM_STEPS.find((s) => s > zoom);
+    if (next) setZoom(next);
+  };
+  const zoomOut = () => {
+    const prev = [...ZOOM_STEPS].reverse().find((s) => s < zoom);
+    if (prev) setZoom(prev);
+  };
+
+  const enterFullscreen = (pageIdx?: number) => {
+    setFsPage(pageIdx !== undefined ? pageIdx : activePage);
+    setFullscreen(true);
+  };
+
+  if (fullscreen && pages.length > 0) {
+    const pg = pages[fsPage];
+    return (
+      <div className="fixed inset-0 z-50 bg-black flex flex-col" data-testid="pdf-fullscreen">
+        <div className="flex items-center justify-between px-4 py-2 bg-black/80 text-white flex-shrink-0">
+          <span className="text-sm font-medium">{fsPage + 1} / {pages.length}</span>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="ghost" onClick={() => setFsPage(Math.max(0, fsPage - 1))} disabled={fsPage === 0} className="text-white hover:bg-white/20" data-testid="fullscreen-prev">
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <Button size="icon" variant="ghost" onClick={() => setFsPage(Math.min(pages.length - 1, fsPage + 1))} disabled={fsPage === pages.length - 1} className="text-white hover:bg-white/20" data-testid="fullscreen-next">
+              <ChevronRight className="w-5 h-5" />
+            </Button>
+            <Button size="icon" variant="ghost" onClick={() => setFullscreen(false)} className="text-white hover:bg-white/20" data-testid="fullscreen-close">
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex-1 flex items-center justify-center overflow-hidden p-4">
+          <img
+            src={pg.mainSrc}
+            alt={`Pagina ${fsPage + 1}`}
+            className="max-w-full max-h-full object-contain"
+            draggable={false}
+            data-testid="fullscreen-image"
+          />
+        </div>
+        {!allowCopying && (
+          <div className="absolute inset-0 z-10" style={{ userSelect: "none", cursor: "default" }} onMouseDown={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
@@ -308,28 +371,48 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
         </div>
       )}
 
-      <div ref={mainRef} className="flex-1 overflow-auto bg-muted/30 p-4">
-        {loading && (
-          <div className="flex flex-col items-center justify-center py-12 gap-3">
-            <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {!loading && pages.length > 0 && (
+          <div className="flex items-center justify-center gap-2 px-3 py-2 border-b bg-background flex-shrink-0" data-testid="pdf-toolbar">
+            <Button size="icon" variant="ghost" onClick={zoomOut} disabled={zoom <= ZOOM_STEPS[0]} data-testid="btn-zoom-out">
+              <ZoomOut className="w-4 h-4" />
+            </Button>
+            <span className="text-sm font-medium min-w-[3.5rem] text-center" data-testid="text-zoom-level">{zoom}%</span>
+            <Button size="icon" variant="ghost" onClick={zoomIn} disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} data-testid="btn-zoom-in">
+              <ZoomIn className="w-4 h-4" />
+            </Button>
+            <Separator orientation="vertical" className="h-5 mx-1" />
+            <Button size="icon" variant="ghost" onClick={() => enterFullscreen()} data-testid="btn-fullscreen">
+              <Maximize className="w-4 h-4" />
+            </Button>
+            <span className="text-xs text-muted-foreground ml-2">{activePage + 1} / {pages.length}</span>
           </div>
         )}
-        <div className="flex flex-col items-center gap-4 max-w-4xl mx-auto">
-          {pages.map((pg, idx) => (
-            <div
-              key={idx}
-              ref={(el) => { pageRefs.current[idx] = el; }}
-              className="w-full"
-            >
-              <img
-                src={pg.mainSrc}
-                alt={`Pagina ${idx + 1}`}
-                className="w-full h-auto bg-white shadow-sm rounded-md block"
-                draggable={false}
-                data-testid={`pdf-page-${idx}`}
-              />
+
+        <div ref={mainRef} className="flex-1 overflow-auto bg-muted/30 p-4">
+          {loading && (
+            <div className="flex flex-col items-center justify-center py-12 gap-3">
+              <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
             </div>
-          ))}
+          )}
+          <div className="flex flex-col items-center gap-4 mx-auto" style={{ maxWidth: `${Math.round(896 * zoom / 100)}px` }}>
+            {pages.map((pg, idx) => (
+              <div
+                key={idx}
+                ref={(el) => { pageRefs.current[idx] = el; }}
+                className="w-full cursor-pointer"
+                onDoubleClick={() => enterFullscreen(idx)}
+              >
+                <img
+                  src={pg.mainSrc}
+                  alt={`Pagina ${idx + 1}`}
+                  className="w-full h-auto bg-white shadow-sm rounded-md block"
+                  draggable={false}
+                  data-testid={`pdf-page-${idx}`}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
