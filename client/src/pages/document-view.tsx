@@ -431,38 +431,41 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
   }
 
   return (
-    <div className="flex flex-1 overflow-hidden relative" data-testid="responsive-pdf-viewer">
+    <div className="flex flex-1 overflow-hidden" data-testid="responsive-pdf-viewer">
       {!loading && numPages > 1 && (
-        <div
+        <aside
           ref={thumbSidebarRef}
-          className="hidden md:flex flex-col w-[180px] flex-shrink-0 border-r bg-muted/50 overflow-y-auto p-3 gap-2"
+          className="hidden md:block w-[180px] flex-shrink-0 border-r bg-muted/50"
+          style={{ overflowY: "auto", overscrollBehavior: "contain" }}
           data-testid="pdf-thumbnail-sidebar"
-          onWheel={(e) => e.stopPropagation()}
         >
-          {thumbs.map((src, idx) => {
-            const isActive = activePage === idx;
-            return (
-              <button
-                key={idx}
-                ref={(el) => { thumbRefs.current[idx] = el; }}
-                onClick={() => {
-                  setActivePage(idx);
-                  scrollToPage(idx);
-                }}
-                className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-all ${isActive ? "border-primary ring-2 ring-primary/30 shadow-md" : "border-transparent hover:border-muted-foreground/30"}`}
-                data-testid={`thumb-page-${idx}`}
-              >
-                <img src={src} alt={`Pagina ${idx + 1}`} className="w-full h-auto block" draggable={false} />
-                <span className={`absolute bottom-1 right-1 text-[10px] rounded px-1 ${isActive ? "bg-primary text-primary-foreground" : "bg-black/60 text-white"}`}>{idx + 1}</span>
-              </button>
-            );
-          })}
-        </div>
+          <div className="p-3 flex flex-col gap-2">
+            {thumbs.map((src, idx) => {
+              const isActive = activePage === idx;
+              return (
+                <button
+                  key={idx}
+                  ref={(el) => { thumbRefs.current[idx] = el; }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActivePage(idx);
+                    scrollToPage(idx);
+                  }}
+                  className={`relative rounded-md overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer ${isActive ? "border-primary ring-2 ring-primary/30 shadow-md" : "border-transparent hover:border-muted-foreground/30"}`}
+                  data-testid={`thumb-page-${idx}`}
+                >
+                  <img src={src} alt={`Pagina ${idx + 1}`} className="w-full h-auto block pointer-events-none" draggable={false} />
+                  <span className={`absolute bottom-1 right-1 text-[10px] rounded px-1 pointer-events-none ${isActive ? "bg-primary text-primary-foreground" : "bg-black/60 text-white"}`}>{idx + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
       )}
 
       <div className="flex-1 flex flex-col overflow-hidden">
         {!loading && numPages > 0 && (
-          <div className="flex items-center justify-center gap-2 px-3 py-2 border-b bg-background flex-shrink-0" data-testid="pdf-toolbar">
+          <div className="flex items-center justify-center gap-2 px-3 py-2 border-b bg-background flex-shrink-0 z-20 relative" data-testid="pdf-toolbar">
             <Button size="icon" variant="ghost" onClick={zoomOut} disabled={zoom <= ZOOM_STEPS[0]} data-testid="btn-zoom-out">
               <ZoomOut className="w-4 h-4" />
             </Button>
@@ -478,7 +481,7 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
           </div>
         )}
 
-        <div ref={mainRef} className="flex-1 overflow-auto bg-muted/30 p-4">
+        <div ref={mainRef} className="flex-1 overflow-auto bg-muted/30 p-4 relative" style={{ overscrollBehavior: "contain" }}>
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <Skeleton className="w-full max-w-md h-[60vh] rounded-md" />
@@ -516,18 +519,17 @@ function ResponsivePdfViewer({ pdfUrl, allowCopying }: { pdfUrl: string; allowCo
               );
             })}
           </div>
+          {!allowCopying && (
+            <div
+              className="absolute inset-0 z-10"
+              style={{ userSelect: "none", cursor: "default" }}
+              onMouseDown={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              data-testid="overlay-copy-protection"
+            />
+          )}
         </div>
       </div>
-
-      {!allowCopying && (
-        <div
-          className="absolute inset-0 z-10"
-          style={{ userSelect: "none", cursor: "default" }}
-          onMouseDown={(e) => e.preventDefault()}
-          onContextMenu={(e) => e.preventDefault()}
-          data-testid="overlay-copy-protection"
-        />
-      )}
     </div>
   );
 }
