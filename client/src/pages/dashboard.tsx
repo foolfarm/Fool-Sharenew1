@@ -168,7 +168,14 @@ export default function DashboardPage() {
   const [folderSortDirection, setFolderSortDirection] = useState<"asc" | "desc">("asc");
   const [visibilityFilter, setVisibilityFilter] = useState<string>("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [folderView, setFolderView] = useState<"grid" | "list">("grid");
+  const [folderView, setFolderViewState] = useState<"grid" | "list">(() => {
+    const saved = localStorage.getItem("foolshare-folder-view");
+    return saved === "list" ? "list" : "grid";
+  });
+  const setFolderView = (view: "grid" | "list") => {
+    setFolderViewState(view);
+    localStorage.setItem("foolshare-folder-view", view);
+  };
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
