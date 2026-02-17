@@ -139,6 +139,12 @@ export function setupAuth(app: Express) {
               profileImageUrl,
               password: null,
             });
+            const welcomeEmail = email || '';
+            if (welcomeEmail) {
+              import("./sendgrid").then(({ sendWelcomeEmail }) => {
+                sendWelcomeEmail(welcomeEmail, firstName || welcomeEmail.split('@')[0]).catch(() => {});
+              });
+            }
             return done(null, newUser);
           } catch (err) {
             return done(err as Error);
@@ -184,6 +190,10 @@ export function registerAuthRoutes(app: Express) {
         password: hashedPassword,
         firstName: firstName || null,
         lastName: lastName || null,
+      });
+
+      import("./sendgrid").then(({ sendWelcomeEmail }) => {
+        sendWelcomeEmail(email, firstName || email.split('@')[0]).catch(() => {});
       });
 
       req.login(user, (err) => {
@@ -368,6 +378,12 @@ export function registerAuthRoutes(app: Express) {
         lastName: parsedUserInfo.lastName || null,
         password: null,
       });
+
+      if (email) {
+        import("./sendgrid").then(({ sendWelcomeEmail }) => {
+          sendWelcomeEmail(email, parsedUserInfo.firstName || email.split('@')[0]).catch(() => {});
+        });
+      }
 
       req.login(newUser, (err) => {
         if (err) return res.redirect("/auth?error=apple_failed");

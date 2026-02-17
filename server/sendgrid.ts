@@ -381,6 +381,213 @@ export async function sendFolderInvitation(
   }
 }
 
+export async function sendWelcomeEmail(
+  toEmail: string,
+  userName: string
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const appUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+
+    const today = new Date();
+    const trialStartDate = today.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    const fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+    const html = `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benvenuto su FoolShare</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5;">
+    <tr>
+      <td align="center" style="padding: 40px 16px;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width: 560px; width: 100%;">
+
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding-bottom: 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="width: 36px; height: 36px; background-color: #18181b; border-radius: 8px; text-align: center; vertical-align: middle;">
+                    <span style="color: #ffffff; font-family: ${fontFamily}; font-size: 16px; font-weight: 700; line-height: 36px;">F</span>
+                  </td>
+                  <td style="padding-left: 10px;">
+                    <span style="font-family: ${fontFamily}; font-size: 20px; font-weight: 700; color: #18181b; letter-spacing: -0.3px;">FoolShare</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Card -->
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);">
+
+                <!-- Gradient Header Bar -->
+                <tr>
+                  <td style="height: 4px; background: linear-gradient(90deg, #18181b 0%, #3f3f46 50%, #18181b 100%);"></td>
+                </tr>
+
+                <!-- Content -->
+                <tr>
+                  <td style="padding: 40px 36px 36px 36px;">
+
+                    <h1 style="font-family: ${fontFamily}; font-size: 22px; font-weight: 700; color: #18181b; margin: 0 0 12px 0; line-height: 1.3;">Benvenuto su FoolShare, ${userName}!</h1>
+
+                    <p style="font-family: ${fontFamily}; font-size: 15px; color: #52525b; line-height: 1.6; margin: 0 0 24px 0;">
+                      Siamo felici di averti a bordo! FoolShare è <strong style="color: #18181b;">la piattaforma professionale per la condivisione sicura di documenti</strong> con analytics avanzati, NDA digitali, firme elettroniche e data room per il fundraising.
+                    </p>
+
+                    <!-- Trial Announcement -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #18181b; border-radius: 10px; margin-bottom: 24px;">
+                      <tr>
+                        <td style="padding: 20px; text-align: center;">
+                          <p style="font-family: ${fontFamily}; font-size: 15px; color: #ffffff; margin: 0 0 6px 0; font-weight: 600;">Per darti il benvenuto, ti offriamo un periodo di prova di 7 giorni con accesso illimitato a tutte le funzionalità Premium!</p>
+                          <p style="font-family: ${fontFamily}; font-size: 13px; color: #a1a1aa; margin: 0;">Inizio trial: ${trialStartDate}</p>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Plans Section Title -->
+                    <p style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b; margin: 0 0 14px 0; text-transform: uppercase; letter-spacing: 0.5px;">I nostri piani</p>
+
+                    <!-- Plan: Free -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; margin-bottom: 10px;">
+                      <tr>
+                        <td style="padding: 16px 20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="vertical-align: middle;">
+                                <p style="font-family: ${fontFamily}; font-size: 15px; font-weight: 700; color: #18181b; margin: 0;">Free</p>
+                                <p style="font-family: ${fontFamily}; font-size: 13px; color: #52525b; margin: 4px 0 0 0; line-height: 1.4;">Condivisione base, analytics essenziali, fino a 5 documenti</p>
+                              </td>
+                              <td style="vertical-align: middle; text-align: right; white-space: nowrap; padding-left: 16px;">
+                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #a1a1aa;">Gratis</span>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Plan: Premium -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafafa; border: 2px solid #18181b; border-radius: 10px; margin-bottom: 10px;">
+                      <tr>
+                        <td style="padding: 16px 20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="vertical-align: middle;">
+                                <p style="font-family: ${fontFamily}; font-size: 15px; font-weight: 700; color: #18181b; margin: 0;">Premium</p>
+                                <p style="font-family: ${fontFamily}; font-size: 13px; color: #52525b; margin: 4px 0 0 0; line-height: 1.4;">Documenti illimitati, NDA e firme elettroniche, analytics avanzati, white-label</p>
+                              </td>
+                              <td style="vertical-align: middle; text-align: right; white-space: nowrap; padding-left: 16px;">
+                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b;">&euro;99/mese</span>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Plan: Project Room -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; margin-bottom: 28px;">
+                      <tr>
+                        <td style="padding: 16px 20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="vertical-align: middle;">
+                                <p style="font-family: ${fontFamily}; font-size: 15px; font-weight: 700; color: #18181b; margin: 0;">Project Room</p>
+                                <p style="font-family: ${fontFamily}; font-size: 13px; color: #52525b; margin: 4px 0 0 0; line-height: 1.4;">Data room per fundraising, soft commitment tracking, team management, tutte le funzionalità Premium</p>
+                              </td>
+                              <td style="vertical-align: middle; text-align: right; white-space: nowrap; padding-left: 16px;">
+                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b;">&euro;199/mese</span>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- CTA Button -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td align="center">
+                          <table role="presentation" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="background-color: #18181b; border-radius: 10px;">
+                                <a href="${appUrl}" target="_blank" style="display: inline-block; padding: 14px 40px; font-family: ${fontFamily}; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; letter-spacing: 0.2px;">
+                                  Accedi alla Dashboard &rarr;
+                                </a>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Divider -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 28px 0 0 0;">
+                      <tr>
+                        <td style="border-top: 1px solid #e4e4e7; padding-top: 20px;">
+                          <p style="font-family: ${fontFamily}; font-size: 13px; color: #a1a1aa; line-height: 1.5; margin: 0; text-align: center;">
+                            Inizia subito caricando il tuo primo documento dalla dashboard. Se hai bisogno di aiuto, rispondi a questa email.
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Bottom Footer -->
+          <tr>
+            <td style="padding: 24px 0; text-align: center;">
+              <p style="font-family: ${fontFamily}; font-size: 12px; color: #a1a1aa; margin: 0; line-height: 1.5;">
+                Questa email è stata inviata tramite <strong style="color: #71717a;">FoolShare</strong> — la piattaforma sicura per la condivisione di documenti.
+              </p>
+              <p style="font-family: ${fontFamily}; font-size: 11px; color: #d4d4d8; margin: 8px 0 0 0;">
+                Se non ti aspettavi questa email, puoi ignorarla in sicurezza.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    const msg = {
+      to: toEmail,
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
+      subject: 'Benvenuto su FoolShare! Il tuo trial gratuito è attivo',
+      text: `Benvenuto su FoolShare, ${userName}! FoolShare è la piattaforma professionale per la condivisione sicura di documenti con analytics avanzati, NDA digitali, firme elettroniche e data room per il fundraising. Per darti il benvenuto, ti offriamo un periodo di prova di 7 giorni con accesso illimitato a tutte le funzionalità Premium! Inizio trial: ${trialStartDate}. Accedi alla dashboard: ${appUrl}`,
+      html,
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    console.log(`Welcome email sent to ${toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending welcome email:', error);
+    return false;
+  }
+}
+
 export async function sendContactForm(
   data: {
     fullName: string;
