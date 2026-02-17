@@ -382,7 +382,7 @@ export default function LandingPage() {
               </span>
               <span className="flex items-center gap-1.5" data-testid="text-trust-4">
                 <Shield className="w-4 h-4" />
-                Powered by Fragmentalis Technology
+                Sicurezza Enterprise
               </span>
             </div>
           </div>
@@ -962,11 +962,12 @@ export default function LandingPage() {
             <div className="text-center mb-10">
               <Badge variant="secondary" className="mb-4">Tecnologia Brevettata IT / EU / USA</Badge>
               <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
-                FoolShare è basata sulla tecnologia Fragmentalis
+                Serve una soluzione sicura per comunicare
+                <br />
+                <span className="text-muted-foreground">a prova di hacker e di intrusi?</span>
               </h2>
-              <p className="text-muted-foreground max-w-2xl mx-auto">
-                Polverizzazione del Dato brevettata. Sicurezza Quantum Resistant. Zero compromessi.
-                La tecnologia più sicura al mondo per la sicurezza dei dati resistente al 99% di attacchi hacker e Quantum Resistant.
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Scopri Fragmentalis: la tecnologia brevettata con Polverizzazione del Dato, Sicurezza Quantum Resistant e zero compromessi. Resistente al 99% di attacchi hacker.
               </p>
             </div>
 
