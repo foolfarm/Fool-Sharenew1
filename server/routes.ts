@@ -2519,6 +2519,7 @@ export async function registerRoutes(
         website: room.website,
         registrationDate: room.registrationDate,
         currency: room.currency,
+        projectType: room.projectType,
         teamMembers: room.teamMembers,
         kpis: room.kpis,
         targetRaise: room.targetRaise,

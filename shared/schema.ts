@@ -251,6 +251,7 @@ export type DocumentTag = typeof documentTags.$inferSelect;
 export const projectRooms = pgTable("project_rooms", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
+  projectType: text("project_type").notNull().default("funding"), // funding, standard
   name: text("name").notNull(),
   oneLiner: text("one_liner"),
   description: text("description"),
@@ -312,6 +313,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
+  projectType: z.enum(["funding", "standard"]).optional(),
   visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
   status: z.enum(["draft", "active", "closed", "funded"]).optional(),
   commitmentVisibility: z.enum(["full", "amount_only", "hidden"]).optional(),

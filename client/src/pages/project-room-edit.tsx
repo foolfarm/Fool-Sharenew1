@@ -35,6 +35,7 @@ import {
   Mail,
   Copy,
   X,
+  Briefcase,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
@@ -110,6 +111,7 @@ export default function ProjectRoomEditPage() {
   const [showCommitments, setShowCommitments] = useState(true);
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
+  const [projectType, setProjectType] = useState("funding");
 
   const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom>({
     queryKey: ["/api/project-rooms", id],
@@ -169,6 +171,7 @@ export default function ProjectRoomEditPage() {
       setWebsite(room.website || "");
       setRegistrationDate(room.registrationDate || "");
       setCurrency(room.currency || "EUR");
+      setProjectType(room.projectType || "funding");
     }
   }, [room, isEditing]);
 
@@ -219,6 +222,7 @@ export default function ProjectRoomEditPage() {
         website: website || null,
         registrationDate: registrationDate || null,
         currency,
+        projectType,
       };
 
       let roomId = id;
@@ -333,15 +337,17 @@ export default function ProjectRoomEditPage() {
 
       <main className="container mx-auto px-6 py-8 max-w-3xl">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full grid grid-cols-4" data-testid="tabs-project-room">
+          <TabsList className={`w-full grid ${projectType === "funding" ? "grid-cols-4" : "grid-cols-3"}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
             </TabsTrigger>
-            <TabsTrigger value="funding" data-testid="tab-funding">
-              <DollarSign className="h-4 w-4 mr-2" />
-              Funding
-            </TabsTrigger>
+            {projectType === "funding" && (
+              <TabsTrigger value="funding" data-testid="tab-funding">
+                <DollarSign className="h-4 w-4 mr-2" />
+                Funding
+              </TabsTrigger>
+            )}
             <TabsTrigger value="documents" data-testid="tab-documents">
               <FolderOpen className="h-4 w-4 mr-2" />
               Documents
@@ -369,6 +375,33 @@ export default function ProjectRoomEditPage() {
                       placeholder="e.g. Acme Corp Series A"
                       data-testid="input-name"
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="projectType">Tipo di Progetto</Label>
+                    <Select value={projectType} onValueChange={setProjectType}>
+                      <SelectTrigger data-testid="select-project-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="funding">
+                          <div className="flex items-center gap-2">
+                            <DollarSign className="h-4 w-4" />
+                            Funding - Raccolta fondi e investimenti
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="standard">
+                          <div className="flex items-center gap-2">
+                            <Briefcase className="h-4 w-4" />
+                            Standard - Presentazione aziendale e vendite
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      {projectType === "funding" 
+                        ? "Include sezione funding, impegni degli investitori e tracciamento della raccolta."
+                        : "Per presentazioni aziendali, vendite e condivisione documenti senza sezione investimenti."}
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="oneLiner">One-Liner</Label>
@@ -698,7 +731,8 @@ export default function ProjectRoomEditPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="funding" className="mt-6">
+          {projectType === "funding" && (
+            <TabsContent value="funding" className="mt-6">
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -884,6 +918,7 @@ export default function ProjectRoomEditPage() {
               </Card>
             </div>
           </TabsContent>
+          )}
 
           <TabsContent value="documents" className="mt-6">
             <Card>
@@ -1136,7 +1171,8 @@ export default function ProjectRoomEditPage() {
                 </Card>
               )}
 
-              <Card>
+              {projectType === "funding" && (
+                <Card>
                 <CardHeader>
                   <CardTitle>Commitments Display</CardTitle>
                   <CardDescription>Configure how investor commitments are shown.</CardDescription>
@@ -1186,11 +1222,12 @@ export default function ProjectRoomEditPage() {
                   )}
                 </CardContent>
               </Card>
+              )}
 
               <Card>
                 <CardHeader>
                   <CardTitle>Project Status</CardTitle>
-                  <CardDescription>Set the current status of your fundraise.</CardDescription>
+                  <CardDescription>{projectType === "funding" ? "Set the current status of your fundraise." : "Set the current status of your project."}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">

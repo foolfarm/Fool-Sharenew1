@@ -132,6 +132,7 @@ interface PublicProjectRoom {
   website: string | null;
   registrationDate: string | null;
   currency: string;
+  projectType: string;
   teamMembers: string | null;
   kpis: string | null;
   targetRaise: number | null;
@@ -426,6 +427,8 @@ export default function ProjectRoomViewPage() {
     ? room.dbTeamMembers
     : teamMembers.map((m, i) => ({ id: `legacy-${i}`, name: m.name, role: m.role, experience: null, email: null, photoUrl: null, linkedIn: m.linkedIn || null }));
 
+  const isFunding = !room.projectType || room.projectType === "funding";
+
   const totalCommitted = room.totalCommitted ?? 0;
   const targetRaise = room.targetRaise ?? 0;
   const progressPct = targetRaise > 0 ? Math.min(100, Math.round((totalCommitted / targetRaise) * 100)) : 0;
@@ -559,7 +562,7 @@ export default function ProjectRoomViewPage() {
               <TabsList className="mb-4" data-testid="tabs-list">
                 <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
                 <TabsTrigger value="details" data-testid="tab-details">Details</TabsTrigger>
-                <TabsTrigger value="funding" data-testid="tab-funding">Funding</TabsTrigger>
+                {isFunding && <TabsTrigger value="funding" data-testid="tab-funding">Funding</TabsTrigger>}
                 <TabsTrigger value="documents" data-testid="tab-documents">Documents</TabsTrigger>
               </TabsList>
 
@@ -813,7 +816,7 @@ export default function ProjectRoomViewPage() {
                 )}
               </TabsContent>
 
-              <TabsContent value="funding" className="space-y-6" data-testid="tab-content-funding">
+              {isFunding && <TabsContent value="funding" className="space-y-6" data-testid="tab-content-funding">
                 <Card data-testid="card-funding-info">
                   <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -966,7 +969,7 @@ export default function ProjectRoomViewPage() {
                     </CardContent>
                   </Card>
                 )}
-              </TabsContent>
+              </TabsContent>}
 
               <TabsContent value="documents" className="space-y-4" data-testid="tab-content-documents">
                 <Card data-testid="section-documents">
@@ -1039,7 +1042,7 @@ export default function ProjectRoomViewPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {(room.targetRaise || room.minTicket || room.maxTicket) && (
+                  {isFunding && (room.targetRaise || room.minTicket || room.maxTicket) && (
                     <div data-testid="sidebar-capital-seeking">
                       <p className="text-xs text-muted-foreground mb-0.5">Capital Seeking</p>
                       <p className="text-sm font-semibold">
@@ -1050,7 +1053,7 @@ export default function ProjectRoomViewPage() {
                       </p>
                     </div>
                   )}
-                  {room.valuation != null && room.valuation > 0 && (
+                  {isFunding && room.valuation != null && room.valuation > 0 && (
                     <div data-testid="sidebar-valuation">
                       <p className="text-xs text-muted-foreground mb-0.5">
                         {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
@@ -1070,7 +1073,7 @@ export default function ProjectRoomViewPage() {
                 </CardContent>
               </Card>
 
-              {room.status === "active" && (
+              {isFunding && room.status === "active" && (
                 <div className="flex justify-center">
                   {commitDialog}
                 </div>
@@ -1097,7 +1100,7 @@ export default function ProjectRoomViewPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {(room.targetRaise || room.minTicket || room.maxTicket) && (
+              {isFunding && (room.targetRaise || room.minTicket || room.maxTicket) && (
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">Capital Seeking</p>
                   <p className="text-sm font-semibold">
@@ -1108,7 +1111,7 @@ export default function ProjectRoomViewPage() {
                   </p>
                 </div>
               )}
-              {room.valuation != null && room.valuation > 0 && (
+              {isFunding && room.valuation != null && room.valuation > 0 && (
                 <div>
                   <p className="text-xs text-muted-foreground mb-0.5">
                     {room.valuationType === "post-money" ? "Post-Money Valuation" : "Pre-Money Valuation"}
