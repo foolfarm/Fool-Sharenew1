@@ -229,6 +229,45 @@ export default function LandingPage() {
     "Pagina pubblica per investitori",
   ];
 
+  const featuredProjects = [
+    {
+      name: "Vèlo Energia",
+      oneLiner: "Micro-turbine eoliche urbane per condomini e PMI",
+      sector: "CleanTech / Energy",
+      stage: "Seed",
+      targetRaise: 1500000,
+      currentRaise: 920000,
+      instrument: "SAFE",
+      valuation: "€6M pre-money",
+      highlights: ["Brevetto EU concesso", "12 installazioni pilota", "LOI da 3 utility"],
+      teamLead: "Ing. Marco Bianchi, ex Enel Green Power",
+    },
+    {
+      name: "Payroll AI",
+      oneLiner: "Automazione buste paga con AI per commercialisti",
+      sector: "FinTech / HR Tech",
+      stage: "Pre-Seed",
+      targetRaise: 800000,
+      currentRaise: 340000,
+      instrument: "Equity",
+      valuation: "€3.2M pre-money",
+      highlights: ["45 studi commercialisti attivi", "€8K MRR", "Crescita 22% MoM"],
+      teamLead: "Dott.ssa Elena Ferraro, ex Deloitte",
+    },
+    {
+      name: "FarmChain",
+      oneLiner: "Tracciabilità blockchain per la filiera agroalimentare DOP",
+      sector: "AgriTech / Blockchain",
+      stage: "Seed",
+      targetRaise: 2000000,
+      currentRaise: 1450000,
+      instrument: "Convertible Note",
+      valuation: "€8M cap",
+      highlights: ["Partnership con Coldiretti", "3 consorzi DOP integrati", "Revenue €180K ARR"],
+      teamLead: "Dott. Luca Moretti, ex IBM Blockchain",
+    },
+  ];
+
   const trustPoints = [
     { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i dati e i file." },
     { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy." },
@@ -953,6 +992,88 @@ export default function LandingPage() {
                   </Link>
                 </CardContent>
               </Card>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-28 px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-16">
+              <Badge variant="secondary" className="mb-4">
+                Fundraising OS
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
+                Ultimi Progetti Pubblicati
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Startup italiane che stanno raccogliendo fondi su FoolShare con data room sicure e soft commitment tracking.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6">
+              {featuredProjects.map((project, index) => {
+                const progressPct = Math.round((project.currentRaise / project.targetRaise) * 100);
+                return (
+                  <Card key={index} className="rounded-md flex flex-col">
+                    <CardContent className="p-6 flex flex-col flex-1">
+                      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                        <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">
+                          {project.stage}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">{project.sector}</span>
+                      </div>
+
+                      <h3 className="text-lg font-semibold mb-1" style={{ letterSpacing: "-0.01em" }} data-testid={`text-project-name-${index}`}>
+                        {project.name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
+                        {project.oneLiner}
+                      </p>
+
+                      <div className="space-y-2 mb-5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap text-sm">
+                          <span className="text-muted-foreground">Raccolti</span>
+                          <span className="font-semibold">
+                            €{(project.currentRaise / 1000).toFixed(0)}K / €{(project.targetRaise / 1000000).toFixed(1)}M
+                          </span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div
+                            className="bg-primary h-2 rounded-full transition-all"
+                            style={{ width: `${Math.min(100, progressPct)}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-xs text-muted-foreground">{progressPct}% raggiunto</span>
+                          <span className="text-xs text-muted-foreground">{project.instrument} - {project.valuation}</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 mb-5">
+                        {project.highlights.map((h, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Check className="w-3.5 h-3.5 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                            {h}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="mt-auto pt-4 border-t">
+                        <p className="text-xs text-muted-foreground">{project.teamLead}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
+            <div className="text-center mt-10">
+              <Link href={user ? "/dashboard" : "/auth"}>
+                <Button variant="outline" data-testid="button-cta-projects">
+                  Crea la tua Project Room
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
             </div>
           </div>
         </section>
