@@ -140,6 +140,7 @@ RESTful API endpoints under `/api/`:
 - `/api/project-rooms/:roomId/commitments/:commitmentId` - Update/delete commitment (owner)
 - `/api/project-rooms/:id/analytics` - Project room analytics (owner only)
 - `/api/project-rooms/:roomId/team-members` - GET/POST/PUT(batch)/PATCH/DELETE team members (owner only)
+- `/api/referrals` - GET referral stats for current user (referralCode, freeMonthsEarned, totalReferrals)
 
 ### Project Room (Fundraising OS)
 Project Rooms combine secure document sharing with soft commitment tracking for startup fundraising:

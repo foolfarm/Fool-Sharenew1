@@ -137,11 +137,13 @@ export default function AuthPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const referralCode = new URLSearchParams(window.location.search).get("ref") || undefined;
       await registerMutation.mutateAsync({
         email: registerEmail,
         password: registerPassword,
         firstName: registerFirstName || undefined,
         lastName: registerLastName || undefined,
+        referralCode,
       });
       navigate("/dashboard");
     } catch (error) {

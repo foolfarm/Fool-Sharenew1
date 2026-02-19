@@ -374,3 +374,12 @@ export const insertTeamMemberSchema = createInsertSchema(teamMembersTable).omit(
 });
 export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
 export type TeamMember = typeof teamMembersTable.$inferSelect;
+
+export const referrals = pgTable("referrals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  referrerId: varchar("referrer_id").notNull(),
+  referredUserId: varchar("referred_user_id").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type Referral = typeof referrals.$inferSelect;

@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, referrals, type Referral } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -31,6 +31,9 @@ export interface IStorage {
   createUser(data: Partial<User>): Promise<User>;
   updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
   deleteUser(id: string): Promise<boolean>;
+  getUserByReferralCode(code: string): Promise<User | undefined>;
+  getReferralsByReferrerId(referrerId: string): Promise<Referral[]>;
+  createReferral(referrerId: string, referredUserId: string): Promise<Referral>;
   // Folder management
   getFoldersByUserId(userId: string): Promise<Folder[]>;
   getFolderById(id: string): Promise<Folder | undefined>;
@@ -280,8 +283,10 @@ class DatabaseStorage implements IStorage {
   }
 
   async createUser(data: Partial<User>): Promise<User> {
+    const referralCode = randomBytes(4).toString("hex");
     const trialData = {
       ...data,
+      referralCode,
       subscriptionStatus: data.subscriptionStatus || "trial",
       subscriptionExpiresAt: data.subscriptionExpiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     };
@@ -305,6 +310,20 @@ class DatabaseStorage implements IStorage {
     await db.delete(projectRooms).where(eq(projectRooms.userId, id));
     const [deleted] = await db.delete(users).where(eq(users.id, id)).returning();
     return !!deleted;
+  }
+
+  async getUserByReferralCode(code: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.referralCode, code));
+    return user;
+  }
+
+  async getReferralsByReferrerId(referrerId: string): Promise<Referral[]> {
+    return db.select().from(referrals).where(eq(referrals.referrerId, referrerId));
+  }
+
+  async createReferral(referrerId: string, referredUserId: string): Promise<Referral> {
+    const [ref] = await db.insert(referrals).values({ referrerId, referredUserId }).returning();
+    return ref;
   }
 
   // Folder management methods

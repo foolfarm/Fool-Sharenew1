@@ -27,12 +27,14 @@ import {
   Loader2,
   ArrowLeft,
   Building2,
+  Gift,
+  Copy,
 } from "lucide-react";
 import { Link } from "wouter";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import type { User as UserType } from "@shared/schema";
 
-type SettingsSection = "account" | "email" | "billing" | "delete" | "upload" | "appearance" | "domain" | "company";
+type SettingsSection = "account" | "email" | "billing" | "delete" | "upload" | "appearance" | "domain" | "company" | "referral";
 
 export default function SettingsPage() {
   usePageMeta("Impostazioni | FoolShare", "Gestisci il tuo account, abbonamento e preferenze FoolShare.");
@@ -67,6 +69,7 @@ export default function SettingsPage() {
     { id: "account" as const, label: "Account", icon: User },
     { id: "email" as const, label: "Email", icon: Mail },
     { id: "billing" as const, label: "Billing", icon: CreditCard },
+    { id: "referral" as const, label: "Porta un Amico", icon: Gift },
     { id: "delete" as const, label: "Delete", icon: Trash2 },
   ];
 
@@ -160,6 +163,7 @@ export default function SettingsPage() {
             {activeSection === "account" && <AccountSection user={userData} />}
             {activeSection === "email" && <EmailSection user={userData} />}
             {activeSection === "billing" && <BillingSection user={userData} isPro={isPro} />}
+            {activeSection === "referral" && <ReferralSection user={userData} />}
             {activeSection === "delete" && <DeleteSection />}
             {activeSection === "company" && <CompanySection user={userData} />}
             {activeSection === "upload" && <UploadSettingsSection user={userData} isPro={isPro} />}
@@ -529,7 +533,7 @@ function DeleteSection() {
   return (
     <Card className="border-destructive/50">
       <CardHeader>
-        <CardTitle className="text-destructive flex items-center gap-2">
+        <CardTitle className="text-destructive flex items-center gap-2 flex-wrap">
           <AlertTriangle className="h-5 w-5" />
           Delete Account
         </CardTitle>
@@ -564,6 +568,116 @@ function DeleteSection() {
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+function ReferralSection({ user }: { user?: UserType }) {
+  const { toast } = useToast();
+
+  const { data: referralData, isLoading } = useQuery<{
+    referralCode: string;
+    freeMonthsEarned: number;
+    totalReferrals: number;
+    maxFreeMonths: number;
+  }>({
+    queryKey: ["/api/referrals"],
+    enabled: !!user,
+  });
+
+  const referralLink = referralData?.referralCode
+    ? `${window.location.origin}/auth?ref=${referralData.referralCode}`
+    : "";
+
+  const monthsEarned = referralData?.freeMonthsEarned ?? 0;
+  const maxMonths = referralData?.maxFreeMonths ?? 6;
+  const totalReferrals = referralData?.totalReferrals ?? 0;
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 flex-wrap">
+            <Gift className="h-5 w-5" />
+            Porta un Amico
+          </CardTitle>
+          <CardDescription>
+            Invita i tuoi amici su FoolShare e guadagna mesi gratuiti della piattaforma.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="p-4 rounded-lg bg-muted/50 space-y-2">
+            <p className="text-sm font-medium">Come funziona:</p>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li>1. Condividi il tuo link personale con i tuoi contatti</li>
+              <li>2. Quando un amico si registra tramite il tuo link, guadagni 1 mese gratis</li>
+              <li>3. Puoi accumulare fino a {maxMonths} mesi gratuiti</li>
+            </ul>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Il tuo link di invito</Label>
+            {isLoading ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm text-muted-foreground">Caricamento...</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Input
+                  readOnly
+                  value={referralLink}
+                  className="font-mono text-sm"
+                  data-testid="input-referral-link"
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    navigator.clipboard.writeText(referralLink);
+                    toast({ title: "Link copiato!", description: "Condividilo con i tuoi amici." });
+                  }}
+                  data-testid="button-copy-referral"
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>I tuoi progressi</CardTitle>
+          <CardDescription>
+            Hai invitato {totalReferrals} {totalReferrals === 1 ? "amico" : "amici"} e guadagnato {monthsEarned} {monthsEarned === 1 ? "mese" : "mesi"} gratuiti.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-sm text-muted-foreground">
+              Progressi: <span className="font-semibold text-foreground">{monthsEarned}</span> / {maxMonths} mesi
+            </span>
+            <Badge variant="secondary">{Math.round((monthsEarned / maxMonths) * 100)}%</Badge>
+          </div>
+          <div className="w-full bg-muted rounded-full h-3">
+            <div
+              className="bg-primary h-3 rounded-full transition-all"
+              style={{ width: `${Math.min(100, (monthsEarned / maxMonths) * 100)}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-6 gap-1">
+            {Array.from({ length: maxMonths }).map((_, i) => (
+              <div
+                key={i}
+                className={`h-2 rounded-full ${i < monthsEarned ? "bg-primary" : "bg-muted"}`}
+                data-testid={`referral-month-${i}`}
+              />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 

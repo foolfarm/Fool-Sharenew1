@@ -52,6 +52,8 @@ export const users = pgTable("users", {
   companyTaxCode: varchar("company_tax_code"),
   companyLegalRep: varchar("company_legal_rep"),
   companyEmail: varchar("company_email"),
+  referralCode: varchar("referral_code").unique(),
+  freeMonthsEarned: varchar("free_months_earned").default("0"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

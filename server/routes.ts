@@ -161,6 +161,22 @@ export async function registerRoutes(
   registerAuthRoutes(app);
   registerObjectStorageRoutes(app);
 
+  app.get("/api/referrals", isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user!;
+      const referralsList = await storage.getReferralsByReferrerId(user.id);
+      res.json({
+        referralCode: user.referralCode,
+        freeMonthsEarned: parseInt(user.freeMonthsEarned || "0", 10),
+        totalReferrals: referralsList.length,
+        maxFreeMonths: 6,
+      });
+    } catch (error) {
+      console.error("Referral stats error:", error);
+      res.status(500).json({ message: "Error fetching referral data" });
+    }
+  });
+
   app.get("/api/documents", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;

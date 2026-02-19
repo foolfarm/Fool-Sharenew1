@@ -169,7 +169,7 @@ export function setupAuth(app: Express) {
 export function registerAuthRoutes(app: Express) {
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { email, password, firstName, lastName } = req.body;
+      const { email, password, firstName, lastName, referralCode } = req.body;
       
       if (!email || !password) {
         return res.status(400).json({ message: "Email e password sono obbligatori" });
@@ -191,6 +191,23 @@ export function registerAuthRoutes(app: Express) {
         firstName: firstName || null,
         lastName: lastName || null,
       });
+
+      if (referralCode) {
+        try {
+          const referrer = await storage.getUserByReferralCode(referralCode);
+          if (referrer && referrer.id !== user.id) {
+            await storage.createReferral(referrer.id, user.id);
+            const currentMonths = parseInt(referrer.freeMonthsEarned || "0", 10);
+            if (currentMonths < 6) {
+              await storage.updateUser(referrer.id, {
+                freeMonthsEarned: String(currentMonths + 1),
+              });
+            }
+          }
+        } catch (refErr) {
+          console.error("Referral processing error:", refErr);
+        }
+      }
 
       import("./sendgrid").then(({ sendWelcomeEmail }) => {
         sendWelcomeEmail(email, firstName || email.split('@')[0]).catch(() => {});

@@ -30,6 +30,7 @@ type RegisterData = {
   password: string;
   firstName?: string;
   lastName?: string;
+  referralCode?: string;
 };
 
 export const AuthContext = createContext<AuthContextType | null>(null);
