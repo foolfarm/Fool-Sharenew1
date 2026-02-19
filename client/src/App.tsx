@@ -14,6 +14,7 @@ import AdminPage from "@/pages/admin";
 import FieldEditorPage from "@/pages/field-editor";
 import ProjectRoomEditPage from "@/pages/project-room-edit";
 import ProjectRoomViewPage from "@/pages/project-room-view";
+import ShowcasePage from "@/pages/showcase";
 import FolderViewPage from "@/pages/folder-view";
 import PricingPage from "@/pages/pricing";
 import StreamSaferPage from "@/pages/streamsafer";
@@ -44,6 +45,7 @@ function Router() {
       <ProtectedRoute path="/project-rooms/new" component={ProjectRoomEditPage} />
       <ProtectedRoute path="/project-rooms/:id/edit" component={ProjectRoomEditPage} />
       <Route path="/p/:shareId" component={ProjectRoomViewPage} />
+      <Route path="/showcase/:slug" component={ShowcasePage} />
       <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route path="/streamsafer" component={StreamSaferPage} />
       <Route path="/contattaci" component={ContattaciPage} />
