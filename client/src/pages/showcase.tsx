@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -25,12 +28,17 @@ import {
   Lightbulb,
   Rocket,
   HandCoins,
+  ShieldCheck,
+  KeyRound,
 } from "lucide-react";
 
 interface ShowcaseProject {
   slug: string;
   name: string;
   oneLiner: string;
+  accessMode: "free" | "nda" | "password";
+  password?: string;
+  ndaText?: string;
   sector: string;
   stage: string;
   status: string;
@@ -62,6 +70,8 @@ const showcaseProjects: ShowcaseProject[] = [
     slug: "velo-energia",
     name: "Vèlo Energia",
     oneLiner: "Micro-turbine eoliche urbane per condomini e PMI",
+    accessMode: "password",
+    password: "velo2025",
     sector: "CleanTech / Energy",
     stage: "Seed",
     status: "active",
@@ -121,6 +131,7 @@ const showcaseProjects: ShowcaseProject[] = [
     slug: "payroll-ai",
     name: "Payroll AI",
     oneLiner: "Automazione buste paga con AI per commercialisti",
+    accessMode: "free",
     sector: "FinTech / HR Tech",
     stage: "Pre-Seed",
     status: "active",
@@ -176,6 +187,8 @@ const showcaseProjects: ShowcaseProject[] = [
     slug: "farmchain",
     name: "FarmChain",
     oneLiner: "Tracciabilità blockchain per la filiera agroalimentare DOP",
+    accessMode: "nda",
+    ndaText: "Il sottoscritto (\"Parte Ricevente\") si impegna a mantenere strettamente riservate tutte le informazioni, i dati, i documenti e il materiale (\"Informazioni Riservate\") relativi al progetto FarmChain e alla sua tecnologia proprietaria di tracciabilità blockchain per la filiera agroalimentare DOP.\n\nLa Parte Ricevente si impegna a:\n1. Non divulgare le Informazioni Riservate a terzi senza il preventivo consenso scritto della Parte Divulgante.\n2. Utilizzare le Informazioni Riservate esclusivamente ai fini della valutazione dell'opportunità di investimento.\n3. Adottare tutte le misure ragionevoli per proteggere la riservatezza delle Informazioni Riservate.\n4. Restituire o distruggere tutte le Informazioni Riservate su richiesta della Parte Divulgante.\n\nQuesto accordo è regolato dalla legge italiana e ha una durata di 24 mesi dalla data di accettazione.",
     sector: "AgriTech / Blockchain",
     stage: "Seed",
     status: "active",
@@ -269,6 +282,10 @@ export default function ShowcasePage() {
   const [, params] = useRoute("/showcase/:slug");
   const slug = params?.slug;
   const project = showcaseProjects.find(p => p.slug === slug);
+  const [unlocked, setUnlocked] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [ndaAccepted, setNdaAccepted] = useState(false);
 
   usePageMeta(
     project ? `${project.name} - Fundraising | FoolShare` : "Progetto | FoolShare",
@@ -292,31 +309,151 @@ export default function ShowcasePage() {
     );
   }
 
+  const needsGate = project.accessMode !== "free" && !unlocked;
+
+  const handlePasswordSubmit = () => {
+    if (passwordInput === project.password) {
+      setUnlocked(true);
+      setPasswordError("");
+    } else {
+      setPasswordError("Password non corretta. Riprova.");
+    }
+  };
+
+  const handleNdaAccept = () => {
+    if (ndaAccepted) {
+      setUnlocked(true);
+    }
+  };
+
   const progressPct = Math.round((project.currentRaise / project.targetRaise) * 100);
   const totalCommitted = project.commitments.reduce((sum, c) => sum + c.amount, 0);
 
-  return (
-    <div className="min-h-screen bg-background">
-      <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="flex items-center justify-between h-14 gap-4">
-            <div className="flex items-center gap-4">
-              <Link href="/">
-                <FoolShareLogo size="sm" linkTo="/" />
-              </Link>
-            </div>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <Link href="/auth">
-                <Button size="sm" data-testid="button-showcase-signup">
-                  Inizia gratis
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
-              </Link>
-            </div>
+  const navBar = (
+    <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="flex items-center justify-between h-14 gap-4">
+          <div className="flex items-center gap-4">
+            <Link href="/">
+              <FoolShareLogo size="sm" linkTo="/" />
+            </Link>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/dashboard">
+              <Button size="sm" variant="outline" data-testid="button-showcase-dashboard">
+                Dashboard
+              </Button>
+            </Link>
           </div>
         </div>
-      </nav>
+      </div>
+    </nav>
+  );
+
+  if (needsGate && project.accessMode === "password") {
+    return (
+      <div className="min-h-screen bg-background">
+        {navBar}
+        <div className="flex items-center justify-center min-h-[80vh] px-6">
+          <Card className="w-full max-w-md rounded-md">
+            <CardContent className="p-8 space-y-6">
+              <div className="text-center space-y-2">
+                <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
+                  <KeyRound className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <h2 className="text-xl font-bold" data-testid="text-gate-title">{project.name}</h2>
+                <p className="text-sm text-muted-foreground">
+                  Questo progetto è protetto da password. Inserisci la password per accedere.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <Input
+                  type="password"
+                  placeholder="Inserisci password"
+                  value={passwordInput}
+                  onChange={(e) => { setPasswordInput(e.target.value); setPasswordError(""); }}
+                  onKeyDown={(e) => { if (e.key === "Enter") handlePasswordSubmit(); }}
+                  data-testid="input-gate-password"
+                />
+                {passwordError && (
+                  <p className="text-sm text-destructive" data-testid="text-gate-error">{passwordError}</p>
+                )}
+                <Button className="w-full" onClick={handlePasswordSubmit} data-testid="button-gate-submit">
+                  <Lock className="w-4 h-4 mr-2" />
+                  Accedi
+                </Button>
+              </div>
+              <div className="text-center">
+                <Link href="/">
+                  <Button variant="ghost" size="sm">
+                    <ArrowLeft className="w-4 h-4 mr-1" />
+                    Torna alla home
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (needsGate && project.accessMode === "nda") {
+    return (
+      <div className="min-h-screen bg-background">
+        {navBar}
+        <div className="flex items-center justify-center min-h-[80vh] px-6">
+          <Card className="w-full max-w-lg rounded-md">
+            <CardContent className="p-8 space-y-6">
+              <div className="text-center space-y-2">
+                <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
+                  <ShieldCheck className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <h2 className="text-xl font-bold" data-testid="text-nda-title">{project.name}</h2>
+                <p className="text-sm text-muted-foreground">
+                  Per accedere a questo progetto è necessario accettare l'accordo di riservatezza (NDA).
+                </p>
+              </div>
+              <div className="bg-muted/50 rounded-md p-4 max-h-64 overflow-y-auto">
+                <h4 className="font-semibold text-sm mb-3">Accordo di Non Divulgazione (NDA)</h4>
+                <p className="text-xs text-muted-foreground whitespace-pre-line leading-relaxed" data-testid="text-nda-content">
+                  {project.ndaText}
+                </p>
+              </div>
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="nda-accept"
+                  checked={ndaAccepted}
+                  onCheckedChange={(checked) => setNdaAccepted(checked === true)}
+                  data-testid="checkbox-nda-accept"
+                />
+                <label htmlFor="nda-accept" className="text-sm text-muted-foreground cursor-pointer leading-snug">
+                  Dichiaro di aver letto e di accettare integralmente l'accordo di riservatezza (NDA) sopra riportato.
+                </label>
+              </div>
+              <Button className="w-full" onClick={handleNdaAccept} disabled={!ndaAccepted} data-testid="button-nda-submit">
+                <ShieldCheck className="w-4 h-4 mr-2" />
+                Accetta e accedi
+              </Button>
+              <div className="text-center">
+                <Link href="/">
+                  <Button variant="ghost" size="sm">
+                    <ArrowLeft className="w-4 h-4 mr-1" />
+                    Torna alla home
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {navBar}
 
       <main className="max-w-6xl mx-auto px-6 py-10">
         <div className="mb-6">
@@ -476,12 +613,10 @@ export default function ShowcasePage() {
                   </div>
                 </div>
                 <Separator />
-                <Link href="/auth">
-                  <Button className="w-full" data-testid="button-showcase-commit">
-                    Registrati per investire
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </Link>
+                <Button className="w-full" disabled data-testid="button-showcase-commit">
+                  <HandCoins className="w-4 h-4 mr-2" />
+                  Progetto demo
+                </Button>
               </CardContent>
             </Card>
 
@@ -540,9 +675,9 @@ export default function ShowcasePage() {
           <p className="text-muted-foreground text-sm mb-5">
             Gestisci il tuo round di investimento con data room sicura e soft commitment tracking.
           </p>
-          <Link href="/auth">
+          <Link href="/project-rooms/new">
             <Button size="lg" data-testid="button-showcase-cta">
-              Inizia gratis
+              Crea Project Room
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </Link>
