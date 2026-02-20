@@ -1023,7 +1023,7 @@ export default function LandingPage() {
                       <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">3 GG gratis</Badge>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-bold">€99</span>
+                      <span className="text-4xl font-bold">€49</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">Per professionisti</p>
@@ -1057,7 +1057,7 @@ export default function LandingPage() {
                       <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">3 GG gratis</Badge>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-bold">€199</span>
+                      <span className="text-4xl font-bold">€99</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">Per startup e fundraising</p>

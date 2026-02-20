@@ -487,7 +487,7 @@ export async function sendWelcomeEmail(
                                 <p style="font-family: ${fontFamily}; font-size: 13px; color: #52525b; margin: 4px 0 0 0; line-height: 1.4;">Documenti illimitati, NDA e firme elettroniche, analytics avanzati, white-label</p>
                               </td>
                               <td style="vertical-align: middle; text-align: right; white-space: nowrap; padding-left: 16px;">
-                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b;">&euro;99/mese</span>
+                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b;">&euro;49/mese</span>
                               </td>
                             </tr>
                           </table>
@@ -506,7 +506,7 @@ export async function sendWelcomeEmail(
                                 <p style="font-family: ${fontFamily}; font-size: 13px; color: #52525b; margin: 4px 0 0 0; line-height: 1.4;">Data room per fundraising, soft commitment tracking, team management, tutte le funzionalità Premium</p>
                               </td>
                               <td style="vertical-align: middle; text-align: right; white-space: nowrap; padding-left: 16px;">
-                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b;">&euro;199/mese</span>
+                                <span style="font-family: ${fontFamily}; font-size: 14px; font-weight: 700; color: #18181b;">&euro;99/mese</span>
                               </td>
                             </tr>
                           </table>

@@ -2,7 +2,7 @@
 
 ## Overview
 
-FoolShare is a SaaS document sharing platform that enables professionals and businesses to share sensitive documents securely with controlled access, analytics tracking, and professional presentation. The platform follows a three-tier pricing model (Free / Premium €99/month / Project Room €199/month) and provides features like view/download tracking, shareable links, NDA requirements, and white-label branding options.
+FoolShare is a SaaS document sharing platform that enables professionals and businesses to share sensitive documents securely with controlled access, analytics tracking, and professional presentation. The platform follows a three-tier pricing model (Free / Premium €49/month / Project Room €99/month) and provides features like view/download tracking, shareable links, NDA requirements, and white-label branding options.
 
 ## User Preferences
 

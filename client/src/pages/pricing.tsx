@@ -156,7 +156,7 @@ export default function PricingPage() {
                 </div>
                 <p className="text-sm text-muted-foreground">Per professionisti</p>
                 <div className="mt-2">
-                  <span className="text-3xl font-bold">€99</span>
+                  <span className="text-3xl font-bold">€49</span>
                   <span className="text-muted-foreground">/mese</span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">Data Room completa</p>
@@ -186,7 +186,7 @@ export default function PricingPage() {
               </div>
               <p className="text-sm text-muted-foreground">Per startup e fundraising</p>
               <div className="mt-2">
-                <span className="text-3xl font-bold">€199</span>
+                <span className="text-3xl font-bold">€99</span>
                 <span className="text-muted-foreground">/mese</span>
               </div>
               <p className="text-sm text-muted-foreground mt-1">Data Room + Fundraising OS</p>

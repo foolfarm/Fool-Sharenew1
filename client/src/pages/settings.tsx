@@ -491,7 +491,7 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
             data-testid="button-upgrade-to-project-room"
           >
             {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Passa a Project Room €199/mese
+            Passa a Project Room €99/mese
           </Button>
         )}
         {isPro && hasStripe && (
