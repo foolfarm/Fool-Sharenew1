@@ -45,7 +45,7 @@ function Router() {
       <ProtectedRoute path="/project-rooms/new" component={ProjectRoomEditPage} />
       <ProtectedRoute path="/project-rooms/:id/edit" component={ProjectRoomEditPage} />
       <Route path="/p/:shareId" component={ProjectRoomViewPage} />
-      <Route path="/showcase/:slug" component={ShowcasePage} />
+      <ProtectedRoute path="/showcase/:slug" component={ShowcasePage} />
       <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route path="/streamsafer" component={StreamSaferPage} />
       <Route path="/contattaci" component={ContattaciPage} />
