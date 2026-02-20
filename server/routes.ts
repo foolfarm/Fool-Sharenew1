@@ -2502,6 +2502,24 @@ export async function registerRoutes(
         }));
       }
 
+      if (room.pitchDeckId) {
+        const deckDoc = await storage.getDocumentById(room.pitchDeckId);
+        if (deckDoc && !documents.find(d => d.id === deckDoc.id)) {
+          const deckGated = !!(deckDoc.requiresNda || deckDoc.requiresSignature);
+          documents.push({
+            id: deckDoc.id,
+            title: deckDoc.title,
+            originalFilename: deckDoc.originalFilename,
+            shareId: deckGated ? undefined : deckDoc.shareId,
+            requiresNda: deckDoc.requiresNda,
+            requiresSignature: deckDoc.requiresSignature,
+            fileSize: deckDoc.fileSize,
+            mimeType: deckDoc.mimeType,
+            gated: deckGated,
+          });
+        }
+      }
+
       const allCommitments = await storage.getCommitmentsByProjectId(room.id);
       const analytics = await storage.getProjectRoomAnalytics(room.id);
       
@@ -2546,6 +2564,8 @@ export async function registerRoutes(
         minTicket: room.minTicket,
         maxTicket: room.maxTicket,
         useOfFunds: room.useOfFunds,
+        pitchDeckId: room.pitchDeckId ?? null,
+        youtubeUrl: room.youtubeUrl ?? null,
         shareId: room.shareId,
         showCommitments: room.showCommitments,
         commitmentVisibility: room.commitmentVisibility,
@@ -2671,7 +2691,8 @@ export async function registerRoutes(
         "visibility", "accessPassword", "allowedEmails", "folderId",
         "showCommitments", "commitmentVisibility", "status",
         "problem", "solution", "businessModel", "market", "traction",
-        "stage", "sector", "website", "registrationDate", "currency"
+        "stage", "sector", "website", "registrationDate", "currency",
+        "pitchDeckId", "youtubeUrl"
       ];
       const updateData: Record<string, any> = {};
       for (const key of allowedFields) {

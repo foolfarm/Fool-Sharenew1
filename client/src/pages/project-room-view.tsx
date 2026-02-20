@@ -113,6 +113,21 @@ function safeJsonParse<T>(str: string | null | undefined, fallback: T): T {
   }
 }
 
+function getYouTubeEmbedUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    let videoId = "";
+    if (parsed.hostname.includes("youtube.com")) {
+      videoId = parsed.searchParams.get("v") || "";
+    } else if (parsed.hostname.includes("youtu.be")) {
+      videoId = parsed.pathname.slice(1);
+    }
+    return videoId ? `https://www.youtube.com/embed/${videoId}` : null;
+  } catch {
+    return null;
+  }
+}
+
 function getInitials(name: string): string {
   return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
 }
@@ -153,6 +168,8 @@ interface PublicProjectRoom {
   commitments: { id: string; investorName: string; amount?: number; status: string; createdAt: string }[];
   totalCommitted?: number;
   totalCommitments?: number;
+  pitchDeckId: string | null;
+  youtubeUrl: string | null;
   dbTeamMembers: { id: string; name: string; role: string; experience: string | null; email: string | null; photoUrl: string | null; linkedIn: string | null }[];
 }
 
@@ -555,6 +572,48 @@ export default function ProjectRoomViewPage() {
             )}
           </p>
         </header>
+
+        {room.pitchDeckId && room.documents && (() => {
+          const deckDoc = room.documents.find(d => d.id === room.pitchDeckId);
+          if (!deckDoc || !deckDoc.shareId) return null;
+          return (
+            <div className="mb-6" data-testid="section-pitch-deck-viewer">
+              <Card>
+                <CardContent className="p-0">
+                  <iframe
+                    src={`/d/${deckDoc.shareId}?embed=true`}
+                    className="w-full rounded-md border-0"
+                    style={{ height: "500px" }}
+                    title="Pitch Deck"
+                    allowFullScreen
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          );
+        })()}
+
+        {room.youtubeUrl && (() => {
+          const embedUrl = getYouTubeEmbedUrl(room.youtubeUrl);
+          if (!embedUrl) return null;
+          return (
+            <div className="mb-6" data-testid="section-youtube-video">
+              <Card>
+                <CardContent className="p-0">
+                  <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
+                    <iframe
+                      src={embedUrl}
+                      className="absolute inset-0 w-full h-full rounded-md"
+                      title="Video"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          );
+        })()}
 
         <div className="flex gap-6 items-start">
           <div className="flex-1 min-w-0">

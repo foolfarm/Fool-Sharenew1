@@ -91,6 +91,8 @@ ProjectRooms table for fundraising OS feature:
 - Company info: stage, sector, website, registrationDate, currency
 - KPIs (JSON text field)
 - Funding details (targetRaise, instrument, valuation, ticket range, useOfFunds) — only shown for "funding" type
+- Pitch deck reference (pitchDeckId) for embedded PDF viewer in public view
+- YouTube video URL (youtubeUrl) for embedded video in public view
 - Linked folder reference for document access with NDA gate
 - Commitment visibility settings (showCommitments, commitmentVisibility) — only shown for "funding" type
 - Shareable link ID with visibility controls

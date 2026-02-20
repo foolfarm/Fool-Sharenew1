@@ -277,6 +277,8 @@ export const projectRooms = pgTable("project_rooms", {
   minTicket: integer("min_ticket"), // in cents
   maxTicket: integer("max_ticket"), // in cents
   useOfFunds: text("use_of_funds"), // JSON string: [{category, percentage, description?}]
+  pitchDeckId: varchar("pitch_deck_id").references(() => documents.id, { onDelete: "set null" }),
+  youtubeUrl: text("youtube_url"),
   
   // Settings
   shareId: varchar("share_id").notNull().unique(),
@@ -336,6 +338,8 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   registrationDate: z.string().nullable().optional(),
   currency: z.string().optional(),
   folderId: z.string().nullable().optional(),
+  pitchDeckId: z.string().nullable().optional(),
+  youtubeUrl: z.string().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;

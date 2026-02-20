@@ -36,6 +36,7 @@ import {
   Copy,
   X,
   Briefcase,
+  Youtube,
 } from "lucide-react";
 import { Link } from "wouter";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
@@ -112,6 +113,8 @@ export default function ProjectRoomEditPage() {
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
   const [projectType, setProjectType] = useState("funding");
+  const [pitchDeckId, setPitchDeckId] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
 
   const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom>({
     queryKey: ["/api/project-rooms", id],
@@ -130,6 +133,10 @@ export default function ProjectRoomEditPage() {
       return res.json();
     },
     enabled: isEditing && !!id,
+  });
+
+  const { data: userDocuments } = useQuery<any[]>({
+    queryKey: ["/api/documents"],
   });
 
   const { data: folderDocuments } = useQuery<(Document & { tags?: unknown[] })[]>({
@@ -172,6 +179,8 @@ export default function ProjectRoomEditPage() {
       setRegistrationDate(room.registrationDate || "");
       setCurrency(room.currency || "EUR");
       setProjectType(room.projectType || "funding");
+      setPitchDeckId(room.pitchDeckId || "");
+      setYoutubeUrl(room.youtubeUrl || "");
     }
   }, [room, isEditing]);
 
@@ -223,6 +232,8 @@ export default function ProjectRoomEditPage() {
         registrationDate: registrationDate || null,
         currency,
         projectType,
+        pitchDeckId: pitchDeckId || null,
+        youtubeUrl: youtubeUrl || null,
       };
 
       let roomId = id;
@@ -726,6 +737,50 @@ export default function ProjectRoomEditPage() {
                       ))}
                     </div>
                   )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Media e Presentazione</CardTitle>
+                  <CardDescription>Seleziona il pitch deck e aggiungi un video di presentazione.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="pitchDeckId">Pitch Deck</Label>
+                    <Select value={pitchDeckId || "none"} onValueChange={(val) => setPitchDeckId(val === "none" ? "" : val)}>
+                      <SelectTrigger data-testid="select-pitch-deck">
+                        <SelectValue placeholder="Seleziona un documento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Nessun deck</SelectItem>
+                        {userDocuments?.map((doc: any) => (
+                          <SelectItem key={doc.id} value={doc.id}>
+                            {doc.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Il documento selezionato verrà mostrato come pitch deck principale nella Project Room.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="youtubeUrl" className="flex items-center gap-2">
+                      <Youtube className="h-4 w-4" />
+                      Video YouTube
+                    </Label>
+                    <Input
+                      id="youtubeUrl"
+                      value={youtubeUrl}
+                      onChange={(e) => setYoutubeUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      data-testid="input-youtube-url"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Inserisci l'URL di un video YouTube per mostrarlo nella Project Room.
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
             </div>
