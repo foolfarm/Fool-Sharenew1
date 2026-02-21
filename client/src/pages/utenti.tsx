@@ -57,7 +57,7 @@ interface UserDocument {
 }
 
 export default function UtentiPage() {
-  usePageMeta("Directory Utenti | FoolShare", "Cerca utenti per nickname e condividi documenti.");
+  usePageMeta("Community | FoolShare", "Cerca utenti per nickname e condividi documenti.");
   const { user } = useAuth();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -158,7 +158,7 @@ export default function UtentiPage() {
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <Users className="w-6 h-6 text-primary" />
-            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">Directory Utenti</h1>
+            <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">Community</h1>
           </div>
           <p className="text-muted-foreground" data-testid="text-page-description">
             Cerca un utente per nickname e condividi direttamente un documento.

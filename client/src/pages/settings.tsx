@@ -182,6 +182,7 @@ function AccountSection({ user }: { user?: UserType }) {
   const [lastName, setLastName] = useState(user?.lastName || "");
   const [companyName, setCompanyName] = useState(user?.companyName || "");
   const [nickname, setNickname] = useState(user?.nickname || "");
+  const [visibleInCommunity, setVisibleInCommunity] = useState(user?.visibleInCommunity !== "false");
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -195,6 +196,7 @@ function AccountSection({ user }: { user?: UserType }) {
         companyName: companyName || null,
         profileImageUrl: profileImageUrl || null,
         nickname: nickname || null,
+        visibleInCommunity: visibleInCommunity ? "true" : "false",
       });
       return res.json();
     },
@@ -287,6 +289,20 @@ function AccountSection({ user }: { user?: UserType }) {
             <p className="text-sm text-muted-foreground">
               Il tuo nickname pubblico nella directory utenti. Viene generato automaticamente dalle prime 3 lettere di nome e cognome.
             </p>
+          </div>
+
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="space-y-0.5">
+              <Label>Visibile nella Community</Label>
+              <p className="text-sm text-muted-foreground">
+                Se disattivato, il tuo profilo non apparirà nella directory utenti.
+              </p>
+            </div>
+            <Switch
+              checked={visibleInCommunity}
+              onCheckedChange={setVisibleInCommunity}
+              data-testid="switch-visible-in-community"
+            />
           </div>
 
           <div className="space-y-2">

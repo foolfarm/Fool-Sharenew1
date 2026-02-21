@@ -563,13 +563,13 @@ export default function DashboardPage() {
                 </Button>
               )}
               <Button
-                size="icon"
-                variant="ghost"
+                size="sm"
+                variant="outline"
                 onClick={() => navigate("/utenti")}
                 data-testid="button-directory"
-                title="Directory Utenti"
               >
-                <Users className="w-4 h-4" />
+                <Users className="w-4 h-4 mr-1.5" />
+                Community
               </Button>
               <Button
                 size="icon"

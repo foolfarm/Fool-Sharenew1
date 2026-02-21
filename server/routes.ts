@@ -2063,6 +2063,7 @@ export async function registerRoutes(
         lastName: z.string().nullable().optional(),
         profileImageUrl: z.string().nullable().optional(),
         nickname: z.string().nullable().optional(),
+        visibleInCommunity: z.enum(["true", "false"]).optional(),
         // Company / NDA settings (available to all users)
         companyName: z.string().nullable().optional(),
         companyAddress: z.string().nullable().optional(),
@@ -2183,7 +2184,7 @@ export async function registerRoutes(
         lastName: users.lastName,
         profileImageUrl: users.profileImageUrl,
         companyName: users.companyName,
-      }).from(users).where(sql`${users.nickname} IS NOT NULL`);
+      }).from(users).where(sql`${users.nickname} IS NOT NULL AND (${users.visibleInCommunity} = 'true' OR ${users.visibleInCommunity} IS NULL)`);
       res.json(allUsers);
     } catch (error) {
       console.error("Error fetching user directory:", error);
