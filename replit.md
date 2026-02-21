@@ -106,8 +106,11 @@ TeamMembers table for structured team data (replaces legacy JSON field):
 ProjectCommitments table for investor soft commitments:
 - Project room reference (cascade delete)
 - Investor info (name, email, IP)
-- Amount in cents, status (interested/soft_committed/confirmed)
+- Amount in cents, status (interested/soft_committed/confirmed/cancelled)
 - Display preference (full_name/anonymous/founder_only)
+- Cancellation fields: cancellationToken, cancellationReason, cancelledAt
+- On commitment creation, confirmation email sent via SendGrid with project link and cancellation link
+- Cancelled commitments excluded from public view and analytics totals (but visible to owner)
 
 DocumentViews table tracks individual views:
 - Document reference
