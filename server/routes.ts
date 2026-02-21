@@ -2232,15 +2232,47 @@ export async function registerRoutes(
 
   app.get("/api/users/directory", isAuthenticated, async (req: any, res) => {
     try {
+      const fantasyAdjectives = [
+        "Astuto", "Veloce", "Bianco", "Dorato", "Argento",
+        "Furbo", "Rosso", "Bravo", "Nero", "Agile",
+        "Forte", "Saggio", "Rapido", "Fiero", "Audace",
+        "Nobile", "Scuro", "Lucente", "Selvaggio", "Antico",
+        "Celeste", "Magico", "Vivace", "Elegante", "Silente",
+      ];
+      const fantasyNouns = [
+        "Lupo", "Falco", "Orso", "Aquila", "Tigre",
+        "Dragone", "Volpe", "Leone", "Panthera", "Cervo",
+        "Gufo", "Corvo", "Fenice", "Grifone", "Pegaso",
+        "Unicorno", "Serpente", "Delfino", "Lince", "Condor",
+        "Cinghiale", "Toro", "Civetta", "Gatto", "Cavallo",
+      ];
+
+      const generateFantasyNickname = (userId: string): string => {
+        let hash = 0;
+        for (let i = 0; i < userId.length; i++) {
+          hash = ((hash << 5) - hash) + userId.charCodeAt(i);
+          hash = hash & hash;
+        }
+        const positiveHash = Math.abs(hash);
+        const noun = fantasyNouns[positiveHash % fantasyNouns.length];
+        const adj = fantasyAdjectives[Math.floor(positiveHash / fantasyNouns.length) % fantasyAdjectives.length];
+        const suffix = String(positiveHash % 100).padStart(2, "0");
+        return `${noun}${adj}${suffix}`;
+      };
+
       const allUsers = await db.select({
         id: users.id,
         nickname: users.nickname,
-        firstName: users.firstName,
-        lastName: users.lastName,
         profileImageUrl: users.profileImageUrl,
         companyName: users.companyName,
-      }).from(users).where(sql`(${users.visibleInCommunity} = 'true' OR ${users.visibleInCommunity} IS NULL) AND (${users.firstName} IS NOT NULL OR ${users.nickname} IS NOT NULL)`);
-      res.json(allUsers);
+      }).from(users).where(sql`(${users.visibleInCommunity} = 'true' OR ${users.visibleInCommunity} IS NULL)`);
+
+      const result = allUsers.map((u) => ({
+        ...u,
+        nickname: u.nickname || generateFantasyNickname(u.id),
+      }));
+
+      res.json(result);
     } catch (error) {
       console.error("Error fetching user directory:", error);
       res.status(500).json({ error: "Failed to fetch users" });

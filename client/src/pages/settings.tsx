@@ -287,7 +287,7 @@ function AccountSection({ user }: { user?: UserType }) {
               data-testid="input-nickname"
             />
             <p className="text-sm text-muted-foreground">
-              Il tuo nickname pubblico nella directory utenti. Viene generato automaticamente dalle prime 3 lettere di nome e cognome.
+              Il tuo nickname pubblico nella Community. Se non impostato, verrà generato automaticamente un nickname di fantasia.
             </p>
           </div>
 

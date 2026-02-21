@@ -43,8 +43,6 @@ import {
 interface DirectoryUser {
   id: string;
   nickname: string | null;
-  firstName: string | null;
-  lastName: string | null;
   profileImageUrl: string | null;
   companyName: string | null;
 }
@@ -99,8 +97,6 @@ export default function UtentiPage() {
     const q = search.toLowerCase();
     return (
       (u.nickname && u.nickname.toLowerCase().includes(q)) ||
-      (u.firstName && u.firstName.toLowerCase().includes(q)) ||
-      (u.lastName && u.lastName.toLowerCase().includes(q)) ||
       (u.companyName && u.companyName.toLowerCase().includes(q))
     );
   });
@@ -123,10 +119,10 @@ export default function UtentiPage() {
   };
 
   const getInitials = (u: DirectoryUser) => {
-    return [u.firstName, u.lastName]
-      .filter(Boolean)
-      .map((n) => n!.charAt(0).toUpperCase())
-      .join("") || (u.nickname?.charAt(0).toUpperCase() || "U");
+    if (u.nickname) {
+      return u.nickname.charAt(0).toUpperCase();
+    }
+    return "U";
   };
 
   if (!user) {
@@ -170,7 +166,7 @@ export default function UtentiPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cerca per nickname, nome o azienda..."
+            placeholder="Cerca per nickname o azienda..."
             className="pl-10"
             data-testid="input-search-users"
           />
@@ -222,9 +218,6 @@ export default function UtentiPage() {
                           <Badge variant="secondary" className="text-xs shrink-0">Tu</Badge>
                         )}
                       </div>
-                      <p className="text-sm text-muted-foreground truncate" data-testid={`text-fullname-${u.id}`}>
-                        {[u.firstName, u.lastName].filter(Boolean).join(" ")}
-                      </p>
                       {u.companyName && (
                         <div className="flex items-center gap-1 mt-0.5">
                           <Building2 className="w-3 h-3 text-muted-foreground" />
