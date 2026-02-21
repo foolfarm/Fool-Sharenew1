@@ -2764,7 +2764,13 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Il piano Project Room è necessario per creare Project Room. Passa al piano Project Room per accedere a questa funzionalità." });
       }
 
-      const data = insertProjectRoomSchema.parse({ ...req.body, userId: req.user.id });
+      const data: any = insertProjectRoomSchema.parse({ ...req.body, userId: req.user.id });
+      if (data.commitmentDeadline) {
+        data.commitmentDeadline = new Date(data.commitmentDeadline);
+      }
+      if (data.registrationDate) {
+        data.registrationDate = new Date(data.registrationDate);
+      }
       const room = await storage.createProjectRoom(data);
       res.status(201).json(room);
     } catch (error: any) {
@@ -2798,6 +2804,13 @@ export async function registerRoutes(
         if (key in req.body) {
           updateData[key] = req.body[key];
         }
+      }
+
+      if (updateData.commitmentDeadline) {
+        updateData.commitmentDeadline = new Date(updateData.commitmentDeadline);
+      }
+      if (updateData.registrationDate) {
+        updateData.registrationDate = new Date(updateData.registrationDate);
       }
 
       const updated = await storage.updateProjectRoom(req.params.id, updateData);
