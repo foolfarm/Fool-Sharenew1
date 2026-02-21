@@ -2197,7 +2197,7 @@ export async function registerRoutes(
         lastName: users.lastName,
         profileImageUrl: users.profileImageUrl,
         companyName: users.companyName,
-      }).from(users).where(sql`${users.nickname} IS NOT NULL AND (${users.visibleInCommunity} = 'true' OR ${users.visibleInCommunity} IS NULL)`);
+      }).from(users).where(sql`(${users.visibleInCommunity} = 'true' OR ${users.visibleInCommunity} IS NULL) AND (${users.firstName} IS NOT NULL OR ${users.nickname} IS NOT NULL)`);
       res.json(allUsers);
     } catch (error) {
       console.error("Error fetching user directory:", error);
