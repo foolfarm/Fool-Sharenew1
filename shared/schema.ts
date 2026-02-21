@@ -415,6 +415,21 @@ export const insertProjectBrokerSchema = createInsertSchema(projectBrokers).omit
 export type InsertProjectBroker = z.infer<typeof insertProjectBrokerSchema>;
 export type ProjectBroker = typeof projectBrokers.$inferSelect;
 
+export const projectCollaborators = pgTable("project_collaborators", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull(),
+  role: text("role").notNull().default("viewer"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertProjectCollaboratorSchema = createInsertSchema(projectCollaborators).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertProjectCollaborator = z.infer<typeof insertProjectCollaboratorSchema>;
+export type ProjectCollaborator = typeof projectCollaborators.$inferSelect;
+
 export const referrals = pgTable("referrals", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   referrerId: varchar("referrer_id").notNull(),
