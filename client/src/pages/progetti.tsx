@@ -19,6 +19,8 @@ import {
   Briefcase,
   BarChart3,
   FolderOpen,
+  Clock,
+  Users,
 } from "lucide-react";
 
 interface PublicProject {
@@ -30,12 +32,14 @@ interface PublicProject {
   shareId: string;
   targetRaise: number | null;
   totalCommitted: number;
+  totalCommitments: number;
   instrument: string | null;
   valuation: number | null;
   valuationType: string | null;
   currency: string;
   createdAt: Date;
   status: string;
+  commitmentDeadline: string | null;
 }
 
 function formatCurrency(cents: number, currency = "EUR"): string {
@@ -90,11 +94,35 @@ function getStageBadgeClass(stage: string | null): string {
   return STAGE_COLORS[stage] || "bg-muted text-muted-foreground";
 }
 
+function useCountdown(deadline: string | null) {
+  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; expired: boolean } | null>(null);
+  useEffect(() => {
+    if (!deadline) return;
+    const target = new Date(deadline).getTime();
+    const calc = () => {
+      const diff = target - Date.now();
+      if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
+      return {
+        days: Math.floor(diff / 86400000),
+        hours: Math.floor((diff % 86400000) / 3600000),
+        minutes: Math.floor((diff % 3600000) / 60000),
+        seconds: Math.floor((diff % 60000) / 1000),
+        expired: false,
+      };
+    };
+    setTimeLeft(calc());
+    const id = setInterval(() => setTimeLeft(calc()), 1000);
+    return () => clearInterval(id);
+  }, [deadline]);
+  return timeLeft;
+}
+
 function ProjectCard({ project, index }: { project: PublicProject; index: number }) {
   const { ref, style } = useScrollReveal(0.1, index % 3 * 100);
   const progress = project.targetRaise && project.targetRaise > 0
     ? Math.min((project.totalCommitted / project.targetRaise) * 100, 100)
     : 0;
+  const timeLeft = useCountdown(project.commitmentDeadline);
 
   return (
     <div ref={ref} style={style}>
@@ -156,6 +184,40 @@ function ProjectCard({ project, index }: { project: PublicProject; index: number
                     {progress.toFixed(0)}%
                   </span>
                 </div>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Users className="w-3 h-3" />
+                    {project.totalCommitments ?? 0} investitori
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {project.commitmentDeadline && timeLeft && (
+              <div className="rounded-lg bg-muted/50 border border-border px-3 py-2" data-testid={`countdown-${project.id}`}>
+                {timeLeft.expired ? (
+                  <div className="flex items-center gap-1.5 text-destructive">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span className="text-xs font-semibold">Raccolta chiusa</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+                    <div className="flex gap-1.5">
+                      {[
+                        { v: timeLeft.days, l: "g" },
+                        { v: timeLeft.hours, l: "h" },
+                        { v: timeLeft.minutes, l: "m" },
+                        { v: timeLeft.seconds, l: "s" },
+                      ].map((u) => (
+                        <span key={u.l} className="text-xs font-semibold tabular-nums">
+                          {String(u.v).padStart(2, '0')}<span className="text-muted-foreground font-normal">{u.l}</span>
+                        </span>
+                      ))}
+                    </div>
+                    <span className="text-[10px] text-muted-foreground ml-auto">rimanenti</span>
+                  </div>
+                )}
               </div>
             )}
 

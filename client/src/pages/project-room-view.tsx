@@ -607,6 +607,65 @@ export default function ProjectRoomViewPage() {
           </p>
         </header>
 
+        {isFunding && (targetRaise > 0 || (room.commitmentDeadline && timeLeft)) && (
+          <Card className="mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-transparent" data-testid="section-funding-hero">
+            <CardContent className="p-5">
+              <div className="flex flex-col md:flex-row md:items-center gap-5">
+                {targetRaise > 0 && (
+                  <div className="flex-1 min-w-0 space-y-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Target className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-semibold text-primary">Raccolta in corso</span>
+                    </div>
+                    <div className="flex items-end gap-3 flex-wrap">
+                      <span className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="hero-committed">{fmt(totalCommitted)}</span>
+                      <span className="text-sm text-muted-foreground mb-1">raccolti su <span className="font-semibold text-foreground" data-testid="hero-target">{fmt(targetRaise)}</span></span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Progress value={progressPct} className="h-2.5" data-testid="hero-progress" />
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>{progressPct}% raggiunto</span>
+                        <span>{room.totalCommitments ?? 0} investitori</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {room.commitmentDeadline && timeLeft && (
+                  <div className={`flex flex-col items-center gap-2 ${targetRaise > 0 ? "md:border-l md:pl-5 md:ml-2 border-border" : ""}`} data-testid="hero-countdown">
+                    {timeLeft.expired ? (
+                      <div className="flex flex-col items-center gap-1">
+                        <Clock className="w-5 h-5 text-destructive" />
+                        <span className="text-sm font-semibold text-destructive">Raccolta chiusa</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+                          <Clock className="w-4 h-4" />
+                          <span className="text-xs font-medium uppercase tracking-wider">Tempo rimanente</span>
+                        </div>
+                        <div className="flex gap-2">
+                          {[
+                            { value: timeLeft.days, label: "giorni" },
+                            { value: timeLeft.hours, label: "ore" },
+                            { value: timeLeft.minutes, label: "min" },
+                            { value: timeLeft.seconds, label: "sec" },
+                          ].map((unit) => (
+                            <div key={unit.label} className="flex flex-col items-center bg-background border border-border rounded-lg px-3 py-2 min-w-[56px] shadow-sm">
+                              <span className="text-xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
+                              <span className="text-[10px] text-muted-foreground uppercase">{unit.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {room.pitchDeckId && room.documents && (() => {
           const deckDoc = room.documents.find(d => d.id === room.pitchDeckId);
           if (!deckDoc || !deckDoc.shareId) return null;

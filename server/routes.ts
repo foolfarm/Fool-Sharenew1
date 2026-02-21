@@ -2498,12 +2498,14 @@ export async function registerRoutes(
             shareId: room.shareId,
             targetRaise: room.targetRaise,
             totalCommitted,
+            totalCommitments: commitments.filter(c => c.status === "soft_committed" || c.status === "confirmed").length,
             instrument: room.instrument,
             valuation: room.valuation,
             valuationType: room.valuationType,
             currency: room.currency,
             createdAt: room.createdAt,
             status: room.status,
+            commitmentDeadline: room.commitmentDeadline,
           };
         })
       );
