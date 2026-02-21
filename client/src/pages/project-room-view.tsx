@@ -928,97 +928,116 @@ export default function ProjectRoomViewPage() {
   return (
     <div className="min-h-screen bg-background">
       {cancelDialog}
-      <div className="max-w-6xl mx-auto px-6 py-8">
-        <header className="mb-6" data-testid="section-header">
-          <div className="flex items-start justify-between gap-4 flex-wrap mb-2">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="text-project-name">
-                {room.name}
-              </h1>
-              {room.oneLiner && (
-                <p className="text-base text-muted-foreground" data-testid="text-one-liner">
-                  {room.oneLiner}
-                </p>
+
+      <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-b from-primary/[0.04] via-background to-background">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.08] via-transparent to-transparent pointer-events-none" />
+        <div className="max-w-6xl mx-auto px-6 pt-12 pb-10 relative z-10">
+          <header className="text-center mb-8" data-testid="section-header">
+            <div className="flex items-center justify-center gap-3 mb-4">
+              {getStatusBadge(room.status)}
+              {room.sector && (
+                <Badge variant="outline" className="text-xs">{room.sector}</Badge>
               )}
             </div>
-            {getStatusBadge(room.status)}
-          </div>
-          <p className="text-sm text-muted-foreground" data-testid="text-owner-name">
-            <Briefcase className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />
-            {room.ownerName}
-            {room.registrationDate && (
-              <span className="ml-2 text-muted-foreground/70">Updated {room.registrationDate}</span>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mb-4" data-testid="text-project-name">
+              {room.name}
+            </h1>
+            {room.oneLiner && (
+              <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light" data-testid="text-one-liner">
+                {room.oneLiner}
+              </p>
             )}
-          </p>
-        </header>
+            <div className="flex items-center justify-center gap-4 mt-5 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <Building2 className="w-4 h-4" />
+                {room.ownerName}
+              </span>
+              {room.stage && (
+                <span className="flex items-center gap-1.5">
+                  <TrendingUp className="w-4 h-4" />
+                  {room.stage}
+                </span>
+              )}
+              {room.website && (
+                <a href={room.website.startsWith("http") ? room.website : `https://${room.website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-foreground transition-colors">
+                  <Globe className="w-4 h-4" />
+                  Website
+                </a>
+              )}
+            </div>
+          </header>
 
-        {isFunding && (targetRaise > 0 || (room.commitmentDeadline && timeLeft)) && (
-          <Card className="mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-transparent" data-testid="section-funding-hero">
-            <CardContent className="p-5">
-              <div className="flex flex-col md:flex-row md:items-center gap-5">
-                {targetRaise > 0 && (
-                  <div className="flex-1 min-w-0 space-y-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Target className="w-4 h-4 text-primary" />
-                      <span className="text-sm font-semibold text-primary">Raccolta in corso</span>
-                    </div>
-                    <div className="flex items-end gap-3 flex-wrap">
-                      <span className="text-2xl sm:text-3xl font-bold tracking-tight" data-testid="hero-committed">{fmt(totalCommitted)}</span>
-                      <span className="text-sm text-muted-foreground mb-1">raccolti su <span className="font-semibold text-foreground" data-testid="hero-target">{fmt(targetRaise)}</span></span>
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="w-full h-3 rounded-full bg-muted overflow-hidden" data-testid="hero-progress">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500"
-                          style={{ width: `${progressPct}%` }}
-                        />
+          {isFunding && (targetRaise > 0 || (room.commitmentDeadline && timeLeft)) && (
+            <Card className="max-w-3xl mx-auto border-primary/20 shadow-lg" data-testid="section-funding-hero">
+              <CardContent className="p-6">
+                <div className="flex flex-col md:flex-row md:items-center gap-6">
+                  {targetRaise > 0 && (
+                    <div className="flex-1 min-w-0 space-y-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Target className="w-4 h-4 text-primary" />
+                        <span className="text-sm font-semibold text-primary">Raccolta in corso</span>
                       </div>
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>{progressPct}% raggiunto</span>
-                        <span>{room.totalCommitments ?? 0} investitori</span>
+                      <div className="flex items-end gap-3 flex-wrap">
+                        <span className="text-3xl sm:text-4xl font-bold tracking-tight" data-testid="hero-committed">{fmt(totalCommitted)}</span>
+                        <span className="text-sm text-muted-foreground mb-1.5">raccolti su <span className="font-semibold text-foreground" data-testid="hero-target">{fmt(targetRaise)}</span></span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="w-full h-3 rounded-full bg-muted overflow-hidden" data-testid="hero-progress">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>{progressPct}% raggiunto</span>
+                          <span>{room.totalCommitments ?? 0} investitori</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {room.commitmentDeadline && timeLeft && (
-                  <div className={`flex flex-col items-center gap-2 rounded-xl px-4 py-3 bg-amber-50 dark:bg-amber-950/30 ${targetRaise > 0 ? "md:border-l md:pl-5 md:ml-2 border-border" : ""}`} data-testid="hero-countdown">
-                    {timeLeft.expired ? (
-                      <div className="flex flex-col items-center gap-1">
-                        <Clock className="w-5 h-5 text-destructive" />
-                        <span className="text-sm font-semibold text-destructive">Raccolta chiusa</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 mb-1">
-                          <span className="relative flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
-                          </span>
-                          <Clock className="w-4 h-4" />
-                          <span className="text-xs font-semibold uppercase tracking-wider">Tempo rimanente</span>
+                  {room.commitmentDeadline && timeLeft && (
+                    <div className={`flex flex-col items-center gap-2 rounded-xl px-4 py-3 bg-amber-50 dark:bg-amber-950/30 ${targetRaise > 0 ? "md:border-l md:pl-6 md:ml-2 border-border" : ""}`} data-testid="hero-countdown">
+                      {timeLeft.expired ? (
+                        <div className="flex flex-col items-center gap-1">
+                          <Clock className="w-5 h-5 text-destructive" />
+                          <span className="text-sm font-semibold text-destructive">Raccolta chiusa</span>
                         </div>
-                        <div className="flex gap-2">
-                          {[
-                            { value: timeLeft.days, label: "giorni" },
-                            { value: timeLeft.hours, label: "ore" },
-                            { value: timeLeft.minutes, label: "min" },
-                            { value: timeLeft.seconds, label: "sec" },
-                          ].map((unit) => (
-                            <div key={unit.label} className="flex flex-col items-center bg-background border border-border rounded-lg px-3 py-2 min-w-[56px] shadow-sm">
-                              <span className="text-2xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
-                              <span className="text-[10px] text-muted-foreground uppercase">{unit.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 mb-1">
+                            <span className="relative flex h-2.5 w-2.5">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75" />
+                              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+                            </span>
+                            <Clock className="w-4 h-4" />
+                            <span className="text-xs font-semibold uppercase tracking-wider">Tempo rimanente</span>
+                          </div>
+                          <div className="flex gap-2">
+                            {[
+                              { value: timeLeft.days, label: "giorni" },
+                              { value: timeLeft.hours, label: "ore" },
+                              { value: timeLeft.minutes, label: "min" },
+                              { value: timeLeft.seconds, label: "sec" },
+                            ].map((unit) => (
+                              <div key={unit.label} className="flex flex-col items-center bg-background border border-border rounded-lg px-3 py-2 min-w-[56px] shadow-sm">
+                                <span className="text-2xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
+                                <span className="text-[10px] text-muted-foreground uppercase">{unit.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-6 py-8">
 
         {room.pitchDeckId && room.documents && (() => {
           const deckDoc = room.documents.find(d => d.id === room.pitchDeckId);
