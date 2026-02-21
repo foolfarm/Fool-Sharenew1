@@ -288,6 +288,9 @@ export const projectRooms = pgTable("project_rooms", {
   folderId: varchar("folder_id").references(() => folders.id, { onDelete: "set null" }), // linked folder for documents
   showCommitments: boolean("show_commitments").notNull().default(true),
   commitmentVisibility: text("commitment_visibility").notNull().default("amount_only"), // full, amount_only, hidden
+  requiresNda: boolean("requires_nda").notNull().default(false),
+  requiresSignature: boolean("requires_signature").notNull().default(false),
+  ndaText: text("nda_text"),
   status: text("status").notNull().default("draft"), // draft, active, closed, funded
   commitmentDeadline: timestamp("commitment_deadline"),
   
@@ -342,6 +345,9 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   pitchDeckId: z.string().nullable().optional(),
   youtubeUrl: z.string().nullable().optional(),
   commitmentDeadline: z.string().nullable().optional(),
+  requiresNda: z.boolean().optional(),
+  requiresSignature: z.boolean().optional(),
+  ndaText: z.string().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;
