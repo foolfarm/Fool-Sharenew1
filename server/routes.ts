@@ -8,7 +8,7 @@ import {
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
 import { sendDocumentInvitation, sendFolderInvitation, sendContactForm } from "./sendgrid";
-import { insertDocumentSchema, signatureRecords, ndaTokens, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema } from "@shared/schema";
+import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
@@ -2553,6 +2553,8 @@ export async function registerRoutes(
         shareId: room.shareId,
         visibility: room.visibility,
         status: room.status,
+        requiresNda: room.requiresNda,
+        requiresSignature: room.requiresSignature,
       };
 
       if (room.visibility === "standard") {
@@ -2572,6 +2574,23 @@ export async function registerRoutes(
         const token = req.query.token as string;
         if (!token || !(await verifyAccessToken(token, room.shareId, "limited"))) {
           return res.json({ ...minimalRoom, requiresEmail: true });
+        }
+      }
+
+      if (room.requiresNda) {
+        const ndaToken = req.query.ndaToken as string;
+        if (!ndaToken) {
+          return res.json({ ...minimalRoom, requiresNdaAcceptance: true, ndaText: room.ndaText });
+        }
+        const validToken = await db.select().from(ndaTokens).where(
+          and(
+            eq(ndaTokens.token, ndaToken),
+            eq(ndaTokens.shareId, room.shareId),
+            gt(ndaTokens.expiresAt, new Date())
+          )
+        ).limit(1);
+        if (validToken.length === 0) {
+          return res.json({ ...minimalRoom, requiresNdaAcceptance: true, ndaText: room.ndaText });
         }
       }
 
@@ -2668,6 +2687,9 @@ export async function registerRoutes(
         shareId: room.shareId,
         showCommitments: room.showCommitments,
         commitmentVisibility: room.commitmentVisibility,
+        requiresNda: room.requiresNda,
+        requiresSignature: room.requiresSignature,
+        ndaText: room.ndaText,
         status: room.status,
         ownerName: owner?.companyName || owner?.firstName || "Unknown",
         folder: folder ? { id: folder.id, name: folder.name, requiresNda: folder.requiresNda, requiresSignature: folder.requiresSignature, shareId: folder.shareId } : null,
@@ -2727,6 +2749,39 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error verifying project room email:", error);
       res.status(500).json({ error: "Failed to verify email" });
+    }
+  });
+
+  app.post("/api/project-rooms/accept-nda/:shareId", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomByShareId(req.params.shareId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (!room.requiresNda) return res.status(400).json({ error: "NDA not required" });
+
+      const { name, email, phone } = req.body;
+      if (!name || !email) return res.status(400).json({ error: "Name and email required" });
+
+      await db.insert(ndaAcceptances).values({
+        shareId: room.shareId,
+        name,
+        email,
+        phone: phone || "",
+        ipAddress: (req.ip || req.headers["x-forwarded-for"] || "unknown") as string,
+      });
+
+      const token = crypto.randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+      await db.insert(ndaTokens).values({
+        token,
+        shareId: room.shareId,
+        expiresAt,
+      });
+
+      res.json({ token });
+    } catch (error) {
+      console.error("Error accepting project room NDA:", error);
+      res.status(500).json({ error: "Failed to accept NDA" });
     }
   });
 
@@ -2795,6 +2850,7 @@ export async function registerRoutes(
         "capDiscount", "minTicket", "maxTicket", "useOfFunds",
         "visibility", "accessPassword", "allowedEmails", "folderId",
         "showCommitments", "commitmentVisibility", "status",
+        "requiresNda", "requiresSignature", "ndaText",
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
         "pitchDeckId", "youtubeUrl", "commitmentDeadline"

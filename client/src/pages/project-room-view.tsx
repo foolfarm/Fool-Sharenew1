@@ -61,6 +61,8 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  ShieldCheck,
+  Phone,
 } from "lucide-react";
 
 function formatCurrency(cents: number, currency: string): string {
@@ -287,6 +289,9 @@ interface PublicProjectRoom {
   pitchDeckId: string | null;
   youtubeUrl: string | null;
   commitmentDeadline?: string | null;
+  requiresNda?: boolean;
+  requiresSignature?: boolean;
+  ndaText?: string | null;
   dbTeamMembers: { id: string; name: string; role: string; experience: string | null; email: string | null; photoUrl: string | null; linkedIn: string | null }[];
 }
 
@@ -301,21 +306,31 @@ export default function ProjectRoomViewPage() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [displayPreference, setDisplayPreference] = useState("anonymous");
-  const [accessGate, setAccessGate] = useState<"none" | "password" | "email" | "auth">("none");
+  const [accessGate, setAccessGate] = useState<"none" | "password" | "email" | "auth" | "nda">("none");
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [gateRoomName, setGateRoomName] = useState("");
   const [gatePassword, setGatePassword] = useState("");
   const [gateEmail, setGateEmail] = useState("");
   const [gateLoading, setGateLoading] = useState(false);
   const [gateError, setGateError] = useState("");
+  const [ndaName, setNdaName] = useState("");
+  const [ndaEmail, setNdaEmail] = useState("");
+  const [ndaPhone, setNdaPhone] = useState("");
+  const [ndaCheckbox, setNdaCheckbox] = useState(false);
+  const [ndaToken, setNdaToken] = useState<string | null>(null);
+  const [ndaPassed, setNdaPassed] = useState(false);
+  const [ndaText, setNdaText] = useState("");
   const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; expired: boolean } | null>(null);
 
   const { data: room, isLoading, error } = useQuery<PublicProjectRoom & { requiresAuth?: boolean; requiresPassword?: boolean; requiresEmail?: boolean }>({
-    queryKey: ["/api/project-rooms/share", shareId, accessToken],
+    queryKey: ["/api/project-rooms/share", shareId, accessToken, ndaToken],
     queryFn: async () => {
-      const url = accessToken 
-        ? `/api/project-rooms/share/${shareId}?token=${accessToken}`
-        : `/api/project-rooms/share/${shareId}`;
+      let url = `/api/project-rooms/share/${shareId}`;
+      const params = new URLSearchParams();
+      if (accessToken) params.set("token", accessToken);
+      if (ndaToken) params.set("ndaToken", ndaToken);
+      const qs = params.toString();
+      if (qs) url += `?${qs}`;
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error("Project room not found");
@@ -330,6 +345,10 @@ export default function ProjectRoomViewPage() {
       } else if (data.requiresEmail) {
         setAccessGate("email");
         setGateRoomName(data.name || "Project Room");
+      } else if (data.requiresNdaAcceptance && !ndaPassed) {
+        setAccessGate("nda");
+        setGateRoomName(data.name || "Project Room");
+        setNdaText(data.ndaText || "");
       } else {
         setAccessGate("none");
       }
@@ -460,6 +479,31 @@ export default function ProjectRoomViewPage() {
     }
   };
 
+  const handleNdaAccept = async () => {
+    if (!ndaName.trim() || !ndaEmail.trim() || !ndaCheckbox) return;
+    setGateLoading(true);
+    setGateError("");
+    try {
+      const res = await fetch(`/api/project-rooms/accept-nda/${shareId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: ndaName, email: ndaEmail, phone: ndaPhone }),
+      });
+      if (!res.ok) {
+        setGateError("Errore nell'accettazione NDA");
+        return;
+      }
+      const data = await res.json();
+      setNdaToken(data.token);
+      setNdaPassed(true);
+      setAccessGate("none");
+    } catch {
+      setGateError("Errore di connessione");
+    } finally {
+      setGateLoading(false);
+    }
+  };
+
   if (!match) return null;
 
   if (isLoading) {
@@ -556,6 +600,84 @@ export default function ProjectRoomViewPage() {
             {gateError && <p className="text-sm text-destructive">{gateError}</p>}
             <Button className="w-full" onClick={handleEmailSubmit} disabled={!gateEmail || gateLoading} data-testid="button-pr-email-submit">
               {gateLoading ? "Verifica..." : "Verifica Email"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessGate === "nda") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="w-full max-w-lg">
+          <div className="text-center mb-6">
+            <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl font-medium mb-2">{gateRoomName}</h1>
+            <p className="text-sm text-muted-foreground">
+              Per accedere a questa Project Room è necessario accettare i termini di riservatezza (NDA).
+            </p>
+          </div>
+
+          {ndaText && (
+            <div className="border rounded-lg p-4 mb-6 max-h-48 overflow-y-auto bg-muted/30">
+              <p className="text-sm whitespace-pre-wrap">{ndaText}</p>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nome e Cognome *</Label>
+              <Input
+                value={ndaName}
+                onChange={(e) => setNdaName(e.target.value)}
+                placeholder="Mario Rossi"
+                data-testid="input-nda-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Email *</Label>
+              <Input
+                type="email"
+                value={ndaEmail}
+                onChange={(e) => setNdaEmail(e.target.value)}
+                placeholder="mario@example.com"
+                data-testid="input-nda-email"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Telefono</Label>
+              <Input
+                type="tel"
+                value={ndaPhone}
+                onChange={(e) => setNdaPhone(e.target.value)}
+                placeholder="+39 333 1234567"
+                data-testid="input-nda-phone"
+              />
+            </div>
+            <div className="flex items-start gap-3 pt-2">
+              <input
+                type="checkbox"
+                id="nda-accept-check"
+                checked={ndaCheckbox}
+                onChange={(e) => setNdaCheckbox(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-gray-300"
+                data-testid="checkbox-nda-accept"
+              />
+              <label htmlFor="nda-accept-check" className="text-sm text-muted-foreground cursor-pointer">
+                Accetto i termini di riservatezza e mi impegno a non divulgare le informazioni contenute in questa Project Room.
+              </label>
+            </div>
+            {gateError && <p className="text-sm text-destructive">{gateError}</p>}
+            <Button
+              className="w-full"
+              onClick={handleNdaAccept}
+              disabled={!ndaName.trim() || !ndaEmail.trim() || !ndaCheckbox || gateLoading}
+              data-testid="button-nda-accept"
+            >
+              {gateLoading ? "Verifica..." : "Accetta e Accedi"}
             </Button>
           </div>
         </div>

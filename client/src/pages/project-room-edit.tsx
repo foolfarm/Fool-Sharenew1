@@ -116,6 +116,9 @@ export default function ProjectRoomEditPage() {
   const [projectType, setProjectType] = useState("funding");
   const [pitchDeckId, setPitchDeckId] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [requiresNda, setRequiresNda] = useState(false);
+  const [requiresSignature, setRequiresSignature] = useState(false);
+  const [ndaText, setNdaText] = useState("");
 
   const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom>({
     queryKey: ["/api/project-rooms", id],
@@ -182,6 +185,9 @@ export default function ProjectRoomEditPage() {
       setProjectType(room.projectType || "funding");
       setPitchDeckId(room.pitchDeckId || "");
       setYoutubeUrl(room.youtubeUrl || "");
+      setRequiresNda(room.requiresNda ?? false);
+      setRequiresSignature(room.requiresSignature ?? false);
+      setNdaText(room.ndaText || "");
       if (room.commitmentDeadline) {
         const d = new Date(room.commitmentDeadline);
         const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -228,6 +234,9 @@ export default function ProjectRoomEditPage() {
         allowedEmails: visibility === "limited" ? allowedEmails : null,
         showCommitments,
         commitmentVisibility,
+        requiresNda,
+        requiresSignature,
+        ndaText: ndaText || null,
         status,
         problem: problem || null,
         solution: solution || null,
@@ -366,6 +375,39 @@ export default function ProjectRoomEditPage() {
           </div>
         </div>
       </header>
+
+      {isEditing && room?.shareId && (
+        <div className="border-b bg-muted/30">
+          <div className="container mx-auto px-6 py-3 max-w-3xl">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <LinkIcon className="h-4 w-4" />
+                <span>Link di condivisione:</span>
+              </div>
+              <div className="flex-1 flex items-center gap-2">
+                <Input
+                  readOnly
+                  value={`${window.location.origin}/p/${room.shareId}`}
+                  className="font-mono text-sm h-8"
+                  data-testid="input-share-link-top"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/p/${room.shareId}`);
+                    toast({ title: "Link copiato!" });
+                  }}
+                  data-testid="button-copy-share-link-top"
+                >
+                  <Copy className="h-4 w-4 mr-1" />
+                  Copia
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="container mx-auto px-6 py-8 max-w-3xl">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -1231,35 +1273,55 @@ export default function ProjectRoomEditPage() {
                 </CardContent>
               </Card>
 
-              {isEditing && room?.shareId && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Link di Condivisione</CardTitle>
-                    <CardDescription>Condividi questo link con gli investitori per dare loro accesso alla tua Project Room.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        readOnly
-                        value={`${window.location.origin}/p/${room.shareId}`}
-                        className="font-mono text-sm"
-                        data-testid="input-share-link"
-                      />
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => {
-                          navigator.clipboard.writeText(`${window.location.origin}/p/${room.shareId}`);
-                          toast({ title: "Link copiato!" });
-                        }}
-                        data-testid="button-copy-share-link"
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
+              <Card>
+                <CardHeader>
+                  <CardTitle>NDA & Sicurezza</CardTitle>
+                  <CardDescription>Richiedi accettazione NDA o firma elettronica ai visitatori.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <Label className="text-base font-medium">Richiedi accettazione NDA</Label>
+                      <p className="text-sm text-muted-foreground">Il visitatore compila un form con nome, email e cellulare e accetta i termini</p>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
+                    <Switch
+                      checked={requiresNda}
+                      onCheckedChange={(v) => {
+                        setRequiresNda(v);
+                        if (!v) setRequiresSignature(false);
+                      }}
+                      data-testid="switch-requires-nda"
+                    />
+                  </div>
+
+                  {requiresNda && (
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <Label className="text-base font-medium">Richiedi firma NDA</Label>
+                        <p className="text-sm text-muted-foreground">Firma elettronica legalmente valida tramite SignatureAPI</p>
+                      </div>
+                      <Switch
+                        checked={requiresSignature}
+                        onCheckedChange={setRequiresSignature}
+                        data-testid="switch-requires-signature"
+                      />
+                    </div>
+                  )}
+
+                  {requiresNda && (
+                    <div className="space-y-2">
+                      <Label>Testo NDA (opzionale)</Label>
+                      <Textarea
+                        value={ndaText}
+                        onChange={(e) => setNdaText(e.target.value)}
+                        placeholder="Inserisci il testo personalizzato dell'NDA..."
+                        rows={4}
+                        data-testid="textarea-nda-text"
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               {projectType === "funding" && (
                 <Card>
