@@ -40,6 +40,121 @@ import featureNdaImg from "../assets/images/feature-nda.png";
 import featureFundraisingImg from "../assets/images/feature-fundraising.png";
 import featureAiAgentImg from "../assets/images/feature-ai-agent.png";
 
+function useScrollReveal({
+  threshold = 0.15,
+  delay = 0,
+  direction = "up" as "up" | "left" | "right",
+} = {}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.unobserve(node);
+        }
+      },
+      { threshold }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [threshold]);
+
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const translateMap = {
+    up: isMobile ? "translateY(20px)" : "translateY(40px)",
+    left: isMobile ? "translateY(20px)" : "translateX(-40px)",
+    right: isMobile ? "translateY(20px)" : "translateX(40px)",
+  };
+
+  const style: React.CSSProperties = {
+    opacity: isVisible ? 1 : 0,
+    transform: isVisible ? "translate(0,0)" : translateMap[direction],
+    transition: `opacity 0.7s cubic-bezier(0.16,1,0.3,1) ${delay}ms, transform 0.7s cubic-bezier(0.16,1,0.3,1) ${delay}ms`,
+  };
+
+  return { ref, style, isVisible };
+}
+
+function ScrollReveal({
+  children,
+  delay = 0,
+  direction = "up" as "up" | "left" | "right",
+  threshold = 0.15,
+  className = "",
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  direction?: "up" | "left" | "right";
+  threshold?: number;
+  className?: string;
+}) {
+  const { ref, style } = useScrollReveal({ delay, direction, threshold });
+  return (
+    <div ref={ref} style={style} className={className}>
+      {children}
+    </div>
+  );
+}
+
+function useParallax(speed = 0.05) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState(0);
+  const isMobileRef = useRef(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      isMobileRef.current = window.innerWidth < 768;
+    };
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+
+    let ticking = false;
+    const handleScroll = () => {
+      if (isMobileRef.current) return;
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(() => {
+          if (ref.current) {
+            const rect = ref.current.getBoundingClientRect();
+            const center = rect.top + rect.height / 2;
+            const viewCenter = window.innerHeight / 2;
+            setOffset((center - viewCenter) * speed);
+          }
+          ticking = false;
+        });
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", checkMobile);
+    };
+  }, [speed]);
+
+  const style: React.CSSProperties = {
+    transform: `translateY(${offset}px)`,
+    willChange: "transform",
+  };
+
+  return { ref, style };
+}
+
+function ParallaxImage({ children, speed = 0.03 }: { children: React.ReactNode; speed?: number }) {
+  const { ref, style } = useParallax(speed);
+  return (
+    <div ref={ref} style={style}>
+      {children}
+    </div>
+  );
+}
+
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
   if (el) {
@@ -666,6 +781,7 @@ export default function LandingPage() {
         <HeroSection user={user} scrollToSection={scrollToSection} />
 
         <section id="upload" className="py-20 px-6">
+          <ScrollReveal>
           <div className="max-w-xl mx-auto">
             <div className="text-center mb-8">
               <h2 className="text-2xl font-semibold mb-2" style={{ letterSpacing: "-0.02em" }}>
@@ -746,6 +862,7 @@ export default function LandingPage() {
               PDF, PowerPoint, Excel, Word - Fino a 50MB
             </p>
           </div>
+          </ScrollReveal>
         </section>
 
         <section className="py-28 px-6">
@@ -766,7 +883,8 @@ export default function LandingPage() {
               {featuredProjects.map((project, index) => {
                 const progressPct = Math.round((project.currentRaise / project.targetRaise) * 100);
                 return (
-                  <Link href={`/showcase/${project.slug}`} key={index} className="block">
+                  <ScrollReveal key={index} delay={index * 150}>
+                  <Link href={`/showcase/${project.slug}`} className="block">
                     <Card className="rounded-md flex flex-col hover-elevate cursor-pointer h-full">
                       <CardContent className="p-6 flex flex-col flex-1">
                         <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
@@ -817,6 +935,7 @@ export default function LandingPage() {
                       </CardContent>
                     </Card>
                   </Link>
+                  </ScrollReveal>
                 );
               })}
             </div>
@@ -848,6 +967,7 @@ export default function LandingPage() {
 
             <div className="space-y-24">
               <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <ScrollReveal direction="left">
                 <div>
                   <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
                     <Lock className="w-6 h-6" />
@@ -878,26 +998,36 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
-                <div className="rounded-md border bg-card/50 p-3">
+                </ScrollReveal>
+                <ScrollReveal direction="right" delay={150}>
+                <ParallaxImage>
+                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureSecurityImg}
                     alt="Condivisione documenti sicura"
-                    className="w-full rounded-md"
+                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-security"
                   />
                 </div>
+                </ParallaxImage>
+                </ScrollReveal>
               </div>
 
               <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <div className="order-2 lg:order-1 rounded-md border bg-card/50 p-3">
+                <ScrollReveal direction="left" delay={150} className="order-2 lg:order-1">
+                <ParallaxImage>
+                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureAnalyticsImg}
                     alt="Analytics avanzati per documenti"
-                    className="w-full rounded-md"
+                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-analytics"
                   />
                 </div>
-                <div className="order-1 lg:order-2">
+                </ParallaxImage>
+                </ScrollReveal>
+                <ScrollReveal direction="right" className="order-1 lg:order-2">
+                <div>
                   <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
                     <BarChart3 className="w-6 h-6" />
                   </div>
@@ -923,9 +1053,11 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
+                </ScrollReveal>
               </div>
 
               <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <ScrollReveal direction="left">
                 <div>
                   <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
                     <FolderOpen className="w-6 h-6" />
@@ -956,26 +1088,36 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
-                <div className="rounded-md border bg-card/50 p-3">
+                </ScrollReveal>
+                <ScrollReveal direction="right" delay={150}>
+                <ParallaxImage>
+                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureDataroomImg}
                     alt="Data room per organizzazione documenti"
-                    className="w-full rounded-md"
+                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-dataroom"
                   />
                 </div>
+                </ParallaxImage>
+                </ScrollReveal>
               </div>
 
               <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <div className="order-2 lg:order-1 rounded-md border bg-card/50 p-3">
+                <ScrollReveal direction="left" delay={150} className="order-2 lg:order-1">
+                <ParallaxImage>
+                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureNdaImg}
                     alt="Firma NDA digitale legalmente vincolante"
-                    className="w-full rounded-md"
+                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-nda"
                   />
                 </div>
-                <div className="order-1 lg:order-2">
+                </ParallaxImage>
+                </ScrollReveal>
+                <ScrollReveal direction="right" className="order-1 lg:order-2">
+                <div>
                   <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
                     <PenTool className="w-6 h-6" />
                   </div>
@@ -1001,9 +1143,11 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
+                </ScrollReveal>
               </div>
 
               <div className="grid lg:grid-cols-2 gap-12 items-center">
+                <ScrollReveal direction="left">
                 <div>
                   <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
                     <Rocket className="w-6 h-6" />
@@ -1046,17 +1190,23 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
-                <div className="rounded-md border bg-card/50 p-3">
+                </ScrollReveal>
+                <ScrollReveal direction="right" delay={150}>
+                <ParallaxImage>
+                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureFundraisingImg}
                     alt="Project Room e Fundraising OS"
-                    className="w-full rounded-md"
+                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-fundraising"
                   />
                 </div>
+                </ParallaxImage>
+                </ScrollReveal>
               </div>
 
               <div className="grid lg:grid-cols-2 gap-12 items-center mt-20">
+                <ScrollReveal direction="left">
                 <div>
                   <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
                     <Bot className="w-6 h-6" />
@@ -1088,14 +1238,19 @@ export default function LandingPage() {
                     </li>
                   </ul>
                 </div>
-                <div className="rounded-md border bg-card/50 p-3">
+                </ScrollReveal>
+                <ScrollReveal direction="right" delay={150}>
+                <ParallaxImage>
+                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureAiAgentImg}
                     alt="AI Agent Integrato"
-                    className="w-full rounded-md"
+                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-ai-agent"
                   />
                 </div>
+                </ParallaxImage>
+                </ScrollReveal>
               </div>
             </div>
           </div>
@@ -1113,6 +1268,7 @@ export default function LandingPage() {
             <div className="grid md:grid-cols-3 gap-8 relative">
               <div className="hidden md:block absolute top-10 left-[20%] right-[20%] h-px bg-border" />
 
+              <ScrollReveal delay={0}>
               <div className="text-center relative">
                 <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
                   1
@@ -1122,7 +1278,9 @@ export default function LandingPage() {
                   Trascina il tuo documento o selezionalo dal dispositivo
                 </p>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal delay={150}>
               <div className="text-center relative">
                 <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
                   2
@@ -1132,7 +1290,9 @@ export default function LandingPage() {
                   Imposta visibilita, permessi e richiedi firma NDA
                 </p>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal delay={300}>
               <div className="text-center relative">
                 <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
                   3
@@ -1142,6 +1302,7 @@ export default function LandingPage() {
                   Ottieni il link e monitora visualizzazioni e download
                 </p>
               </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
@@ -1166,7 +1327,8 @@ export default function LandingPage() {
               {trustPoints.map((point, index) => {
                 const Icon = point.icon;
                 return (
-                  <Card key={index} className="rounded-md text-center">
+                  <ScrollReveal key={index} delay={index * 100}>
+                  <Card className="rounded-md text-center transition-all duration-300 md:hover:scale-[1.03] md:hover:shadow-lg">
                     <CardContent className="p-6">
                       <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center mx-auto mb-4">
                         <Icon className="w-5 h-5" />
@@ -1175,6 +1337,7 @@ export default function LandingPage() {
                       <p className="text-xs text-muted-foreground leading-relaxed">{point.description}</p>
                     </CardContent>
                   </Card>
+                  </ScrollReveal>
                 );
               })}
             </div>
@@ -1197,7 +1360,8 @@ export default function LandingPage() {
             </div>
 
             <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto items-start">
-              <Card className="rounded-md">
+              <ScrollReveal delay={0}>
+              <Card className="rounded-md transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
                 <CardContent className="p-7">
                   <div className="mb-6">
                     <h3 className="font-semibold text-lg">Free</h3>
@@ -1231,8 +1395,10 @@ export default function LandingPage() {
                   </Link>
                 </CardContent>
               </Card>
+              </ScrollReveal>
 
-              <Card className="rounded-md">
+              <ScrollReveal delay={150}>
+              <Card className="rounded-md transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
                 <CardContent className="p-7">
                   <div className="mb-6">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -1262,8 +1428,10 @@ export default function LandingPage() {
                   </Link>
                 </CardContent>
               </Card>
+              </ScrollReveal>
 
-              <Card className="rounded-md ring-2 ring-foreground relative">
+              <ScrollReveal delay={300}>
+              <Card className="rounded-md ring-2 ring-foreground relative transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <Badge variant="default">Consigliato</Badge>
                 </div>
@@ -1296,12 +1464,14 @@ export default function LandingPage() {
                   </Link>
                 </CardContent>
               </Card>
+              </ScrollReveal>
             </div>
           </div>
         </section>
 
         <section className="py-28 px-6">
           <div className="max-w-5xl mx-auto">
+            <ScrollReveal>
             <div className="text-center mb-10">
               <Badge variant="secondary" className="mb-4">Tecnologia Brevettata IT / EU / USA</Badge>
               <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
@@ -1313,8 +1483,10 @@ export default function LandingPage() {
                 Scopri Fragmentalis: la tecnologia brevettata con Polverizzazione del Dato, Sicurezza Quantum Resistant e zero compromessi. Resistente al 99% di attacchi hacker.
               </p>
             </div>
+            </ScrollReveal>
 
             <div className="grid md:grid-cols-2 gap-6">
+              <ScrollReveal delay={0}>
               <div className="rounded-2xl overflow-hidden" style={{ background: "linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%)" }}>
                 <div className="p-8 sm:p-10">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400/80 mb-6">Tecnologia</p>
@@ -1345,7 +1517,9 @@ export default function LandingPage() {
                   </a>
                 </div>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal delay={200}>
               <div className="rounded-2xl overflow-hidden" style={{ background: "linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%)" }}>
                 <div className="p-8 sm:p-10 flex flex-col h-full">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400/80 mb-6">Mobile Communicator</p>
@@ -1374,6 +1548,7 @@ export default function LandingPage() {
                   </div>
                 </div>
               </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
@@ -1385,6 +1560,7 @@ export default function LandingPage() {
               background: "radial-gradient(ellipse 60% 50% at 50% 50%, hsl(var(--primary) / 0.04), transparent 70%)",
             }}
           />
+          <ScrollReveal>
           <div className="relative max-w-3xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
               Pronto a condividere
@@ -1401,9 +1577,11 @@ export default function LandingPage() {
               </Button>
             </Link>
           </div>
+          </ScrollReveal>
         </section>
 
         <section id="contatti" className="py-28 px-6 bg-muted/20">
+          <ScrollReveal>
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-12">
               <Badge variant="secondary" className="mb-4">Contatti</Badge>
@@ -1535,9 +1713,11 @@ export default function LandingPage() {
               </Card>
             )}
           </div>
+          </ScrollReveal>
         </section>
       </main>
 
+      <ScrollReveal threshold={0.05}>
       <footer className="border-t py-16 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
@@ -1622,6 +1802,7 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+      </ScrollReveal>
     </div>
   );
 }
