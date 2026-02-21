@@ -91,6 +91,7 @@ export default function ProjectRoomEditPage() {
   const [minTicket, setMinTicket] = useState("");
   const [maxTicket, setMaxTicket] = useState("");
   const [useOfFunds, setUseOfFunds] = useState<UseOfFundsItem[]>([]);
+  const [commitmentDeadline, setCommitmentDeadline] = useState("");
 
   const [problem, setProblem] = useState("");
   const [solution, setSolution] = useState("");
@@ -181,6 +182,13 @@ export default function ProjectRoomEditPage() {
       setProjectType(room.projectType || "funding");
       setPitchDeckId(room.pitchDeckId || "");
       setYoutubeUrl(room.youtubeUrl || "");
+      if (room.commitmentDeadline) {
+        const d = new Date(room.commitmentDeadline);
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+        setCommitmentDeadline(local.toISOString().slice(0, 16));
+      } else {
+        setCommitmentDeadline("");
+      }
     }
   }, [room, isEditing]);
 
@@ -233,6 +241,7 @@ export default function ProjectRoomEditPage() {
         currency,
         projectType,
         pitchDeckId: pitchDeckId || null,
+        commitmentDeadline: commitmentDeadline ? new Date(commitmentDeadline).toISOString() : null,
         youtubeUrl: youtubeUrl || null,
       };
 
@@ -903,6 +912,20 @@ export default function ProjectRoomEditPage() {
                         data-testid="input-max-ticket"
                       />
                     </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-2">
+                    <Label htmlFor="commitmentDeadline">Commitment Deadline</Label>
+                    <p className="text-sm text-muted-foreground">Set a deadline for investors to submit soft commitments.</p>
+                    <Input
+                      id="commitmentDeadline"
+                      type="datetime-local"
+                      value={commitmentDeadline}
+                      onChange={(e) => setCommitmentDeadline(e.target.value)}
+                      data-testid="input-commitment-deadline"
+                    />
                   </div>
                 </CardContent>
               </Card>

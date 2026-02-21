@@ -2601,6 +2601,7 @@ export async function registerRoutes(
         useOfFunds: room.useOfFunds,
         pitchDeckId: room.pitchDeckId ?? null,
         youtubeUrl: room.youtubeUrl ?? null,
+        commitmentDeadline: room.commitmentDeadline ? room.commitmentDeadline.toISOString() : null,
         shareId: room.shareId,
         showCommitments: room.showCommitments,
         commitmentVisibility: room.commitmentVisibility,
@@ -2727,7 +2728,7 @@ export async function registerRoutes(
         "showCommitments", "commitmentVisibility", "status",
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
-        "pitchDeckId", "youtubeUrl"
+        "pitchDeckId", "youtubeUrl", "commitmentDeadline"
       ];
       const updateData: Record<string, any> = {};
       for (const key of allowedFields) {
@@ -2765,6 +2766,9 @@ export async function registerRoutes(
       const room = await storage.getProjectRoomByShareId(req.params.shareId);
       if (!room) return res.status(404).json({ error: "Project room not found" });
       if (room.status !== "active") return res.status(400).json({ error: "Project room is not accepting commitments" });
+      if (room.commitmentDeadline && new Date(room.commitmentDeadline) < new Date()) {
+        return res.status(400).json({ error: "The commitment deadline has passed" });
+      }
 
       const data = insertProjectCommitmentSchema.parse({
         ...req.body,

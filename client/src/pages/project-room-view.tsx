@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useRoute, Link } from "wouter";
@@ -52,6 +52,7 @@ import {
   Calendar,
   Mail,
   Building2,
+  Clock,
 } from "lucide-react";
 
 function formatCurrency(cents: number, currency: string): string {
@@ -170,6 +171,7 @@ interface PublicProjectRoom {
   totalCommitments?: number;
   pitchDeckId: string | null;
   youtubeUrl: string | null;
+  commitmentDeadline?: string | null;
   dbTeamMembers: { id: string; name: string; role: string; experience: string | null; email: string | null; photoUrl: string | null; linkedIn: string | null }[];
 }
 
@@ -191,6 +193,7 @@ export default function ProjectRoomViewPage() {
   const [gateEmail, setGateEmail] = useState("");
   const [gateLoading, setGateLoading] = useState(false);
   const [gateError, setGateError] = useState("");
+  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; expired: boolean } | null>(null);
 
   const { data: room, isLoading, error } = useQuery<PublicProjectRoom & { requiresAuth?: boolean; requiresPassword?: boolean; requiresEmail?: boolean }>({
     queryKey: ["/api/project-rooms/share", shareId, accessToken],
@@ -221,6 +224,33 @@ export default function ProjectRoomViewPage() {
     retry: false,
   });
 
+  useEffect(() => {
+    if (!room?.commitmentDeadline) return;
+    const deadline = new Date(room.commitmentDeadline).getTime();
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diff = deadline - now;
+      if (diff <= 0) {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, expired: true });
+        return;
+      }
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / (1000 * 60)) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+        expired: false,
+      });
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [room?.commitmentDeadline]);
+
+  const isDeadlineExpired = timeLeft?.expired === true;
+
   const commitMutation = useMutation({
     mutationFn: async () => {
       const amountCents = Math.round(parseFloat(amount) * 100);
@@ -248,6 +278,10 @@ export default function ProjectRoomViewPage() {
   });
 
   const handleSubmitCommitment = () => {
+    if (isDeadlineExpired) {
+      toast({ title: "Deadline scaduta", description: "Il termine per i soft commitment è scaduto.", variant: "destructive" });
+      return;
+    }
     if (!investorName.trim() || !investorEmail.trim() || !amount.trim()) {
       toast({ title: "Missing fields", description: "Please fill in all required fields.", variant: "destructive" });
       return;
@@ -455,7 +489,7 @@ export default function ProjectRoomViewPage() {
   const commitDialog = (
     <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" data-testid="button-interested">
+        <Button size="sm" data-testid="button-interested" disabled={isDeadlineExpired}>
           <DollarSign className="w-4 h-4 mr-1" />
           I'm Interested
         </Button>
@@ -537,7 +571,7 @@ export default function ProjectRoomViewPage() {
           </Button>
           <Button
             onClick={handleSubmitCommitment}
-            disabled={commitMutation.isPending}
+            disabled={commitMutation.isPending || isDeadlineExpired}
             data-testid="button-submit-commit"
           >
             {commitMutation.isPending ? "Submitting..." : "Submit Interest"}
@@ -896,6 +930,36 @@ export default function ProjectRoomViewPage() {
                           <span className="text-sm font-semibold" data-testid="text-progress-pct">{progressPct}%</span>
                         </div>
                         <Progress value={progressPct} className="h-2" data-testid="progress-funding" />
+                        {room.commitmentDeadline && timeLeft && (
+                          <div className="mt-4" data-testid="section-deadline-countdown">
+                            {timeLeft.expired ? (
+                              <div className="flex items-center gap-2 text-destructive">
+                                <Clock className="w-4 h-4" />
+                                <span className="text-sm font-medium">Soft commitment chiusi</span>
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                                  <Clock className="w-4 h-4" />
+                                  <span className="text-sm font-medium">Scadenza soft commitment</span>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  {[
+                                    { value: timeLeft.days, label: "giorni" },
+                                    { value: timeLeft.hours, label: "ore" },
+                                    { value: timeLeft.minutes, label: "min" },
+                                    { value: timeLeft.seconds, label: "sec" },
+                                  ].map((unit) => (
+                                    <div key={unit.label} className="flex flex-col items-center bg-muted rounded-lg px-3 py-2 min-w-[60px]">
+                                      <span className="text-lg font-bold tabular-nums">{String(unit.value).padStart(2, '0')}</span>
+                                      <span className="text-xs text-muted-foreground">{unit.label}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 

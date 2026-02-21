@@ -289,6 +289,7 @@ export const projectRooms = pgTable("project_rooms", {
   showCommitments: boolean("show_commitments").notNull().default(true),
   commitmentVisibility: text("commitment_visibility").notNull().default("amount_only"), // full, amount_only, hidden
   status: text("status").notNull().default("draft"), // draft, active, closed, funded
+  commitmentDeadline: timestamp("commitment_deadline"),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -340,6 +341,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   folderId: z.string().nullable().optional(),
   pitchDeckId: z.string().nullable().optional(),
   youtubeUrl: z.string().nullable().optional(),
+  commitmentDeadline: z.string().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;
