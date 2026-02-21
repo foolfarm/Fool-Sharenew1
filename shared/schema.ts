@@ -305,9 +305,12 @@ export const projectCommitments = pgTable("project_commitments", {
   investorEmail: text("investor_email").notNull(),
   amount: integer("amount").notNull(), // in cents
   note: text("note"),
-  status: text("status").notNull().default("interested"), // interested, soft_committed, confirmed
+  status: text("status").notNull().default("interested"), // interested, soft_committed, confirmed, cancelled
   displayPreference: text("display_preference").notNull().default("anonymous"), // full_name, anonymous, founder_only
   ipAddress: text("ip_address"),
+  cancellationToken: text("cancellation_token"),
+  cancellationReason: text("cancellation_reason"),
+  cancelledAt: timestamp("cancelled_at"),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -357,6 +360,9 @@ export const insertProjectCommitmentSchema = createInsertSchema(projectCommitmen
   id: true,
   createdAt: true,
   updatedAt: true,
+  cancellationToken: true,
+  cancellationReason: true,
+  cancelledAt: true,
 }).extend({
   status: z.enum(["interested", "soft_committed", "confirmed"]).optional(),
   displayPreference: z.enum(["full_name", "anonymous", "founder_only"]).optional(),
