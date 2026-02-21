@@ -743,6 +743,9 @@ export default function LandingPage() {
               <Link href="/progetti" className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="nav-progetti">
                 Progetti in Funding
               </Link>
+              <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="nav-community">
+                Community
+              </Link>
               <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="nav-streamsafer">
                 StreamSafer
               </Link>
@@ -1813,6 +1816,11 @@ export default function LandingPage() {
                 <li>
                   <Link href="/progetti" className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="footer-link-progetti">
                     Progetti in Funding
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-community">
+                    Community
                   </Link>
                 </li>
                 <li>
