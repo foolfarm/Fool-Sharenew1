@@ -40,6 +40,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import {
   FileText,
   Plus,
   Search,
@@ -80,6 +90,7 @@ import {
   LayoutGrid,
   List,
   Users,
+  Loader2,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -183,6 +194,40 @@ export default function DashboardPage() {
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
   const [replaceDoc, setReplaceDoc] = useState<{id: string, title: string} | null>(null);
+  const [settingsRoom, setSettingsRoom] = useState<ProjectRoom | null>(null);
+  const [settingsVisibility, setSettingsVisibility] = useState("standard");
+  const [settingsRequiresNda, setSettingsRequiresNda] = useState(false);
+  const [settingsRequiresSignature, setSettingsRequiresSignature] = useState(false);
+  const [settingsAccessPassword, setSettingsAccessPassword] = useState("");
+
+  const saveRoomSettingsMutation = useMutation({
+    mutationFn: async () => {
+      if (!settingsRoom) return;
+      const res = await apiRequest("PATCH", `/api/project-rooms/${settingsRoom.id}`, {
+        visibility: settingsVisibility,
+        requiresNda: settingsRequiresNda,
+        requiresSignature: settingsRequiresSignature && settingsRequiresNda,
+        accessPassword: settingsVisibility === "private" ? settingsAccessPassword : null,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms"] });
+      setSettingsRoom(null);
+      toast({ title: "Salvato", description: "Impostazioni di condivisione aggiornate." });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile salvare le impostazioni.", variant: "destructive" });
+    },
+  });
+
+  const openRoomSettings = (room: ProjectRoom) => {
+    setSettingsVisibility(room.visibility || "standard");
+    setSettingsRequiresNda(room.requiresNda ?? false);
+    setSettingsRequiresSignature(room.requiresSignature ?? false);
+    setSettingsAccessPassword(room.accessPassword || "");
+    setSettingsRoom(room);
+  };
 
   type DocumentWithTags = Document & { tags?: Tag[] };
   const { data: documents, isLoading: docsLoading } = useQuery<DocumentWithTags[]>({
@@ -740,6 +785,19 @@ export default function DashboardPage() {
                     </div>
                   )}
                   <div className="flex items-center gap-2 mt-3">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openRoomSettings(room);
+                      }}
+                      data-testid={`button-settings-project-${room.id}`}
+                    >
+                      <Settings className="w-3 h-3 mr-1" />
+                      Impostazioni
+                    </Button>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -1644,6 +1702,85 @@ export default function DashboardPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={!!settingsRoom} onOpenChange={(open) => { if (!open) setSettingsRoom(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Impostazioni di Condivisione</DialogTitle>
+            <DialogDescription>
+              Configura visibilita e sicurezza per {settingsRoom?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
+              <Label className="text-sm font-semibold">Visibilita</Label>
+              <Select value={settingsVisibility} onValueChange={setSettingsVisibility}>
+                <SelectTrigger data-testid="select-room-visibility">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standard">Standard</SelectItem>
+                  <SelectItem value="public">Pubblico - Chiunque con il link</SelectItem>
+                  <SelectItem value="private">Privato - Protetto da password</SelectItem>
+                  <SelectItem value="limited">Accesso limitato - Solo email autorizzate</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {settingsVisibility === "private" && (
+              <div className="space-y-2">
+                <Label>Password di accesso</Label>
+                <Input
+                  type="password"
+                  value={settingsAccessPassword}
+                  onChange={(e) => setSettingsAccessPassword(e.target.value)}
+                  placeholder="Inserisci password..."
+                  data-testid="input-room-access-password"
+                />
+              </div>
+            )}
+            <div className="space-y-4 border-t pt-4">
+              <Label className="text-sm font-semibold">NDA & Sicurezza</Label>
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div className="space-y-0.5 pr-4">
+                  <p className="text-sm font-medium">Richiedi accettazione NDA</p>
+                  <p className="text-xs text-muted-foreground">Il visitatore compila un form con nome, email e cellulare e accetta i termini</p>
+                </div>
+                <Switch
+                  checked={settingsRequiresNda}
+                  onCheckedChange={setSettingsRequiresNda}
+                  data-testid="switch-room-requires-nda"
+                />
+              </div>
+              {settingsRequiresNda && (
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5 pr-4">
+                    <p className="text-sm font-medium">Richiedi firma elettronica</p>
+                    <p className="text-xs text-muted-foreground">Il visitatore deve firmare elettronicamente l'NDA</p>
+                  </div>
+                  <Switch
+                    checked={settingsRequiresSignature}
+                    onCheckedChange={setSettingsRequiresSignature}
+                    data-testid="switch-room-requires-signature"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSettingsRoom(null)} data-testid="button-cancel-room-settings">
+              Annulla
+            </Button>
+            <Button
+              onClick={() => saveRoomSettingsMutation.mutate()}
+              disabled={saveRoomSettingsMutation.isPending}
+              data-testid="button-save-room-settings"
+            >
+              {saveRoomSettingsMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Salva
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
