@@ -568,11 +568,11 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6">
           <div className="flex items-center justify-between h-14 gap-4">
             <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
 
-            <div className="flex-1 max-w-sm">
+            <div className="hidden sm:block flex-1 max-w-sm">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -591,6 +591,7 @@ export default function DashboardPage() {
                 variant="outline"
                 onClick={() => navigate("/pricing")}
                 data-testid="button-upgrade"
+                className="hidden sm:flex"
               >
                 <Crown className="w-3.5 h-3.5 mr-1.5" />
                 {user?.subscriptionStatus === "premium" ? "Passa a Project Room" : "Passa a Premium"}
@@ -619,8 +620,8 @@ export default function DashboardPage() {
                 onClick={() => navigate("/utenti")}
                 data-testid="button-directory"
               >
-                <Users className="w-4 h-4 mr-1.5" />
-                Community
+                <Users className="w-4 h-4 sm:mr-1.5" />
+                <span className="hidden sm:inline">Community</span>
               </Button>
               <Button
                 size="icon"
@@ -645,7 +646,7 @@ export default function DashboardPage() {
 
       {isTrialActive && user?.subscriptionExpiresAt && (
         <div className="bg-primary/10 border-b">
-          <div className="max-w-7xl mx-auto px-6 py-3 flex items-center gap-3">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center gap-3">
             <Clock className="w-4 h-4 text-primary shrink-0" />
             <p className="text-sm" data-testid="text-trial-banner">
               Benvenuto! Hai{" "}
@@ -658,8 +659,8 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <div className="flex items-center gap-2">
             {currentFolder ? (
               <>
@@ -679,7 +680,7 @@ export default function DashboardPage() {
               <h1 className="text-lg font-medium">Documenti</h1>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {!currentFolderId && hasProjectRoom && (
               <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
                 <Briefcase className="w-4 h-4 mr-1" />
@@ -784,7 +785,7 @@ export default function DashboardPage() {
                       )}
                     </div>
                   )}
-                  <div className="flex items-center gap-2 mt-3">
+                  <div className="flex items-center gap-2 mt-3 flex-wrap">
                     <Button
                       size="sm"
                       variant="ghost"
@@ -795,8 +796,8 @@ export default function DashboardPage() {
                       }}
                       data-testid={`button-settings-project-${room.id}`}
                     >
-                      <Settings className="w-3 h-3 mr-1" />
-                      Impostazioni
+                      <Settings className="w-3 h-3 sm:mr-1" />
+                      <span className="hidden sm:inline">Impostazioni</span>
                     </Button>
                     <Button
                       size="sm"
@@ -810,8 +811,8 @@ export default function DashboardPage() {
                       }}
                       data-testid={`button-copy-project-link-${room.id}`}
                     >
-                      <Share2 className="w-3 h-3 mr-1" />
-                      Copia link
+                      <Share2 className="w-3 h-3 sm:mr-1" />
+                      <span className="hidden sm:inline">Copia link</span>
                     </Button>
                     <Button
                       size="sm"
@@ -823,8 +824,8 @@ export default function DashboardPage() {
                       }}
                       data-testid={`button-view-project-${room.id}`}
                     >
-                      <ExternalLink className="w-3 h-3 mr-1" />
-                      Anteprima
+                      <ExternalLink className="w-3 h-3 sm:mr-1" />
+                      <span className="hidden sm:inline">Anteprima</span>
                     </Button>
                   </div>
                 </div>
@@ -943,7 +944,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="flex items-center gap-3 mb-4 flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 sm:flex-wrap">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Stato:</span>
@@ -1258,7 +1259,7 @@ export default function DashboardPage() {
 
             {/* Current folder info bar */}
             {currentFolder && (
-              <div className="flex items-center gap-2 mb-4 p-3 bg-muted/50 rounded-lg">
+              <div className="flex items-center gap-2 mb-4 p-3 bg-muted/50 rounded-lg flex-wrap">
                 <Button
                   size="sm"
                   variant="outline"
@@ -1269,8 +1270,8 @@ export default function DashboardPage() {
                   }}
                   data-testid="button-share-current-folder"
                 >
-                  <Share2 className="w-4 h-4 mr-1" />
-                  Condividi cartella
+                  <Share2 className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Condividi cartella</span>
                 </Button>
                 <Button
                   size="sm"
@@ -1278,8 +1279,8 @@ export default function DashboardPage() {
                   onClick={() => window.open(`/f/${currentFolder.shareId}`, "_blank")}
                   data-testid="button-preview-folder"
                 >
-                  <ExternalLink className="w-4 h-4 mr-1" />
-                  Anteprima
+                  <ExternalLink className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Anteprima</span>
                 </Button>
                 <Button
                   size="sm"
@@ -1287,8 +1288,8 @@ export default function DashboardPage() {
                   onClick={() => handleEditFolder(currentFolder)}
                   data-testid="button-edit-current-folder"
                 >
-                  <Settings className="w-4 h-4 mr-1" />
-                  Impostazioni cartella
+                  <Settings className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Impostazioni cartella</span>
                 </Button>
                 <span className="text-sm text-muted-foreground">
                   I documenti ereditano: {currentFolder.visibility === "standard" ? "Standard" : currentFolder.visibility === "public" ? "Pubblico" : currentFolder.visibility === "private" ? "Privato" : "Limitato"}

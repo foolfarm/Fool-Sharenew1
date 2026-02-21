@@ -28,6 +28,8 @@ import {
   Eye,
   Users,
   Zap,
+  Menu,
+  X,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -510,6 +512,7 @@ export default function LandingPage() {
   const [contactPrivacy, setContactPrivacy] = useState(false);
   const [contactSending, setContactSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -697,7 +700,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
-        <div className="max-w-6xl mx-auto px-6">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6">
           <div className="flex items-center justify-between h-16 gap-4">
             <FoolShareLogo size="md" linkTo="/" />
 
@@ -741,7 +744,16 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="md:hidden"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                data-testid="button-mobile-menu"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </Button>
               <ThemeToggle />
               {user ? (
                 <Link href="/dashboard">
@@ -768,6 +780,49 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t bg-background/95 backdrop-blur-md">
+            <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col gap-3">
+              <button
+                onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setMobileMenuOpen(false); }}
+                className="text-sm text-muted-foreground text-left py-2"
+                data-testid="mobile-nav-home"
+              >
+                Home
+              </button>
+              <button
+                onClick={() => { scrollToSection("funzionalita"); setMobileMenuOpen(false); }}
+                className="text-sm text-muted-foreground text-left py-2"
+                data-testid="mobile-nav-funzionalita"
+              >
+                Funzionalita
+              </button>
+              <button
+                onClick={() => { scrollToSection("prezzi"); setMobileMenuOpen(false); }}
+                className="text-sm text-muted-foreground text-left py-2"
+                data-testid="mobile-nav-prezzi"
+              >
+                Prezzi
+              </button>
+              <button
+                onClick={() => { scrollToSection("sicurezza"); setMobileMenuOpen(false); }}
+                className="text-sm text-muted-foreground text-left py-2"
+                data-testid="mobile-nav-sicurezza"
+              >
+                Sicurezza
+              </button>
+              <Link href="/progetti" onClick={() => setMobileMenuOpen(false)} className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }} data-testid="mobile-nav-progetti">
+                Progetti in Funding
+              </Link>
+              <Link href="/utenti" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-community">
+                Community
+              </Link>
+              <Link href="/contattaci" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-contattaci">
+                Contattaci
+              </Link>
+            </div>
+          </div>
+        )}
       </nav>
 
       <main>
