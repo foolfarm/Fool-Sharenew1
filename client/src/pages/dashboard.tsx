@@ -74,6 +74,8 @@ import {
   Clock,
   Crown,
   Eye,
+  Lock,
+  ShieldCheck,
   RefreshCw,
   LayoutGrid,
   List,
@@ -702,6 +704,39 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
                       <Target className="w-3 h-3" />
                       <span>{new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(room.targetRaise / 100)}</span>
+                    </div>
+                  )}
+                  {(room.visibility !== "standard" || room.requiresNda || room.requiresSignature) && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
+                      {room.visibility === "public" && (
+                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          <Eye className="w-3 h-3" />
+                          Pubblico
+                        </span>
+                      )}
+                      {room.visibility === "private" && (
+                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          <Lock className="w-3 h-3" />
+                          Privato
+                        </span>
+                      )}
+                      {room.visibility === "limited" && (
+                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          <Lock className="w-3 h-3" />
+                          Accesso limitato
+                        </span>
+                      )}
+                      {room.requiresNda && (
+                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          <ShieldCheck className="w-3 h-3" />
+                          NDA richiesto
+                        </span>
+                      )}
+                      {room.requiresSignature && (
+                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          Firma richiesta
+                        </span>
+                      )}
                     </div>
                   )}
                   <div className="flex items-center gap-2 mt-3">

@@ -38,6 +38,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   FileText,
   Lock,
   ExternalLink,
@@ -63,7 +69,11 @@ import {
   ChevronRight,
   ShieldCheck,
   Phone,
+  Share2,
+  Copy,
+  Check,
 } from "lucide-react";
+import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
 function formatCurrency(cents: number, currency: string): string {
   const currencyMap: Record<string, string> = { EUR: "de-DE", USD: "en-US", GBP: "en-GB", CHF: "de-CH" };
@@ -327,6 +337,7 @@ export default function ProjectRoomViewPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelToken, setCancelToken] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const searchParams = new URLSearchParams(window.location.search);
   const brokerRef = searchParams.get("ref") || "";
@@ -936,6 +947,71 @@ export default function ProjectRoomViewPage() {
       <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-b from-primary/[0.04] via-background to-background">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.08] via-transparent to-transparent pointer-events-none" />
         <div className="max-w-6xl mx-auto px-6 pt-12 pb-10 relative z-10">
+          <div className="absolute top-4 right-4 z-20">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" data-testid="button-share-project">
+                  <Share2 className="w-4 h-4 mr-1.5" />
+                  Condividi
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem
+                  onClick={() => {
+                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    navigator.clipboard.writeText(pageUrl);
+                    setLinkCopied(true);
+                    toast({ title: "Link copiato" });
+                    setTimeout(() => setLinkCopied(false), 2000);
+                  }}
+                  data-testid="button-share-copy"
+                >
+                  {linkCopied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                  Copia link
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`, "_blank");
+                  }}
+                  data-testid="button-share-linkedin"
+                >
+                  <SiLinkedin className="w-4 h-4 mr-2" />
+                  LinkedIn
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(room.name + ' - ' + (room.oneLiner || ''))}`, "_blank");
+                  }}
+                  data-testid="button-share-twitter"
+                >
+                  <SiX className="w-4 h-4 mr-2" />
+                  X / Twitter
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(room.name + ': ' + pageUrl)}`, "_blank");
+                  }}
+                  data-testid="button-share-whatsapp"
+                >
+                  <SiWhatsapp className="w-4 h-4 mr-2" />
+                  WhatsApp
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    window.location.href = `mailto:?subject=${encodeURIComponent(room.name)}&body=${encodeURIComponent((room.oneLiner || '') + '\n\n' + pageUrl)}`;
+                  }}
+                  data-testid="button-share-email"
+                >
+                  <Mail className="w-4 h-4 mr-2" />
+                  Email
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           <header className="text-center mb-8" data-testid="section-header">
             <div className="flex items-center justify-center gap-3 mb-4">
               {getStatusBadge(room.status)}
