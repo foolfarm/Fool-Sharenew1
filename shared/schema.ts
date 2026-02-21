@@ -311,6 +311,8 @@ export const projectCommitments = pgTable("project_commitments", {
   cancellationToken: text("cancellation_token"),
   cancellationReason: text("cancellation_reason"),
   cancelledAt: timestamp("cancelled_at"),
+  brokerId: varchar("broker_id"),
+  brokerCode: text("broker_code"),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -363,6 +365,8 @@ export const insertProjectCommitmentSchema = createInsertSchema(projectCommitmen
   cancellationToken: true,
   cancellationReason: true,
   cancelledAt: true,
+  brokerId: true,
+  brokerCode: true,
 }).extend({
   status: z.enum(["interested", "soft_committed", "confirmed"]).optional(),
   displayPreference: z.enum(["full_name", "anonymous", "founder_only"]).optional(),
@@ -392,6 +396,24 @@ export const insertTeamMemberSchema = createInsertSchema(teamMembersTable).omit(
 });
 export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
 export type TeamMember = typeof teamMembersTable.$inferSelect;
+
+export const projectBrokers = pgTable("project_brokers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  name: text("name"),
+  referralCode: text("referral_code").notNull().unique(),
+  commissionPercent: integer("commission_percent").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertProjectBrokerSchema = createInsertSchema(projectBrokers).omit({
+  id: true,
+  createdAt: true,
+  referralCode: true,
+});
+export type InsertProjectBroker = z.infer<typeof insertProjectBrokerSchema>;
+export type ProjectBroker = typeof projectBrokers.$inferSelect;
 
 export const referrals = pgTable("referrals", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
