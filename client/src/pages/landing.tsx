@@ -345,108 +345,127 @@ export default function LandingPage() {
       </nav>
 
       <main>
-        <section className="relative pt-36 pb-16 px-6 overflow-hidden">
+        <section className="relative pt-28 pb-20 px-6 overflow-hidden" style={{ minHeight: "calc(100vh - 64px)" }}>
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: "radial-gradient(ellipse 80% 60% at 50% 0%, hsl(var(--primary) / 0.06), transparent 70%)",
-            }}
-          />
-          <div
-            className="absolute top-[30%] left-[10%] w-[400px] h-[400px] rounded-full pointer-events-none"
-            style={{
-              background: "radial-gradient(circle, hsl(var(--primary) / 0.04), transparent 70%)",
-            }}
-          />
-          <div
-            className="absolute top-[20%] right-[5%] w-[300px] h-[300px] rounded-full pointer-events-none"
-            style={{
-              background: "radial-gradient(circle, hsl(var(--muted-foreground) / 0.03), transparent 70%)",
+              background: "radial-gradient(ellipse 80% 50% at 30% 20%, hsl(var(--primary) / 0.07), transparent 60%), radial-gradient(ellipse 60% 40% at 80% 60%, hsl(var(--primary) / 0.04), transparent 60%)",
             }}
           />
 
-          <div className="relative max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border bg-muted/50 text-xs font-medium mb-8">
-              <Shield className="w-3.5 h-3.5" />
-              Data Room & Fundraising OS per professionisti
+          <div className="relative max-w-6xl mx-auto">
+            <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center" style={{ minHeight: "calc(100vh - 200px)" }}>
+              <div className="space-y-8">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border bg-muted/50 text-xs font-medium">
+                  <Rocket className="w-3.5 h-3.5" style={{ color: "hsl(var(--primary))" }} />
+                  7 giorni gratis, nessuna carta richiesta
+                </div>
+
+                <h1
+                  className="text-4xl sm:text-5xl lg:text-6xl xl:text-[3.5rem] font-bold leading-[1.08]"
+                  style={{ letterSpacing: "-0.035em" }}
+                >
+                  Condividi.
+                  <br />
+                  Proteggi.
+                  <br />
+                  <span style={{ color: "hsl(var(--primary))" }}>Raccogli fondi.</span>
+                </h1>
+
+                <p className="text-lg text-muted-foreground max-w-lg leading-relaxed">
+                  Data room sicura con NDA digitali, analytics avanzati e accesso controllato. Project Room per gestire il tuo round di investimento con soft commitment tracking e AI integrata.
+                </p>
+
+                <div className="flex items-center gap-3 flex-wrap">
+                  <Link href={user ? "/dashboard" : "/auth"}>
+                    <Button size="lg" className="h-12 px-8 text-base" data-testid="button-cta-hero">
+                      Inizia gratis
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="h-12 px-8 text-base"
+                    onClick={() => scrollToSection("funzionalita")}
+                    data-testid="button-scopri"
+                  >
+                    Scopri di piu
+                  </Button>
+                </div>
+
+                <div className="flex items-center gap-5 flex-wrap text-sm text-muted-foreground pt-2">
+                  <span className="flex items-center gap-1.5" data-testid="text-trust-1">
+                    <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                    Setup in 30 secondi
+                  </span>
+                  <span className="flex items-center gap-1.5" data-testid="text-trust-2">
+                    <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                    GDPR compliant
+                  </span>
+                  <span className="flex items-center gap-1.5" data-testid="text-trust-3">
+                    <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                    Crittografia 256-bit
+                  </span>
+                </div>
+              </div>
+
+              <div className="relative lg:pl-4">
+                <div className="relative">
+                  <div className="rounded-md border bg-card/90 backdrop-blur-sm p-2 sm:p-3 shadow-lg">
+                    <img
+                      src={heroDashboardImg}
+                      alt="FoolShare Dashboard - Condivisione documenti professionale"
+                      className="w-full rounded-md"
+                      data-testid="img-hero-dashboard"
+                    />
+                  </div>
+
+                  <div
+                    className="absolute -top-4 -left-4 px-4 py-3 rounded-md border bg-card shadow-md hidden lg:flex items-center gap-3"
+                    style={{ animation: "float 6s ease-in-out infinite" }}
+                  >
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
+                      <Lock className="w-4 h-4" style={{ color: "hsl(var(--primary))" }} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold">NDA Firmato</p>
+                      <p className="text-[10px] text-muted-foreground">Accesso autorizzato</p>
+                    </div>
+                  </div>
+
+                  <div
+                    className="absolute -bottom-3 -right-3 px-4 py-3 rounded-md border bg-card shadow-md hidden lg:flex items-center gap-3"
+                    style={{ animation: "float 6s ease-in-out 3s infinite" }}
+                  >
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "hsl(142 76% 36% / 0.1)" }}>
+                      <BarChart3 className="w-4 h-4" style={{ color: "hsl(142 76% 36%)" }} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold">127 visualizzazioni</p>
+                      <p className="text-[10px] text-muted-foreground">+23% questa settimana</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[90%] h-20 rounded-full pointer-events-none"
+                  style={{
+                    background: "radial-gradient(ellipse, hsl(var(--primary) / 0.1), transparent 70%)",
+                    filter: "blur(24px)",
+                  }}
+                />
+              </div>
             </div>
-
-            <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-6"
-              style={{ letterSpacing: "-0.03em" }}
-            >
-              Document Sharing
-              <br />
-              Data Room & Fundraising
-              <br />
-              <span className="text-muted-foreground">in un'unica piattaforma</span>
-            </h1>
-
-            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-              Condividi documenti con NDA digitali e accesso controllato. Crea Project Room
-              per gestire round di investimento con data room e soft commitment tracking. AI Agent che ti aiuta integrato.
-            </p>
-
-            <div className="flex items-center justify-center gap-3 flex-wrap mb-10">
-              <Link href={user ? "/dashboard" : "/auth"}>
-                <Button size="lg" data-testid="button-cta-hero">
-                  Inizia gratis
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => scrollToSection("funzionalita")}
-                data-testid="button-scopri"
-              >
-                Scopri di piu
-                <ArrowDown className="w-4 h-4 ml-2" />
-              </Button>
-            </div>
-
-            <div className="flex items-center justify-center gap-6 flex-wrap text-sm text-muted-foreground mb-16">
-              <span className="flex items-center gap-1.5 font-medium" data-testid="text-trust-0">
-                <Rocket className="w-4 h-4" />
-                Provalo Gratis per 7 Giorni
-              </span>
-              <span className="flex items-center gap-1.5" data-testid="text-trust-1">
-                <Check className="w-4 h-4" />
-                Nessuna carta di credito
-              </span>
-              <span className="flex items-center gap-1.5" data-testid="text-trust-2">
-                <Check className="w-4 h-4" />
-                Setup in 30 secondi
-              </span>
-              <span className="flex items-center gap-1.5" data-testid="text-trust-3">
-                <Check className="w-4 h-4" />
-                GDPR compliant
-              </span>
-              <span className="flex items-center gap-1.5" data-testid="text-trust-4">
-                <Shield className="w-4 h-4" />
-                Sicurezza Enterprise
-              </span>
-            </div>
-          </div>
-
-          <div className="relative max-w-5xl mx-auto">
-            <div className="rounded-md border bg-card/80 backdrop-blur-sm p-2 sm:p-3">
-              <img
-                src={heroDashboardImg}
-                alt="FoolShare Dashboard - Condivisione documenti professionale"
-                className="w-full rounded-md"
-                data-testid="img-hero-dashboard"
-              />
-            </div>
-            <div
-              className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[80%] h-16 rounded-full pointer-events-none"
-              style={{
-                background: "radial-gradient(ellipse, hsl(var(--primary) / 0.08), transparent 70%)",
-                filter: "blur(20px)",
-              }}
-            />
           </div>
         </section>
+
+        <style>{`
+          @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+          }
+        `}</style>
 
         <section id="upload" className="py-20 px-6">
           <div className="max-w-xl mx-auto">
