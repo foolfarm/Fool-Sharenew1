@@ -733,7 +733,7 @@ export default function LandingPage() {
               >
                 Sicurezza
               </button>
-              <Link href="/progetti" className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="nav-progetti">
+              <Link href={user ? "/progetti" : "/auth"} className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="nav-progetti">
                 Progetti in Funding
               </Link>
               <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="nav-community">
@@ -811,7 +811,7 @@ export default function LandingPage() {
               >
                 Sicurezza
               </button>
-              <Link href="/progetti" onClick={() => setMobileMenuOpen(false)} className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }} data-testid="mobile-nav-progetti">
+              <Link href={user ? "/progetti" : "/auth"} onClick={() => setMobileMenuOpen(false)} className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }} data-testid="mobile-nav-progetti">
                 Progetti in Funding
               </Link>
               <Link href="/utenti" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-community">
@@ -940,7 +940,7 @@ export default function LandingPage() {
                 Data room sicure, NDA digitali e soft commitment tracking integrati.
               </p>
               <div className="flex items-center justify-center gap-4 flex-wrap">
-                <Link href="/progetti">
+                <Link href={user ? "/progetti" : "/auth"}>
                   <Button size="lg" className="h-12 px-8 rounded-full font-semibold shadow-lg" data-testid="button-explore-projects">
                     <Eye className="w-4 h-4 mr-2" />
                     Esplora tutti i progetti
@@ -977,7 +977,7 @@ export default function LandingPage() {
                     };
                     return (
                       <ScrollReveal key={project.id} delay={index * 150}>
-                        <Link href={`/p/${project.shareId}`} className="block h-full">
+                        <Link href={user ? `/p/${project.shareId}` : "/auth"} className="block h-full">
                           <Card className="rounded-xl flex flex-col cursor-pointer h-full transition-all duration-300 md:hover:-translate-y-2 md:hover:shadow-xl border-2 border-transparent md:hover:border-primary/20">
                             <CardContent className="p-0 flex flex-col flex-1">
                               <div className="p-5 pb-0">
@@ -1045,7 +1045,7 @@ export default function LandingPage() {
 
                 <ScrollReveal delay={300}>
                   <div className="text-center mt-12">
-                    <Link href="/progetti">
+                    <Link href={user ? "/progetti" : "/auth"}>
                       <Button variant="ghost" className="text-base" data-testid="button-view-all-projects">
                         Vedi tutti i progetti in funding
                         <ArrowRight className="w-4 h-4 ml-1" />
@@ -1868,7 +1868,7 @@ export default function LandingPage() {
                   </button>
                 </li>
                 <li>
-                  <Link href="/progetti" className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="footer-link-progetti">
+                  <Link href={user ? "/progetti" : "/auth"} className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="footer-link-progetti">
                     Progetti in Funding
                   </Link>
                 </li>
