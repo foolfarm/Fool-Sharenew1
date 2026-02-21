@@ -109,8 +109,19 @@ ProjectCommitments table for investor soft commitments:
 - Amount in cents, status (interested/soft_committed/confirmed/cancelled)
 - Display preference (full_name/anonymous/founder_only)
 - Cancellation fields: cancellationToken, cancellationReason, cancelledAt
+- Broker attribution: brokerId, brokerCode (set when commitment created via ?ref= link)
 - On commitment creation, confirmation email sent via SendGrid with project link and cancellation link
 - Cancelled commitments excluded from public view and analytics totals (but visible to owner)
+
+ProjectBrokers table for fundraising intermediary tracking:
+- Project room reference (cascade delete)
+- Broker name and email
+- Unique referral code (auto-generated 8-char hex)
+- Commission percentage (integer, 0-100)
+- Referral links: /p/:shareId?ref=:referralCode
+- CRUD API: /api/project-rooms/:roomId/brokers (owner-only)
+- Commitment attribution: when investor uses ?ref= link, broker is tracked on the commitment
+- Commission calculation shown in owner dashboard (brokerCommission% × commitmentAmount)
 
 DocumentViews table tracks individual views:
 - Document reference
