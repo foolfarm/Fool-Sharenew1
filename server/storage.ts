@@ -605,17 +605,18 @@ class DatabaseStorage implements IStorage {
     commitmentsByStatus: { status: string; count: number; amount: number }[];
   }> {
     const commitments = await this.getCommitmentsByProjectId(projectRoomId);
+    const activeCommitments = commitments.filter(c => c.status !== "cancelled");
     const statusMap = new Map<string, { count: number; amount: number }>();
     let totalAmount = 0;
     
-    commitments.forEach(c => {
+    activeCommitments.forEach(c => {
       totalAmount += c.amount;
       const existing = statusMap.get(c.status) || { count: 0, amount: 0 };
       statusMap.set(c.status, { count: existing.count + 1, amount: existing.amount + c.amount });
     });
 
     return {
-      totalCommitments: commitments.length,
+      totalCommitments: activeCommitments.length,
       totalAmount,
       commitmentsByStatus: Array.from(statusMap.entries()).map(([status, data]) => ({ status, ...data })),
     };

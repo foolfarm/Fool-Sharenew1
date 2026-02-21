@@ -110,6 +110,8 @@ function getCommitmentStatusBadge(status: string) {
       return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20">soft committed</Badge>;
     case "interested":
       return <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">{status}</Badge>;
+    case "cancelled":
+      return <Badge variant="secondary" className="bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20">cancellato</Badge>;
     default:
       return <Badge variant="secondary">{status}</Badge>;
   }
@@ -321,6 +323,10 @@ export default function ProjectRoomViewPage() {
   const [ndaPassed, setNdaPassed] = useState(false);
   const [ndaText, setNdaText] = useState("");
   const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; expired: boolean } | null>(null);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelToken, setCancelToken] = useState<string | null>(null);
+  const [cancelSuccess, setCancelSuccess] = useState(false);
 
   const { data: room, isLoading, error } = useQuery<PublicProjectRoom & { requiresAuth?: boolean; requiresPassword?: boolean; requiresEmail?: boolean }>({
     queryKey: ["/api/project-rooms/share", shareId, accessToken, ndaToken],
@@ -382,6 +388,39 @@ export default function ProjectRoomViewPage() {
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, [room?.commitmentDeadline]);
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get("cancel");
+    if (token) {
+      setCancelToken(token);
+      setCancelDialogOpen(true);
+    }
+  }, []);
+
+  const cancelCommitmentMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/project-rooms/cancel-commitment/${cancelToken}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: cancelReason }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to cancel commitment");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      setCancelSuccess(true);
+      setCancelReason("");
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms/share", shareId] });
+      toast({ title: "Commitment cancellato", description: "Il tuo soft commitment è stato cancellato con successo." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Errore", description: error.message || "Impossibile cancellare il commitment", variant: "destructive" });
+    },
+  });
 
   const isDeadlineExpired = timeLeft?.expired === true;
 
@@ -818,8 +857,77 @@ export default function ProjectRoomViewPage() {
     </Dialog>
   );
 
+  const cancelDialog = (
+    <Dialog open={cancelDialogOpen} onOpenChange={(open) => {
+      if (!open && !cancelSuccess) {
+        setCancelDialogOpen(false);
+      }
+      if (!open && cancelSuccess) {
+        setCancelDialogOpen(false);
+      }
+    }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{cancelSuccess ? "Commitment cancellato" : "Cancella il tuo commitment"}</DialogTitle>
+          <DialogDescription>
+            {cancelSuccess
+              ? "Il tuo soft commitment è stato cancellato con successo."
+              : "Stai per cancellare il tuo soft commitment. Per favore, indica il motivo della cancellazione."}
+          </DialogDescription>
+        </DialogHeader>
+        {!cancelSuccess ? (
+          <>
+            <div className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="cancelReason">Motivo della cancellazione *</Label>
+                <Textarea
+                  id="cancelReason"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Indica il motivo per cui desideri cancellare il tuo commitment..."
+                  className="resize-none min-h-[100px]"
+                  data-testid="input-cancel-reason"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setCancelDialogOpen(false)}
+                data-testid="button-cancel-dismiss"
+              >
+                Annulla
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  if (!cancelReason.trim()) {
+                    toast({ title: "Campo obbligatorio", description: "Per favore, indica il motivo della cancellazione.", variant: "destructive" });
+                    return;
+                  }
+                  cancelCommitmentMutation.mutate();
+                }}
+                disabled={cancelCommitmentMutation.isPending}
+                data-testid="button-confirm-cancel"
+              >
+                {cancelCommitmentMutation.isPending ? "Cancellazione..." : "Conferma cancellazione"}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <DialogFooter>
+            <Button onClick={() => setCancelDialogOpen(false)} data-testid="button-close-cancel-success">
+              Chiudi
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+
   return (
     <div className="min-h-screen bg-background">
+      {cancelDialog}
       <div className="max-w-6xl mx-auto px-6 py-8">
         <header className="mb-6" data-testid="section-header">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-2">

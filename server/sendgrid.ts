@@ -588,6 +588,171 @@ export async function sendWelcomeEmail(
   }
 }
 
+export async function sendCommitmentConfirmation(
+  toEmail: string,
+  investorName: string,
+  projectName: string,
+  amount: number,
+  currency: string,
+  shareId: string,
+  cancellationToken: string
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+    const projectUrl = `${baseUrl}/p/${shareId}`;
+    const cancelUrl = `${baseUrl}/p/${shareId}?cancel=${cancellationToken}`;
+
+    const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);
+
+    const fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+    const html = `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conferma soft commitment</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5;">
+    <tr>
+      <td align="center" style="padding: 40px 16px;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width: 560px; width: 100%;">
+
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding-bottom: 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="width: 36px; height: 36px; background-color: #18181b; border-radius: 8px; text-align: center; vertical-align: middle;">
+                    <span style="color: #ffffff; font-family: ${fontFamily}; font-size: 16px; font-weight: 700; line-height: 36px;">F</span>
+                  </td>
+                  <td style="padding-left: 10px;">
+                    <span style="font-family: ${fontFamily}; font-size: 20px; font-weight: 700; color: #18181b; letter-spacing: -0.3px;">FoolShare</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Card -->
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);">
+
+                <!-- Gradient Header Bar -->
+                <tr>
+                  <td style="height: 4px; background: linear-gradient(90deg, #18181b 0%, #3f3f46 50%, #18181b 100%);"></td>
+                </tr>
+
+                <!-- Content -->
+                <tr>
+                  <td style="padding: 40px 36px 36px 36px;">
+
+                    <h1 style="font-family: ${fontFamily}; font-size: 22px; font-weight: 700; color: #18181b; margin: 0 0 12px 0; line-height: 1.3;">Conferma Soft Commitment</h1>
+
+                    <p style="font-family: ${fontFamily}; font-size: 15px; color: #52525b; line-height: 1.6; margin: 0 0 24px 0;">
+                      Ciao <strong style="color: #18181b;">${investorName}</strong>, il tuo soft commitment per il progetto <strong style="color: #18181b;">${projectName}</strong> è stato ricevuto con successo.
+                    </p>
+
+                    <!-- Commitment Details -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; margin-bottom: 24px;">
+                      <tr>
+                        <td style="padding: 20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="vertical-align: middle;">
+                                <p style="font-family: ${fontFamily}; font-size: 13px; color: #a1a1aa; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.5px;">Progetto</p>
+                                <p style="font-family: ${fontFamily}; font-size: 15px; font-weight: 600; color: #18181b; margin: 0;">${projectName}</p>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding-top: 14px; vertical-align: middle;">
+                                <p style="font-family: ${fontFamily}; font-size: 13px; color: #a1a1aa; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.5px;">Importo</p>
+                                <p style="font-family: ${fontFamily}; font-size: 20px; font-weight: 700; color: #18181b; margin: 0;">${formattedAmount}</p>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- CTA Button -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 20px;">
+                      <tr>
+                        <td align="center">
+                          <table role="presentation" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="background-color: #18181b; border-radius: 10px;">
+                                <a href="${projectUrl}" target="_blank" style="display: inline-block; padding: 14px 40px; font-family: ${fontFamily}; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; letter-spacing: 0.2px;">
+                                  Vai al progetto &rarr;
+                                </a>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Divider -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 28px 0 0 0;">
+                      <tr>
+                        <td style="border-top: 1px solid #e4e4e7; padding-top: 20px;">
+                          <p style="font-family: ${fontFamily}; font-size: 13px; color: #a1a1aa; line-height: 1.5; margin: 0; text-align: center;">
+                            Se desideri annullare il tuo commitment, puoi farlo cliccando <a href="${cancelUrl}" style="color: #52525b; text-decoration: underline;">qui</a>.
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Bottom Footer -->
+          <tr>
+            <td style="padding: 24px 0; text-align: center;">
+              <p style="font-family: ${fontFamily}; font-size: 12px; color: #a1a1aa; margin: 0; line-height: 1.5;">
+                Questa email è stata inviata tramite <strong style="color: #71717a;">FoolShare</strong> — la piattaforma sicura per la condivisione di documenti.
+              </p>
+              <p style="font-family: ${fontFamily}; font-size: 11px; color: #d4d4d8; margin: 8px 0 0 0;">
+                Se non ti aspettavi questa email, puoi ignorarla in sicurezza.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    const msg = {
+      to: toEmail,
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
+      subject: `Conferma soft commitment - ${projectName} | FoolShare`,
+      text: `Ciao ${investorName}, il tuo soft commitment per il progetto ${projectName} è stato ricevuto con successo. Importo: ${formattedAmount}. Vai al progetto: ${projectUrl}. Per annullare il commitment: ${cancelUrl}`,
+      html,
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    console.log(`Commitment confirmation email sent to ${toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending commitment confirmation email:', error);
+    return false;
+  }
+}
+
 export async function sendContactForm(
   data: {
     fullName: string;

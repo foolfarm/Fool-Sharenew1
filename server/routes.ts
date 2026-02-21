@@ -7,8 +7,8 @@ import {
   ObjectStorageService, 
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
-import { sendDocumentInvitation, sendFolderInvitation, sendContactForm } from "./sendgrid";
-import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema } from "@shared/schema";
+import { sendDocumentInvitation, sendFolderInvitation, sendContactForm, sendCommitmentConfirmation } from "./sendgrid";
+import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema, projectCommitments } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
@@ -2643,7 +2643,7 @@ export async function registerRoutes(
       let visibleCommitments: any[] = [];
       if (room.showCommitments) {
         visibleCommitments = allCommitments
-          .filter(c => c.displayPreference !== "founder_only")
+          .filter(c => c.displayPreference !== "founder_only" && c.status !== "cancelled")
           .map(c => ({
             id: c.id,
             investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
@@ -2909,6 +2909,20 @@ export async function registerRoutes(
       });
 
       const commitment = await storage.createCommitment(data);
+
+      const cancellationToken = crypto.randomBytes(32).toString("hex");
+      await db.update(projectCommitments).set({ cancellationToken }).where(eq(projectCommitments.id, commitment.id));
+
+      sendCommitmentConfirmation(
+        data.investorEmail,
+        data.investorName,
+        room.name,
+        data.amount,
+        room.currency || "EUR",
+        room.shareId,
+        cancellationToken
+      ).catch(err => console.error("Failed to send commitment confirmation email:", err));
+
       res.status(201).json(commitment);
     } catch (error: any) {
       console.error("Error creating commitment:", error);
@@ -2955,6 +2969,35 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting commitment:", error);
       res.status(500).json({ error: "Failed to delete commitment" });
+    }
+  });
+
+  app.post("/api/project-rooms/cancel-commitment/:token", async (req, res) => {
+    try {
+      const { reason } = req.body;
+      if (!reason || !reason.trim()) {
+        return res.status(400).json({ error: "Cancellation reason is required" });
+      }
+
+      const [commitment] = await db.select().from(projectCommitments).where(eq(projectCommitments.cancellationToken, req.params.token)).limit(1);
+      if (!commitment) {
+        return res.status(404).json({ error: "Commitment not found or already cancelled" });
+      }
+      if (commitment.status === "cancelled") {
+        return res.status(400).json({ error: "Commitment already cancelled" });
+      }
+
+      await db.update(projectCommitments).set({
+        status: "cancelled",
+        cancellationReason: reason.trim(),
+        cancelledAt: new Date(),
+        cancellationToken: null,
+      }).where(eq(projectCommitments.id, commitment.id));
+
+      res.json({ success: true, message: "Commitment cancelled successfully" });
+    } catch (error) {
+      console.error("Error cancelling commitment:", error);
+      res.status(500).json({ error: "Failed to cancel commitment" });
     }
   });
 
