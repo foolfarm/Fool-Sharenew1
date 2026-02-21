@@ -753,9 +753,6 @@ export default function LandingPage() {
               <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="nav-community">
                 Community
               </Link>
-              <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="nav-streamsafer">
-                StreamSafer
-              </Link>
               <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="nav-contattaci">
                 Contattaci
               </Link>
