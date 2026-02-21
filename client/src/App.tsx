@@ -20,6 +20,7 @@ import PricingPage from "@/pages/pricing";
 import StreamSaferPage from "@/pages/streamsafer";
 import ContattaciPage from "@/pages/contattaci";
 import ProgettiPage from "@/pages/progetti";
+import UtentiPage from "@/pages/utenti";
 import NotFound from "@/pages/not-found";
 import { AiChatWidget } from "@/components/AiChatWidget";
 import { useAuth } from "@/hooks/use-auth";
@@ -47,6 +48,7 @@ function Router() {
       <ProtectedRoute path="/project-rooms/:id/edit" component={ProjectRoomEditPage} />
       <Route path="/p/:shareId" component={ProjectRoomViewPage} />
       <ProtectedRoute path="/showcase/:slug" component={ShowcasePage} />
+      <ProtectedRoute path="/utenti" component={UtentiPage} />
       <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route path="/streamsafer" component={StreamSaferPage} />
       <Route path="/contattaci" component={ContattaciPage} />

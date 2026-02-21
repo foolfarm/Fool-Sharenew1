@@ -22,6 +22,7 @@ export const users = pgTable("users", {
   appleId: varchar("apple_id").unique(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
+  nickname: varchar("nickname").unique(),
   profileImageUrl: varchar("profile_image_url"),
   isAdmin: varchar("is_admin").default("false"),
   subscriptionStatus: varchar("subscription_status").default("free"),

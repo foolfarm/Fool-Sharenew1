@@ -90,7 +90,7 @@ ProjectRooms table for fundraising OS feature:
 - Structured description fields: problem, solution, businessModel, market, traction
 - Company info: stage, sector, website, registrationDate, currency
 - KPIs (JSON text field)
-- Funding details (targetRaise, instrument, valuation, ticket range, useOfFunds) — only shown for "funding" type
+- Funding details (targetRaise, instrument, valuation, ticket range, useOfFunds, commitmentDeadline) — only shown for "funding" type
 - Pitch deck reference (pitchDeckId) for embedded PDF viewer in public view
 - YouTube video URL (youtubeUrl) for embedded video in public view
 - Linked folder reference for document access with NDA gate
@@ -143,6 +143,8 @@ RESTful API endpoints under `/api/`:
 - `/api/project-rooms/:id/analytics` - Project room analytics (owner only)
 - `/api/project-rooms/:roomId/team-members` - GET/POST/PUT(batch)/PATCH/DELETE team members (owner only)
 - `/api/referrals` - GET referral stats for current user (referralCode, freeMonthsEarned, totalReferrals)
+- `/api/users/directory` - GET all users with nicknames (authenticated, for user directory)
+- `/api/documents/share-to-user` - POST share a document link to a directory user (authenticated)
 
 ### Project Room (Fundraising OS)
 Project Rooms combine secure document sharing with soft commitment tracking for startup fundraising:

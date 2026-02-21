@@ -77,6 +77,7 @@ import {
   RefreshCw,
   LayoutGrid,
   List,
+  Users,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -561,6 +562,15 @@ export default function DashboardPage() {
                   <Shield className="w-4 h-4" />
                 </Button>
               )}
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => navigate("/utenti")}
+                data-testid="button-directory"
+                title="Directory Utenti"
+              >
+                <Users className="w-4 h-4" />
+              </Button>
               <Button
                 size="icon"
                 variant="ghost"

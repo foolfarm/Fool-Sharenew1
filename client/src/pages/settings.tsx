@@ -181,6 +181,7 @@ function AccountSection({ user }: { user?: UserType }) {
   const [firstName, setFirstName] = useState(user?.firstName || "");
   const [lastName, setLastName] = useState(user?.lastName || "");
   const [companyName, setCompanyName] = useState(user?.companyName || "");
+  const [nickname, setNickname] = useState(user?.nickname || "");
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -193,6 +194,7 @@ function AccountSection({ user }: { user?: UserType }) {
         lastName: lastName || null,
         companyName: companyName || null,
         profileImageUrl: profileImageUrl || null,
+        nickname: nickname || null,
       });
       return res.json();
     },
@@ -272,6 +274,19 @@ function AccountSection({ user }: { user?: UserType }) {
                 data-testid="input-last-name"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Nickname</Label>
+            <Input
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              placeholder="es. GioRos"
+              data-testid="input-nickname"
+            />
+            <p className="text-sm text-muted-foreground">
+              Il tuo nickname pubblico nella directory utenti. Viene generato automaticamente dalle prime 3 lettere di nome e cognome.
+            </p>
           </div>
 
           <div className="space-y-2">

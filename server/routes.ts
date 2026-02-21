@@ -18,7 +18,8 @@ import { extractTextFromPdf } from "./pdf-text-extractor";
 import OpenAI from "openai";
 import { objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 import { db } from "./db";
-import { eq, and, gt, desc, isNull, isNotNull, inArray } from "drizzle-orm";
+import { eq, and, gt, desc, isNull, isNotNull, inArray, sql } from "drizzle-orm";
+import { users } from "@shared/models/auth";
 import { documents, folders } from "@shared/schema";
 
 const objectStorageService = new ObjectStorageService();
@@ -2061,6 +2062,7 @@ export async function registerRoutes(
         firstName: z.string().nullable().optional(),
         lastName: z.string().nullable().optional(),
         profileImageUrl: z.string().nullable().optional(),
+        nickname: z.string().nullable().optional(),
         // Company / NDA settings (available to all users)
         companyName: z.string().nullable().optional(),
         companyAddress: z.string().nullable().optional(),
@@ -2169,6 +2171,47 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error changing password:", error);
       res.status(500).json({ error: "Failed to change password" });
+    }
+  });
+
+  app.get("/api/users/directory", isAuthenticated, async (req: any, res) => {
+    try {
+      const allUsers = await db.select({
+        id: users.id,
+        nickname: users.nickname,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        companyName: users.companyName,
+      }).from(users).where(sql`${users.nickname} IS NOT NULL`);
+      res.json(allUsers);
+    } catch (error) {
+      console.error("Error fetching user directory:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  app.post("/api/documents/share-to-user", isAuthenticated, async (req: any, res) => {
+    try {
+      const { documentId, recipientUserId } = req.body;
+      if (!documentId || !recipientUserId) {
+        return res.status(400).json({ error: "documentId and recipientUserId are required" });
+      }
+      const doc = await storage.getDocumentById(documentId);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      if (doc.userId !== req.user.id) return res.status(403).json({ error: "Not your document" });
+
+      const recipient = await storage.getUserById(recipientUserId);
+      if (!recipient) return res.status(404).json({ error: "Recipient not found" });
+
+      res.json({
+        success: true,
+        shareLink: `/d/${doc.shareId}`,
+        recipientNickname: recipient.nickname,
+      });
+    } catch (error) {
+      console.error("Error sharing document:", error);
+      res.status(500).json({ error: "Failed to share document" });
     }
   });
 
