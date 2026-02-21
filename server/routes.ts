@@ -8,7 +8,7 @@ import {
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
 import { sendDocumentInvitation, sendFolderInvitation, sendContactForm, sendCommitmentConfirmation } from "./sendgrid";
-import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema, projectCommitments } from "@shared/schema";
+import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema, projectCommitments, projectBrokers, insertProjectBrokerSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
@@ -2892,6 +2892,85 @@ export async function registerRoutes(
     }
   });
 
+  // Project Broker CRUD routes
+  app.get("/api/project-rooms/:roomId/brokers", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+      const brokers = await storage.getBrokersByProjectId(req.params.roomId);
+      res.json(brokers);
+    } catch (error) {
+      console.error("Error fetching brokers:", error);
+      res.status(500).json({ error: "Failed to fetch brokers" });
+    }
+  });
+
+  app.post("/api/project-rooms/:roomId/brokers", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const parsed = insertProjectBrokerSchema.parse({
+        ...req.body,
+        projectRoomId: req.params.roomId,
+      });
+      const referralCode = crypto.randomBytes(4).toString("hex");
+      const broker = await storage.createBroker({ ...parsed, referralCode });
+      res.status(201).json(broker);
+    } catch (error: any) {
+      console.error("Error creating broker:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Invalid data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create broker" });
+    }
+  });
+
+  app.patch("/api/project-rooms/:roomId/brokers/:brokerId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const broker = await storage.getBrokerById(req.params.brokerId);
+      if (!broker) return res.status(404).json({ error: "Broker not found" });
+      if (broker.projectRoomId !== req.params.roomId) return res.status(403).json({ error: "Broker does not belong to this project room" });
+
+      const { name, email, commissionPercent } = req.body;
+      const updateData: Record<string, any> = {};
+      if (name !== undefined) updateData.name = name;
+      if (email !== undefined) updateData.email = email;
+      if (commissionPercent !== undefined) updateData.commissionPercent = commissionPercent;
+
+      const updated = await storage.updateBroker(req.params.brokerId, updateData);
+      if (!updated) return res.status(404).json({ error: "Broker not found" });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating broker:", error);
+      res.status(500).json({ error: "Failed to update broker" });
+    }
+  });
+
+  app.delete("/api/project-rooms/:roomId/brokers/:brokerId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const broker = await storage.getBrokerById(req.params.brokerId);
+      if (!broker) return res.status(404).json({ error: "Broker not found" });
+      if (broker.projectRoomId !== req.params.roomId) return res.status(403).json({ error: "Broker does not belong to this project room" });
+
+      await storage.deleteBroker(req.params.brokerId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting broker:", error);
+      res.status(500).json({ error: "Failed to delete broker" });
+    }
+  });
+
   // Submit a commitment (public, no auth required)
   app.post("/api/project-rooms/:shareId/commit", async (req, res) => {
     try {
@@ -2908,7 +2987,20 @@ export async function registerRoutes(
         ipAddress: req.ip || req.headers["x-forwarded-for"] || "unknown",
       });
 
+      const refCode = req.body.brokerCode || (req.query.ref as string);
+      let matchedBroker: any = null;
+      if (refCode) {
+        const broker = await storage.getBrokerByReferralCode(refCode);
+        if (broker && broker.projectRoomId === room.id) {
+          matchedBroker = broker;
+        }
+      }
+
       const commitment = await storage.createCommitment(data);
+
+      if (matchedBroker) {
+        await db.update(projectCommitments).set({ brokerId: matchedBroker.id, brokerCode: refCode }).where(eq(projectCommitments.id, commitment.id));
+      }
 
       const cancellationToken = crypto.randomBytes(32).toString("hex");
       await db.update(projectCommitments).set({ cancellationToken }).where(eq(projectCommitments.id, commitment.id));

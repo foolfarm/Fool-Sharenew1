@@ -328,6 +328,9 @@ export default function ProjectRoomViewPage() {
   const [cancelToken, setCancelToken] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState(false);
 
+  const searchParams = new URLSearchParams(window.location.search);
+  const brokerRef = searchParams.get("ref") || "";
+
   const { data: room, isLoading, error } = useQuery<PublicProjectRoom & { requiresAuth?: boolean; requiresPassword?: boolean; requiresEmail?: boolean }>({
     queryKey: ["/api/project-rooms/share", shareId, accessToken, ndaToken],
     queryFn: async () => {
@@ -433,6 +436,7 @@ export default function ProjectRoomViewPage() {
         amount: amountCents,
         note: note || undefined,
         displayPreference,
+        brokerCode: brokerRef || undefined,
       });
     },
     onSuccess: () => {

@@ -37,8 +37,17 @@ import {
   X,
   Briefcase,
   Youtube,
+  Handshake,
+  Check,
+  MoreHorizontal,
 } from "lucide-react";
 import { Link } from "wouter";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
 
 type TeamMember = { name: string; role: string; linkedIn: string; experience: string; email: string; photoUrl: string };
@@ -65,6 +74,516 @@ function parseJsonField<T>(json: string | null | undefined, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+type Broker = {
+  id: string;
+  projectRoomId: string;
+  email: string;
+  name: string | null;
+  referralCode: string;
+  commissionPercent: number;
+  createdAt: string;
+};
+
+function BrokersSection({ roomId, shareId }: { roomId: string; shareId: string }) {
+  const { toast } = useToast();
+  const [newBrokerName, setNewBrokerName] = useState("");
+  const [newBrokerEmail, setNewBrokerEmail] = useState("");
+  const [newBrokerCommission, setNewBrokerCommission] = useState(0);
+  const [editingBrokerId, setEditingBrokerId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editCommission, setEditCommission] = useState(0);
+
+  const { data: brokers, isLoading } = useQuery<Broker[]>({
+    queryKey: ["/api/project-rooms", roomId, "brokers"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${roomId}/brokers`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!roomId,
+  });
+
+  const addMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", `/api/project-rooms/${roomId}/brokers`, {
+        name: newBrokerName,
+        email: newBrokerEmail,
+        commissionPercent: newBrokerCommission,
+        projectRoomId: roomId,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "brokers"] });
+      setNewBrokerName("");
+      setNewBrokerEmail("");
+      setNewBrokerCommission(0);
+      toast({ title: "Procacciatore aggiunto" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (brokerId: string) => {
+      await apiRequest("DELETE", `/api/project-rooms/${roomId}/brokers/${brokerId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "brokers"] });
+      toast({ title: "Procacciatore rimosso" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (brokerId: string) => {
+      await apiRequest("PATCH", `/api/project-rooms/${roomId}/brokers/${brokerId}`, {
+        name: editName,
+        email: editEmail,
+        commissionPercent: editCommission,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "brokers"] });
+      setEditingBrokerId(null);
+      toast({ title: "Procacciatore aggiornato" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const startEditing = (broker: Broker) => {
+    setEditingBrokerId(broker.id);
+    setEditName(broker.name || "");
+    setEditEmail(broker.email);
+    setEditCommission(broker.commissionPercent);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Procacciatori / Broker</CardTitle>
+        <CardDescription>Gestisci intermediari e procacciatori per tracciare i referral degli investitori.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-end gap-2 flex-wrap">
+          <div className="space-y-1 flex-1 min-w-[120px]">
+            <Label>Nome</Label>
+            <Input
+              value={newBrokerName}
+              onChange={(e) => setNewBrokerName(e.target.value)}
+              placeholder="Nome"
+              data-testid="input-broker-name"
+            />
+          </div>
+          <div className="space-y-1 flex-1 min-w-[120px]">
+            <Label>Email</Label>
+            <Input
+              value={newBrokerEmail}
+              onChange={(e) => setNewBrokerEmail(e.target.value)}
+              placeholder="Email"
+              data-testid="input-broker-email"
+            />
+          </div>
+          <div className="space-y-1 w-[120px]">
+            <Label>Commissione %</Label>
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              value={newBrokerCommission}
+              onChange={(e) => setNewBrokerCommission(Number(e.target.value))}
+              data-testid="input-broker-commission"
+            />
+          </div>
+          <Button
+            size="icon"
+            onClick={() => addMutation.mutate()}
+            disabled={!newBrokerName.trim() || !newBrokerEmail.trim() || addMutation.isPending}
+            data-testid="button-add-broker"
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {isLoading && (
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {brokers && brokers.length > 0 && (
+          <div className="space-y-2">
+            {brokers.map((broker) => (
+              <div
+                key={broker.id}
+                className="flex items-center gap-2 rounded-md border p-3 flex-wrap"
+                data-testid={`broker-row-${broker.id}`}
+              >
+                {editingBrokerId === broker.id ? (
+                  <>
+                    <Input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="flex-1 min-w-[100px]"
+                      data-testid="input-edit-broker-name"
+                    />
+                    <Input
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                      className="flex-1 min-w-[100px]"
+                      data-testid="input-edit-broker-email"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={editCommission}
+                      onChange={(e) => setEditCommission(Number(e.target.value))}
+                      className="w-[80px]"
+                      data-testid="input-edit-broker-commission"
+                    />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => updateMutation.mutate(broker.id)}
+                      disabled={updateMutation.isPending}
+                      data-testid="button-save-broker"
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setEditingBrokerId(null)}
+                      data-testid="button-cancel-edit-broker"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-sm font-medium" data-testid={`text-broker-name-${broker.id}`}>
+                      {broker.name || "—"}
+                    </span>
+                    <span className="text-sm text-muted-foreground" data-testid={`text-broker-email-${broker.id}`}>
+                      {broker.email}
+                    </span>
+                    <Badge variant="secondary" className="text-xs">
+                      {broker.commissionPercent}%
+                    </Badge>
+                    <div className="flex-1" />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => {
+                        const link = `${window.location.origin}/p/${shareId}?ref=${broker.referralCode}`;
+                        navigator.clipboard.writeText(link);
+                        toast({ title: "Link copiato!" });
+                      }}
+                      data-testid={`button-copy-broker-link-${broker.id}`}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => startEditing(broker)}
+                      data-testid={`button-edit-broker-${broker.id}`}
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => deleteMutation.mutate(broker.id)}
+                      disabled={deleteMutation.isPending}
+                      data-testid={`button-delete-broker-${broker.id}`}
+                    >
+                      <Trash2 className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {brokers && brokers.length === 0 && !isLoading && (
+          <p className="text-sm text-muted-foreground text-center py-4">
+            Nessun procacciatore aggiunto.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+type AnalyticsCommitment = {
+  id: string;
+  projectRoomId: string;
+  investorName: string;
+  investorEmail: string;
+  amount: number;
+  status: string;
+  displayPreference: string;
+  note: string | null;
+  ipAddress: string | null;
+  brokerId: string | null;
+  brokerCode: string | null;
+  cancellationToken: string | null;
+  cancellationReason: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+};
+
+type AnalyticsResponse = {
+  totalCommitments: number;
+  totalAmount: number;
+  commitmentsByStatus: { status: string; count: number; amount: number }[];
+  commitments: AnalyticsCommitment[];
+};
+
+const statusColors: Record<string, string> = {
+  interested: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+  soft_committed: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+  confirmed: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+  cancelled: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+};
+
+function formatAmount(cents: number, cur: string): string {
+  return (cents / 100).toLocaleString("it-IT", { minimumFractionDigits: 0 }) + ` ${cur}`;
+}
+
+function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: string }) {
+  const { toast } = useToast();
+
+  const { data: analytics, isLoading } = useQuery<AnalyticsResponse>({
+    queryKey: ["/api/project-rooms", roomId, "analytics"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${roomId}/analytics`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to load analytics");
+      return res.json();
+    },
+    enabled: !!roomId,
+  });
+
+  const { data: brokers } = useQuery<Broker[]>({
+    queryKey: ["/api/project-rooms", roomId, "brokers"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${roomId}/brokers`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!roomId,
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ commitmentId, status }: { commitmentId: string; status: string }) => {
+      await apiRequest("PATCH", `/api/project-rooms/${roomId}/commitments/${commitmentId}`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "analytics"] });
+      toast({ title: "Stato aggiornato" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (commitmentId: string) => {
+      await apiRequest("DELETE", `/api/project-rooms/${roomId}/commitments/${commitmentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "analytics"] });
+      toast({ title: "Commitment eliminato" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const handleDelete = (commitmentId: string) => {
+    if (window.confirm("Sei sicuro di voler eliminare questo commitment?")) {
+      deleteMutation.mutate(commitmentId);
+    }
+  };
+
+  const brokersMap = new Map<string, Broker>();
+  if (brokers) {
+    brokers.forEach((b) => brokersMap.set(b.id, b));
+  }
+
+  const sortedCommitments = analytics?.commitments
+    ? [...analytics.commitments].sort((a, b) => {
+        const aCancelled = a.status === "cancelled" ? 1 : 0;
+        const bCancelled = b.status === "cancelled" ? 1 : 0;
+        if (aCancelled !== bCancelled) return aCancelled - bCancelled;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })
+    : [];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle data-testid="text-commitments-title">Commitment Ricevuti</CardTitle>
+        <CardDescription data-testid="text-commitments-total">
+          Totale: {analytics ? formatAmount(analytics.totalAmount, currency) : "—"} ({analytics?.totalCommitments ?? 0} commitment)
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {analytics && analytics.commitmentsByStatus.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap" data-testid="commitments-summary-bar">
+            {analytics.commitmentsByStatus.map((s) => (
+              <Badge
+                key={s.status}
+                variant="outline"
+                className={statusColors[s.status] || ""}
+                data-testid={`badge-status-summary-${s.status}`}
+              >
+                {s.status}: {s.count} ({formatAmount(s.amount, currency)})
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {isLoading && (
+          <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-commitments-loading">
+            Caricamento...
+          </p>
+        )}
+
+        {!isLoading && sortedCommitments.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-commitments-empty">
+            Nessun commitment ricevuto.
+          </p>
+        )}
+
+        {sortedCommitments.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-muted-foreground">
+                  <th className="py-2 pr-3">Investitore</th>
+                  <th className="py-2 pr-3">Email</th>
+                  <th className="py-2 pr-3">Importo</th>
+                  <th className="py-2 pr-3">Stato</th>
+                  <th className="py-2 pr-3">Procacciatore</th>
+                  <th className="py-2 pr-3">Commissione</th>
+                  <th className="py-2 pr-3">Data</th>
+                  <th className="py-2 pr-3">Azioni</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedCommitments.map((c) => {
+                  const broker = c.brokerId ? brokersMap.get(c.brokerId) : null;
+                  const commission = broker ? (broker.commissionPercent * c.amount / 100 / 100) : 0;
+                  const isCancelled = c.status === "cancelled";
+
+                  return (
+                    <tr
+                      key={c.id}
+                      className={`border-b ${isCancelled ? "opacity-60" : ""}`}
+                      data-testid={`commitment-row-${c.id}`}
+                    >
+                      <td className={`py-2 pr-3 ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-name-${c.id}`}>
+                        {c.investorName}
+                      </td>
+                      <td className={`py-2 pr-3 ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-email-${c.id}`}>
+                        {c.investorEmail}
+                      </td>
+                      <td className="py-2 pr-3" data-testid={`text-commitment-amount-${c.id}`}>
+                        {formatAmount(c.amount, currency)}
+                      </td>
+                      <td className="py-2 pr-3">
+                        <Badge
+                          variant="outline"
+                          className={statusColors[c.status] || ""}
+                          data-testid={`badge-commitment-status-${c.id}`}
+                        >
+                          {c.status}
+                        </Badge>
+                      </td>
+                      <td className="py-2 pr-3" data-testid={`text-commitment-broker-${c.id}`}>
+                        {broker?.name || "—"}
+                      </td>
+                      <td className="py-2 pr-3" data-testid={`text-commitment-commission-${c.id}`}>
+                        {broker ? formatAmount(Math.round(commission * 100), currency) : "—"}
+                      </td>
+                      <td className="py-2 pr-3" data-testid={`text-commitment-date-${c.id}`}>
+                        {new Date(c.createdAt).toLocaleDateString("it-IT")}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {!isCancelled ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button size="icon" variant="ghost" data-testid={`button-commitment-actions-${c.id}`}>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "interested" })}
+                                data-testid={`button-status-interested-${c.id}`}
+                              >
+                                Interested
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "soft_committed" })}
+                                data-testid={`button-status-soft-committed-${c.id}`}
+                              >
+                                Soft Committed
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "confirmed" })}
+                                data-testid={`button-status-confirmed-${c.id}`}
+                              >
+                                Confirmed
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => handleDelete(c.id)}
+                                data-testid={`button-delete-commitment-${c.id}`}
+                              >
+                                Elimina
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : (
+                          <span className="text-xs text-muted-foreground" data-testid={`text-cancellation-reason-${c.id}`}>
+                            {c.cancellationReason || "Cancellato"}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {sortedCommitments.some((c) => c.note) && (
+          <div className="space-y-2 pt-2">
+            <p className="text-xs font-medium text-muted-foreground">Note:</p>
+            {sortedCommitments.filter((c) => c.note).map((c) => (
+              <div key={c.id} className="text-xs text-muted-foreground" data-testid={`text-commitment-note-${c.id}`}>
+                <span className="font-medium">{c.investorName}:</span> {c.note}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function ProjectRoomEditPage() {
@@ -411,7 +930,7 @@ export default function ProjectRoomEditPage() {
 
       <main className="container mx-auto px-6 py-8 max-w-3xl">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full grid ${projectType === "funding" ? "grid-cols-4" : "grid-cols-3"}`} data-testid="tabs-project-room">
+          <TabsList className={`w-full grid ${projectType === "funding" ? "grid-cols-5" : "grid-cols-3"}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
@@ -426,6 +945,12 @@ export default function ProjectRoomEditPage() {
               <FolderOpen className="h-4 w-4 mr-2" />
               Documents
             </TabsTrigger>
+            {projectType === "funding" && (
+              <TabsTrigger value="brokers" data-testid="tab-brokers">
+                <Handshake className="h-4 w-4 mr-2" />
+                Procacciatori
+              </TabsTrigger>
+            )}
             <TabsTrigger value="settings" data-testid="tab-settings">
               <Settings className="h-4 w-4 mr-2" />
               Settings
@@ -1048,6 +1573,8 @@ export default function ProjectRoomEditPage() {
                   )}
                 </CardContent>
               </Card>
+
+              <CommitmentsOverview roomId={id || ""} currency={currency} />
             </div>
           </TabsContent>
           )}
@@ -1160,6 +1687,12 @@ export default function ProjectRoomEditPage() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {projectType === "funding" && (
+            <TabsContent value="brokers" className="mt-6">
+              <BrokersSection roomId={id || ""} shareId={room?.shareId || ""} />
+            </TabsContent>
+          )}
 
           <TabsContent value="settings" className="mt-6">
             <div className="space-y-6">

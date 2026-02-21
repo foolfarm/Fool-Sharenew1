@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, referrals, type Referral } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -93,6 +93,13 @@ export interface IStorage {
   createTeamMember(member: InsertTeamMember): Promise<TeamMember>;
   updateTeamMember(id: string, data: Partial<InsertTeamMember>): Promise<TeamMember | undefined>;
   deleteTeamMember(id: string): Promise<boolean>;
+  // Project Brokers
+  getBrokersByProjectId(projectRoomId: string): Promise<ProjectBroker[]>;
+  getBrokerById(id: string): Promise<ProjectBroker | undefined>;
+  getBrokerByReferralCode(code: string): Promise<ProjectBroker | undefined>;
+  createBroker(broker: InsertProjectBroker & { referralCode: string }): Promise<ProjectBroker>;
+  updateBroker(id: string, data: Partial<InsertProjectBroker>): Promise<ProjectBroker | undefined>;
+  deleteBroker(id: string): Promise<boolean>;
   createFolderView(view: InsertFolderView): Promise<FolderView>;
   getFolderAnalytics(folderId: string, startDate?: Date, endDate?: Date): Promise<{
     totalViews: number;
@@ -720,6 +727,35 @@ class DatabaseStorage implements IStorage {
       countries: Array.from(countryMap.entries()).map(([country, views]) => ({ country, views })).sort((a, b) => b.views - a.views),
       accessTypes: Array.from(accessTypeMap.entries()).map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count),
     };
+  }
+
+  async getBrokersByProjectId(projectRoomId: string): Promise<ProjectBroker[]> {
+    return db.select().from(projectBrokers).where(eq(projectBrokers.projectRoomId, projectRoomId)).orderBy(desc(projectBrokers.createdAt));
+  }
+
+  async getBrokerById(id: string): Promise<ProjectBroker | undefined> {
+    const [broker] = await db.select().from(projectBrokers).where(eq(projectBrokers.id, id));
+    return broker;
+  }
+
+  async getBrokerByReferralCode(code: string): Promise<ProjectBroker | undefined> {
+    const [broker] = await db.select().from(projectBrokers).where(eq(projectBrokers.referralCode, code));
+    return broker;
+  }
+
+  async createBroker(broker: InsertProjectBroker & { referralCode: string }): Promise<ProjectBroker> {
+    const [created] = await db.insert(projectBrokers).values(broker).returning();
+    return created;
+  }
+
+  async updateBroker(id: string, data: Partial<InsertProjectBroker>): Promise<ProjectBroker | undefined> {
+    const [updated] = await db.update(projectBrokers).set(data).where(eq(projectBrokers.id, id)).returning();
+    return updated;
+  }
+
+  async deleteBroker(id: string): Promise<boolean> {
+    const result = await db.delete(projectBrokers).where(eq(projectBrokers.id, id)).returning();
+    return result.length > 0;
   }
 }
 
