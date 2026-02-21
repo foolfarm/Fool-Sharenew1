@@ -339,18 +339,30 @@ export default function ProjectRoomEditPage() {
                 {isEditing ? "Edit Project Room" : "Create Project Room"}
               </h1>
             </div>
-            <Button
-              onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending || !name.trim()}
-              data-testid="button-save-project-room"
-            >
-              {saveMutation.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4 mr-2" />
+            <div className="flex items-center gap-2">
+              {isEditing && room?.shareId && (
+                <Button
+                  variant="outline"
+                  onClick={() => window.open(`/p/${room.shareId}`, "_blank")}
+                  data-testid="button-preview-landing"
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview
+                </Button>
               )}
-              {isEditing ? "Save Changes" : "Create Project Room"}
-            </Button>
+              <Button
+                onClick={() => saveMutation.mutate()}
+                disabled={saveMutation.isPending || !name.trim()}
+                data-testid="button-save-project-room"
+              >
+                {saveMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                {isEditing ? "Save Changes" : "Create Project Room"}
+              </Button>
+            </div>
           </div>
         </div>
       </header>
