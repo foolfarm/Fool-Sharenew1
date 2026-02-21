@@ -48,7 +48,7 @@ function scrollToSection(id: string) {
 }
 
 function AnimatedWord() {
-  const words = ["documenti", "pitch deck", "data room", "contratti", "NDA"];
+  const words = ["documenti", "pitch deck", "data room", "fundraising", "contratti"];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
