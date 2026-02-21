@@ -2585,19 +2585,23 @@ export async function registerRoutes(
 
       if (room.pitchDeckId) {
         const deckDoc = await storage.getDocumentById(room.pitchDeckId);
-        if (deckDoc && !documents.find(d => d.id === deckDoc.id)) {
-          const deckGated = !!(deckDoc.requiresNda || deckDoc.requiresSignature);
-          documents.push({
-            id: deckDoc.id,
-            title: deckDoc.title,
-            originalFilename: deckDoc.originalFilename,
-            shareId: deckGated ? undefined : deckDoc.shareId,
-            requiresNda: deckDoc.requiresNda,
-            requiresSignature: deckDoc.requiresSignature,
-            fileSize: deckDoc.fileSize,
-            mimeType: deckDoc.mimeType,
-            gated: deckGated,
-          });
+        if (deckDoc) {
+          const existingIdx = documents.findIndex(d => d.id === deckDoc.id);
+          if (existingIdx >= 0) {
+            documents[existingIdx].shareId = deckDoc.shareId;
+          } else {
+            documents.push({
+              id: deckDoc.id,
+              title: deckDoc.title,
+              originalFilename: deckDoc.originalFilename,
+              shareId: deckDoc.shareId,
+              requiresNda: deckDoc.requiresNda,
+              requiresSignature: deckDoc.requiresSignature,
+              fileSize: deckDoc.fileSize,
+              mimeType: deckDoc.mimeType,
+              gated: false,
+            });
+          }
         }
       }
 
