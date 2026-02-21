@@ -71,6 +71,7 @@ export interface IStorage {
   getNdaAcceptancesByDocumentId(documentId: string): Promise<NdaAcceptance[]>;
   getNdaAcceptancesByShareId(shareId: string): Promise<NdaAcceptance[]>;
   // Project Rooms
+  getPublicActiveProjectRooms(): Promise<ProjectRoom[]>;
   getProjectRoomsByUserId(userId: string): Promise<ProjectRoom[]>;
   getProjectRoomById(id: string): Promise<ProjectRoom | undefined>;
   getProjectRoomByShareId(shareId: string): Promise<ProjectRoom | undefined>;
@@ -534,6 +535,15 @@ class DatabaseStorage implements IStorage {
   }
 
   // Project Room methods
+  async getPublicActiveProjectRooms(): Promise<ProjectRoom[]> {
+    return db.select().from(projectRooms)
+      .where(and(
+        eq(projectRooms.status, "active"),
+        eq(projectRooms.projectType, "funding"),
+      ))
+      .orderBy(desc(projectRooms.createdAt));
+  }
+
   async getProjectRoomsByUserId(userId: string): Promise<ProjectRoom[]> {
     return db.select().from(projectRooms).where(eq(projectRooms.userId, userId)).orderBy(desc(projectRooms.createdAt));
   }

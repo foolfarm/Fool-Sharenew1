@@ -740,6 +740,9 @@ export default function LandingPage() {
               >
                 Sicurezza
               </button>
+              <Link href="/progetti" className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="nav-progetti">
+                Progetti in Funding
+              </Link>
               <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="nav-streamsafer">
                 StreamSafer
               </Link>
@@ -865,72 +868,117 @@ export default function LandingPage() {
           </ScrollReveal>
         </section>
 
-        <section className="py-28 px-6">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-16">
-              <Badge variant="secondary" className="mb-4">
-                Fundraising OS
-              </Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Ultimi Progetti Pubblicati
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Startup italiane che stanno raccogliendo fondi su FoolShare con data room sicure e soft commitment tracking.
-              </p>
-            </div>
+        <section className="relative py-28 px-6 overflow-hidden">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "linear-gradient(180deg, hsl(var(--primary) / 0.04) 0%, transparent 30%, transparent 70%, hsl(var(--primary) / 0.04) 100%)",
+            }}
+          />
+          <div className="absolute top-0 left-0 right-0 h-px" style={{ background: "linear-gradient(90deg, transparent, hsl(var(--primary) / 0.2), transparent)" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: "linear-gradient(90deg, transparent, hsl(var(--primary) / 0.2), transparent)" }} />
 
-            <div className="grid md:grid-cols-3 gap-6">
+          <div className="relative max-w-5xl mx-auto">
+            <ScrollReveal>
+            <div className="text-center mb-6">
+              <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full mb-6" style={{ background: "hsl(var(--primary) / 0.08)", border: "1px solid hsl(var(--primary) / 0.15)" }}>
+                <Rocket className="w-4 h-4" style={{ color: "hsl(var(--primary))" }} />
+                <span className="text-sm font-semibold" style={{ color: "hsl(var(--primary))" }}>Fundraising OS</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-5" style={{ letterSpacing: "-0.03em" }}>
+                Il Marketplace delle Startup
+                <br />
+                <span className="text-muted-foreground">in Fundraising</span>
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
+                Esplora le startup italiane che stanno raccogliendo fondi su FoolShare.
+                Data room sicure, NDA digitali e soft commitment tracking integrati.
+              </p>
+              <div className="flex items-center justify-center gap-4 flex-wrap">
+                <Link href="/progetti">
+                  <Button size="lg" className="h-12 px-8 rounded-full font-semibold shadow-lg" data-testid="button-explore-projects">
+                    <Eye className="w-4 h-4 mr-2" />
+                    Esplora tutti i progetti
+                  </Button>
+                </Link>
+                <Link href={user ? "/project-rooms/new" : "/auth"}>
+                  <Button variant="outline" size="lg" className="h-12 px-8 rounded-full" data-testid="button-cta-projects">
+                    Pubblica il tuo progetto
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+            </ScrollReveal>
+
+            <div className="grid md:grid-cols-3 gap-6 mt-16">
               {featuredProjects.map((project, index) => {
                 const progressPct = Math.round((project.currentRaise / project.targetRaise) * 100);
+                const stageColors: Record<string, string> = {
+                  "Pre-Seed": "hsl(217 91% 60%)",
+                  "Seed": "hsl(142 76% 36%)",
+                  "Series A": "hsl(262 83% 58%)",
+                };
+                const stageColor = stageColors[project.stage] || "hsl(var(--primary))";
                 return (
                   <ScrollReveal key={index} delay={index * 150}>
-                  <Link href={`/showcase/${project.slug}`} className="block">
-                    <Card className="rounded-md flex flex-col hover-elevate cursor-pointer h-full">
-                      <CardContent className="p-6 flex flex-col flex-1">
-                        <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                          <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">
-                            {project.stage}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">{project.sector}</span>
+                  <Link href="/progetti" className="block h-full">
+                    <Card className="rounded-xl flex flex-col cursor-pointer h-full transition-all duration-300 md:hover:-translate-y-2 md:hover:shadow-xl border-2 border-transparent md:hover:border-primary/20">
+                      <CardContent className="p-0 flex flex-col flex-1">
+                        <div className="p-5 pb-0">
+                          <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                            <span
+                              className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white"
+                              style={{ background: stageColor }}
+                              data-testid={`badge-stage-${index}`}
+                            >
+                              {project.stage}
+                            </span>
+                            <span className="text-xs text-muted-foreground font-medium">{project.sector}</span>
+                          </div>
+
+                          <h3 className="text-xl font-bold mb-2" style={{ letterSpacing: "-0.02em" }} data-testid={`text-project-name-${index}`}>
+                            {project.name}
+                          </h3>
+                          <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
+                            {project.oneLiner}
+                          </p>
                         </div>
 
-                        <h3 className="text-lg font-semibold mb-1" style={{ letterSpacing: "-0.01em" }} data-testid={`text-project-name-${index}`}>
-                          {project.name}
-                        </h3>
-                        <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
-                          {project.oneLiner}
-                        </p>
-
-                        <div className="space-y-2 mb-5">
-                          <div className="flex items-center justify-between gap-2 flex-wrap text-sm">
+                        <div className="px-5 py-4 bg-muted/30 border-y">
+                          <div className="flex items-center justify-between gap-2 flex-wrap text-sm mb-2">
                             <span className="text-muted-foreground">Raccolti</span>
-                            <span className="font-semibold">
-                              €{(project.currentRaise / 1000).toFixed(0)}K / €{(project.targetRaise / 1000000).toFixed(1)}M
+                            <span className="font-bold text-base">
+                              €{(project.currentRaise / 1000).toFixed(0)}K
+                              <span className="text-muted-foreground font-normal text-sm"> / €{(project.targetRaise / 1000000).toFixed(1)}M</span>
                             </span>
                           </div>
-                          <div className="w-full bg-muted rounded-full h-2">
+                          <div className="w-full bg-muted rounded-full h-2.5 mb-2">
                             <div
-                              className="bg-primary h-2 rounded-full transition-all"
-                              style={{ width: `${Math.min(100, progressPct)}%` }}
+                              className="h-2.5 rounded-full transition-all"
+                              style={{ width: `${Math.min(100, progressPct)}%`, background: stageColor }}
                             />
                           </div>
                           <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-xs text-muted-foreground">{progressPct}% raggiunto</span>
-                            <span className="text-xs text-muted-foreground">{project.instrument} - {project.valuation}</span>
+                            <span className="text-xs font-semibold" style={{ color: stageColor }}>{progressPct}% raggiunto</span>
+                            <span className="text-xs text-muted-foreground">{project.instrument}</span>
                           </div>
                         </div>
 
-                        <div className="space-y-1.5 mb-5">
+                        <div className="p-5 pt-4 space-y-1.5 flex-1">
                           {project.highlights.map((h, i) => (
                             <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
-                              <Check className="w-3.5 h-3.5 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                              <Check className="w-3.5 h-3.5 shrink-0" style={{ color: stageColor }} />
                               {h}
                             </div>
                           ))}
                         </div>
 
-                        <div className="mt-auto pt-4 border-t">
-                          <p className="text-xs text-muted-foreground">{project.teamLead}</p>
+                        <div className="px-5 pb-5">
+                          <div className="pt-3 border-t flex items-center justify-between">
+                            <p className="text-xs text-muted-foreground">{project.teamLead}</p>
+                            <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
@@ -940,14 +988,16 @@ export default function LandingPage() {
               })}
             </div>
 
-            <div className="text-center mt-10">
-              <Link href={user ? "/dashboard" : "/auth"}>
-                <Button variant="outline" data-testid="button-cta-projects">
-                  Crea la tua Project Room
-                  <ArrowRight className="w-4 h-4 ml-2" />
+            <ScrollReveal delay={300}>
+            <div className="text-center mt-12">
+              <Link href="/progetti">
+                <Button variant="ghost" className="text-base" data-testid="button-view-all-projects">
+                  Vedi tutti i progetti in funding
+                  <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
               </Link>
             </div>
+            </ScrollReveal>
           </div>
         </section>
 
@@ -1759,6 +1809,11 @@ export default function LandingPage() {
                   >
                     Sicurezza
                   </button>
+                </li>
+                <li>
+                  <Link href="/progetti" className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="footer-link-progetti">
+                    Progetti in Funding
+                  </Link>
                 </li>
                 <li>
                   <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-streamsafer">

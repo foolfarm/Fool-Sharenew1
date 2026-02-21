@@ -2435,6 +2435,41 @@ export async function registerRoutes(
   // PROJECT ROOMS
   // ==========================================
 
+  // Public: get all active funding project rooms for the marketplace
+  app.get("/api/project-rooms/public", async (_req, res) => {
+    try {
+      const rooms = await storage.getPublicActiveProjectRooms();
+      const commitmentsByRoom = await Promise.all(
+        rooms.map(async (room) => {
+          const commitments = await storage.getCommitmentsByProjectId(room.id);
+          const totalCommitted = commitments
+            .filter(c => c.status === "soft_committed" || c.status === "confirmed")
+            .reduce((sum, c) => sum + c.amount, 0);
+          return {
+            id: room.id,
+            name: room.name,
+            oneLiner: room.oneLiner,
+            sector: room.sector,
+            stage: room.stage,
+            shareId: room.shareId,
+            targetRaise: room.targetRaise,
+            totalCommitted,
+            instrument: room.instrument,
+            valuation: room.valuation,
+            valuationType: room.valuationType,
+            currency: room.currency,
+            createdAt: room.createdAt,
+            status: room.status,
+          };
+        })
+      );
+      res.json(commitmentsByRoom);
+    } catch (error) {
+      console.error("Error fetching public project rooms:", error);
+      res.status(500).json({ error: "Failed to fetch project rooms" });
+    }
+  });
+
   // Get all project rooms for the authenticated user
   app.get("/api/project-rooms", isAuthenticated, async (req: any, res) => {
     try {

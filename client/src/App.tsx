@@ -19,6 +19,7 @@ import FolderViewPage from "@/pages/folder-view";
 import PricingPage from "@/pages/pricing";
 import StreamSaferPage from "@/pages/streamsafer";
 import ContattaciPage from "@/pages/contattaci";
+import ProgettiPage from "@/pages/progetti";
 import NotFound from "@/pages/not-found";
 import { AiChatWidget } from "@/components/AiChatWidget";
 import { useAuth } from "@/hooks/use-auth";
@@ -49,6 +50,7 @@ function Router() {
       <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route path="/streamsafer" component={StreamSaferPage} />
       <Route path="/contattaci" component={ContattaciPage} />
+      <Route path="/progetti" component={ProgettiPage} />
       <Route component={NotFound} />
     </Switch>
   );
