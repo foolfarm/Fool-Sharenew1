@@ -195,6 +195,10 @@ export default function DashboardPage() {
     queryKey: ["/api/project-rooms"],
   });
 
+  const { data: collaborativeRooms } = useQuery<any[]>({
+    queryKey: ["/api/project-rooms/collaborative"],
+  });
+
   const { data: allTags } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
   });
@@ -731,6 +735,75 @@ export default function DashboardPage() {
                     </Button>
                   </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Collaborative Project Rooms Section */}
+        {!currentFolderId && collaborativeRooms && collaborativeRooms.length > 0 && (
+          <div className="mb-6">
+            <h2 className="text-base font-semibold text-muted-foreground mb-3 flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Progetti condivisi con te
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {collaborativeRooms.map((room: any) => (
+                <Link
+                  key={room.id}
+                  href={`/p/${room.shareId}`}
+                  className="border rounded-xl p-5 hover-elevate cursor-pointer group block no-underline text-foreground"
+                  data-testid={`collaborative-room-${room.id}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="bg-primary/10 rounded-lg p-2">
+                        <Briefcase className="w-6 h-6 text-primary flex-shrink-0" />
+                      </div>
+                      <span className="text-base font-semibold truncate" data-testid={`text-collab-room-name-${room.id}`}>{room.name}</span>
+                    </div>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <Badge variant="secondary" className="text-xs bg-purple-500/15 text-purple-600 dark:text-purple-400" data-testid={`badge-collaborator-${room.id}`}>
+                        Collaboratore
+                      </Badge>
+                      <Badge
+                        variant="secondary"
+                        className={
+                          room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
+                          room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
+                          room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
+                          "bg-muted text-muted-foreground"
+                        }
+                        data-testid={`badge-collab-status-${room.id}`}
+                      >
+                        {room.status === "draft" ? "Bozza" : room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"}
+                      </Badge>
+                    </div>
+                  </div>
+                  {room.ownerName && (
+                    <p className="text-xs text-muted-foreground mt-2" data-testid={`text-collab-owner-${room.id}`}>
+                      di {room.ownerName}
+                    </p>
+                  )}
+                  {room.oneLiner && (
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{room.oneLiner}</p>
+                  )}
+                  <div className="flex items-center gap-2 mt-3">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/p/${room.shareId}`);
+                      }}
+                      data-testid={`button-view-collab-project-${room.id}`}
+                    >
+                      <Eye className="w-3 h-3 mr-1" />
+                      Visualizza
+                    </Button>
+                  </div>
+                </Link>
               ))}
             </div>
           </div>

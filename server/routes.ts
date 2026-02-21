@@ -8,7 +8,7 @@ import {
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
 import { sendDocumentInvitation, sendFolderInvitation, sendContactForm, sendCommitmentConfirmation } from "./sendgrid";
-import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema, projectCommitments, projectBrokers, insertProjectBrokerSchema } from "@shared/schema";
+import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema, projectCommitments, projectBrokers, insertProjectBrokerSchema, projectCollaborators, insertProjectCollaboratorSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
 import Stripe from "stripe";
@@ -2540,6 +2540,26 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/project-rooms/collaborative", isAuthenticated, async (req: any, res) => {
+    try {
+      const rooms = await storage.getProjectRoomsByCollaboratorId(req.user.id);
+      const enrichedRooms = await Promise.all(rooms.map(async (room) => {
+        const owner = await storage.getUserById(room.userId);
+        return {
+          ...room,
+          ownerEmail: owner?.email || null,
+          ownerFirstName: owner?.firstName || null,
+          ownerLastName: owner?.lastName || null,
+          isCollaborator: true,
+        };
+      }));
+      res.json(enrichedRooms);
+    } catch (error) {
+      console.error("Error fetching collaborative project rooms:", error);
+      res.status(500).json({ error: "Failed to fetch collaborative project rooms" });
+    }
+  });
+
   // Public view of a project room (for investors) - MUST be before :id route
   app.get("/api/project-rooms/share/:shareId", async (req, res) => {
     try {
@@ -2790,7 +2810,17 @@ export async function registerRoutes(
     try {
       const room = await storage.getProjectRoomById(req.params.id);
       if (!room) return res.status(404).json({ error: "Project room not found" });
-      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+      
+      const isOwner = room.userId === req.user.id;
+      let isCollaborator = false;
+      if (!isOwner) {
+        const collab = await storage.getCollaboratorByProjectAndUser(room.id, req.user.id);
+        if (collab) {
+          isCollaborator = true;
+        } else {
+          return res.status(403).json({ error: "Access denied" });
+        }
+      }
       
       const commitments = await storage.getCommitmentsByProjectId(room.id);
       const analytics = await storage.getProjectRoomAnalytics(room.id);
@@ -2803,7 +2833,7 @@ export async function registerRoutes(
         documents = await storage.getDocumentsByFolderId(room.folderId);
       }
       
-      res.json({ ...room, commitments, analytics, folder, documents, dbTeamMembers });
+      res.json({ ...room, commitments, analytics, folder, documents, dbTeamMembers, isCollaborator });
     } catch (error) {
       console.error("Error fetching project room:", error);
       res.status(500).json({ error: "Failed to fetch project room" });
@@ -2968,6 +2998,80 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting broker:", error);
       res.status(500).json({ error: "Failed to delete broker" });
+    }
+  });
+
+  app.get("/api/project-rooms/:roomId/collaborators", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const collaborators = await storage.getCollaboratorsByProjectId(room.id);
+      const enriched = await Promise.all(collaborators.map(async (c) => {
+        const user = await storage.getUserById(c.userId);
+        return {
+          id: c.id,
+          email: user?.email || null,
+          firstName: user?.firstName || null,
+          lastName: user?.lastName || null,
+          role: c.role,
+          createdAt: c.createdAt,
+        };
+      }));
+      res.json(enriched);
+    } catch (error) {
+      console.error("Error fetching collaborators:", error);
+      res.status(500).json({ error: "Failed to fetch collaborators" });
+    }
+  });
+
+  app.post("/api/project-rooms/:roomId/collaborators", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const emailSchema = z.object({ email: z.string().email() });
+      const parsed = emailSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Email non valida" });
+      }
+      const email = parsed.data.email.trim().toLowerCase();
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) return res.status(404).json({ error: "Utente non trovato. L'utente deve essere registrato su FoolShare." });
+      if (user.id === room.userId) return res.status(400).json({ error: "Non puoi aggiungere te stesso come collaboratore." });
+
+      const existing = await storage.getCollaboratorByProjectAndUser(room.id, user.id);
+      if (existing) return res.status(400).json({ error: "Questo utente è già un collaboratore." });
+
+      const collaborator = await storage.createCollaborator({ projectRoomId: room.id, userId: user.id, role: "viewer" });
+      res.status(201).json({
+        id: collaborator.id,
+        email: user.email,
+        firstName: user.firstName || null,
+        lastName: user.lastName || null,
+        role: collaborator.role,
+        createdAt: collaborator.createdAt,
+      });
+    } catch (error) {
+      console.error("Error adding collaborator:", error);
+      res.status(500).json({ error: "Failed to add collaborator" });
+    }
+  });
+
+  app.delete("/api/project-rooms/:roomId/collaborators/:collaboratorId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      await storage.deleteCollaborator(req.params.collaboratorId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting collaborator:", error);
+      res.status(500).json({ error: "Failed to delete collaborator" });
     }
   });
 
@@ -3175,7 +3279,12 @@ export async function registerRoutes(
     try {
       const room = await storage.getProjectRoomById(req.params.id);
       if (!room) return res.status(404).json({ error: "Project room not found" });
-      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+      
+      const isOwner = room.userId === req.user.id;
+      if (!isOwner) {
+        const collab = await storage.getCollaboratorByProjectAndUser(room.id, req.user.id);
+        if (!collab) return res.status(403).json({ error: "Access denied" });
+      }
 
       const analytics = await storage.getProjectRoomAnalytics(room.id);
       const commitments = await storage.getCommitmentsByProjectId(room.id);

@@ -40,6 +40,7 @@ import {
   Handshake,
   Check,
   MoreHorizontal,
+  UserPlus,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -586,6 +587,142 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
   );
 }
 
+type Collaborator = {
+  id: string;
+  userId: string;
+  role: string;
+  createdAt: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+};
+
+function CollaboratorsSection({ roomId }: { roomId: string }) {
+  const { toast } = useToast();
+  const [newCollaboratorEmail, setNewCollaboratorEmail] = useState("");
+
+  const { data: collaborators, isLoading } = useQuery<Collaborator[]>({
+    queryKey: ["/api/project-rooms", roomId, "collaborators"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${roomId}/collaborators`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!roomId,
+  });
+
+  const addMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/project-rooms/${roomId}/collaborators`, {
+        email: newCollaboratorEmail,
+      });
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "collaborators"] });
+      setNewCollaboratorEmail("");
+      toast({ title: "Collaboratore aggiunto" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: async (collaboratorId: string) => {
+      await apiRequest("DELETE", `/api/project-rooms/${roomId}/collaborators/${collaboratorId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "collaborators"] });
+      toast({ title: "Collaboratore rimosso" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle data-testid="text-collaborators-title">Collaboratori</CardTitle>
+        <CardDescription>Aggiungi collaboratori che potranno visualizzare il progetto e le analytics. Solo visualizzazione, nessuna modifica.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-end gap-2 flex-wrap">
+          <div className="space-y-1 flex-1 min-w-[200px]">
+            <Label>Email</Label>
+            <Input
+              type="email"
+              value={newCollaboratorEmail}
+              onChange={(e) => setNewCollaboratorEmail(e.target.value)}
+              placeholder="Email del collaboratore"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && newCollaboratorEmail.trim()) {
+                  e.preventDefault();
+                  addMutation.mutate();
+                }
+              }}
+              data-testid="input-collaborator-email"
+            />
+          </div>
+          <Button
+            onClick={() => addMutation.mutate()}
+            disabled={!newCollaboratorEmail.trim() || addMutation.isPending}
+            data-testid="button-add-collaborator"
+          >
+            <UserPlus className="h-4 w-4 mr-2" />
+            Aggiungi
+          </Button>
+        </div>
+
+        {isLoading && (
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {collaborators && collaborators.length > 0 && (
+          <div className="space-y-2">
+            {collaborators.map((collab) => (
+              <div
+                key={collab.id}
+                className="flex items-center gap-2 rounded-md border p-3 flex-wrap"
+                data-testid={`collaborator-row-${collab.id}`}
+              >
+                <span className="text-sm font-medium" data-testid={`text-collaborator-name-${collab.id}`}>
+                  {[collab.firstName, collab.lastName].filter(Boolean).join(" ") || "—"}
+                </span>
+                <span className="text-sm text-muted-foreground" data-testid={`text-collaborator-email-${collab.id}`}>
+                  {collab.email}
+                </span>
+                <Badge variant="secondary" className="text-xs" data-testid={`badge-collaborator-role-${collab.id}`}>
+                  Viewer
+                </Badge>
+                <div className="flex-1" />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => removeMutation.mutate(collab.id)}
+                  disabled={removeMutation.isPending}
+                  data-testid={`button-remove-collaborator-${collab.id}`}
+                >
+                  <Trash2 className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {collaborators && collaborators.length === 0 && !isLoading && (
+          <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-collaborators">
+            Nessun collaboratore aggiunto.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function ProjectRoomEditPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -639,10 +776,12 @@ export default function ProjectRoomEditPage() {
   const [requiresSignature, setRequiresSignature] = useState(false);
   const [ndaText, setNdaText] = useState("");
 
-  const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom>({
+  const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom & { isCollaborator?: boolean }>({
     queryKey: ["/api/project-rooms", id],
     enabled: isEditing,
   });
+
+  const isCollaborator = room?.isCollaborator === true;
 
   const { data: folders, isLoading: foldersLoading } = useQuery<FolderType[]>({
     queryKey: ["/api/folders"],
@@ -878,6 +1017,7 @@ export default function ProjectRoomEditPage() {
                   Preview
                 </Button>
               )}
+              {!isCollaborator && (
               <Button
                 onClick={() => saveMutation.mutate()}
                 disabled={saveMutation.isPending || !name.trim()}
@@ -890,6 +1030,7 @@ export default function ProjectRoomEditPage() {
                 )}
                 {isEditing ? "Save Changes" : "Create Project Room"}
               </Button>
+              )}
             </div>
           </div>
         </div>
@@ -929,8 +1070,13 @@ export default function ProjectRoomEditPage() {
       )}
 
       <main className="container mx-auto px-6 py-8 max-w-3xl">
+        {isCollaborator && (
+          <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-3 text-sm text-blue-700 dark:text-blue-300 flex items-center gap-2 mb-4" data-testid="banner-collaborator-readonly">
+            <Eye className="h-4 w-4" /> Stai visualizzando questo progetto come collaboratore. Solo visualizzazione.
+          </div>
+        )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full grid ${projectType === "funding" ? "grid-cols-5" : "grid-cols-3"}`} data-testid="tabs-project-room">
+          <TabsList className={`w-full grid ${isCollaborator ? (projectType === "funding" ? "grid-cols-3" : "grid-cols-2") : (projectType === "funding" ? "grid-cols-5" : "grid-cols-3")}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
@@ -945,20 +1091,22 @@ export default function ProjectRoomEditPage() {
               <FolderOpen className="h-4 w-4 mr-2" />
               Documents
             </TabsTrigger>
-            {projectType === "funding" && (
+            {projectType === "funding" && !isCollaborator && (
               <TabsTrigger value="brokers" data-testid="tab-brokers">
                 <Handshake className="h-4 w-4 mr-2" />
                 Procacciatori
               </TabsTrigger>
             )}
-            <TabsTrigger value="settings" data-testid="tab-settings">
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
-            </TabsTrigger>
+            {!isCollaborator && (
+              <TabsTrigger value="settings" data-testid="tab-settings">
+                <Settings className="h-4 w-4 mr-2" />
+                Settings
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
-            <div className="space-y-6">
+            <div className={`space-y-6 ${isCollaborator ? "pointer-events-none opacity-60" : ""}`}>
               <Card>
                 <CardHeader>
                   <CardTitle>Basic Information</CardTitle>
@@ -1376,7 +1524,7 @@ export default function ProjectRoomEditPage() {
 
           {projectType === "funding" && (
             <TabsContent value="funding" className="mt-6">
-            <div className="space-y-6">
+            <div className={`space-y-6 ${isCollaborator ? "pointer-events-none opacity-60" : ""}`}>
               <Card>
                 <CardHeader>
                   <CardTitle>Raise Details</CardTitle>
@@ -1580,7 +1728,7 @@ export default function ProjectRoomEditPage() {
           )}
 
           <TabsContent value="documents" className="mt-6">
-            <Card>
+            <div className={isCollaborator ? "pointer-events-none opacity-60" : ""}><Card>
               <CardHeader>
                 <CardTitle>Linked Document Folder</CardTitle>
                 <CardDescription>
@@ -1685,15 +1833,16 @@ export default function ProjectRoomEditPage() {
                   </div>
                 )}
               </CardContent>
-            </Card>
+            </Card></div>
           </TabsContent>
 
-          {projectType === "funding" && (
+          {projectType === "funding" && !isCollaborator && (
             <TabsContent value="brokers" className="mt-6">
               <BrokersSection roomId={id || ""} shareId={room?.shareId || ""} />
             </TabsContent>
           )}
 
+          {!isCollaborator && (
           <TabsContent value="settings" className="mt-6">
             <div className="space-y-6">
               <Card>
@@ -1931,14 +2080,18 @@ export default function ProjectRoomEditPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              <CollaboratorsSection roomId={id || ""} />
             </div>
           </TabsContent>
+          )}
         </Tabs>
 
         <div className="mt-8 flex items-center justify-between gap-4 flex-wrap">
           <Button variant="outline" onClick={() => navigate("/dashboard")} data-testid="button-cancel">
             Cancel
           </Button>
+          {!isCollaborator && (
           <Button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending || !name.trim()}
@@ -1951,6 +2104,7 @@ export default function ProjectRoomEditPage() {
             )}
             {isEditing ? "Save Changes" : "Create Project Room"}
           </Button>
+          )}
         </div>
       </main>
     </div>

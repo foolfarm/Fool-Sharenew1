@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -108,6 +108,12 @@ export interface IStorage {
     countries: { country: string; views: number }[];
     accessTypes: { type: string; count: number }[];
   }>;
+  // Project Collaborators
+  getCollaboratorsByProjectId(projectRoomId: string): Promise<ProjectCollaborator[]>;
+  getCollaboratorByProjectAndUser(projectRoomId: string, userId: string): Promise<ProjectCollaborator | undefined>;
+  getProjectRoomsByCollaboratorId(userId: string): Promise<ProjectRoom[]>;
+  createCollaborator(collaborator: InsertProjectCollaborator): Promise<ProjectCollaborator>;
+  deleteCollaborator(id: string): Promise<boolean>;
 }
 
 function generateShareId(): string {
@@ -755,6 +761,30 @@ class DatabaseStorage implements IStorage {
 
   async deleteBroker(id: string): Promise<boolean> {
     const result = await db.delete(projectBrokers).where(eq(projectBrokers.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getCollaboratorsByProjectId(projectRoomId: string): Promise<ProjectCollaborator[]> {
+    return db.select().from(projectCollaborators).where(eq(projectCollaborators.projectRoomId, projectRoomId)).orderBy(desc(projectCollaborators.createdAt));
+  }
+
+  async getCollaboratorByProjectAndUser(projectRoomId: string, userId: string): Promise<ProjectCollaborator | undefined> {
+    const [collaborator] = await db.select().from(projectCollaborators).where(and(eq(projectCollaborators.projectRoomId, projectRoomId), eq(projectCollaborators.userId, userId)));
+    return collaborator;
+  }
+
+  async getProjectRoomsByCollaboratorId(userId: string): Promise<ProjectRoom[]> {
+    const rows = await db.select({ projectRoom: projectRooms }).from(projectCollaborators).innerJoin(projectRooms, eq(projectCollaborators.projectRoomId, projectRooms.id)).where(eq(projectCollaborators.userId, userId)).orderBy(desc(projectRooms.createdAt));
+    return rows.map(r => r.projectRoom);
+  }
+
+  async createCollaborator(collaborator: InsertProjectCollaborator): Promise<ProjectCollaborator> {
+    const [created] = await db.insert(projectCollaborators).values(collaborator).returning();
+    return created;
+  }
+
+  async deleteCollaborator(id: string): Promise<boolean> {
+    const result = await db.delete(projectCollaborators).where(eq(projectCollaborators.id, id)).returning();
     return result.length > 0;
   }
 }
