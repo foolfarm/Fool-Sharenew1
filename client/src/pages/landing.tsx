@@ -720,6 +720,13 @@ export default function LandingPage() {
 
             <div className="hidden md:flex items-center gap-6">
               <button
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                className="text-sm text-muted-foreground transition-colors"
+                data-testid="nav-home"
+              >
+                Home
+              </button>
+              <button
                 onClick={() => scrollToSection("funzionalita")}
                 className="text-sm text-muted-foreground transition-colors"
                 data-testid="nav-funzionalita"
