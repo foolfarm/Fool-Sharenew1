@@ -20,7 +20,7 @@ import { objectStorageClient } from "./replit_integrations/object_storage/object
 import { db } from "./db";
 import { eq, and, gt, desc, isNull, isNotNull, inArray, sql } from "drizzle-orm";
 import { users } from "@shared/models/auth";
-import { documents, folders } from "@shared/schema";
+import { documents, folders, projectRooms } from "@shared/schema";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -1485,6 +1485,19 @@ export async function registerRoutes(
 
       if (!doc) {
         return res.status(404).json({ error: "Document not found" });
+      }
+
+      if (req.query.projectEmbed === "true") {
+        const rooms = await db.select().from(projectRooms).where(
+          and(
+            eq(projectRooms.pitchDeckId, doc.id),
+            sql`${projectRooms.status} != 'draft'`
+          )
+        ).limit(1);
+        if (rooms.length > 0) {
+          const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
+          return res.redirect(signedUrl);
+        }
       }
 
       const effectiveSettings = await getEffectiveSettings(doc);

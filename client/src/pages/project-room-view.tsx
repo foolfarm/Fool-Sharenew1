@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useRoute, Link } from "wouter";
@@ -15,6 +15,12 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import * as pdfjsLib from "pdfjs-dist";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).href;
 import {
   Dialog,
   DialogContent,
@@ -53,6 +59,8 @@ import {
   Mail,
   Building2,
   Clock,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 function formatCurrency(cents: number, currency: string): string {
@@ -131,6 +139,113 @@ function getYouTubeEmbedUrl(url: string): string | null {
 
 function getInitials(name: string): string {
   return name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function PitchDeckViewer({ pdfUrl }: { pdfUrl: string }) {
+  const [numPages, setNumPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [rendering, setRendering] = useState(false);
+  const pdfDocRef = useRef<any>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const loadPdf = async () => {
+      try {
+        const resp = await fetch(pdfUrl);
+        if (!resp.ok) throw new Error("Failed to fetch PDF");
+        const data = await resp.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(data) }).promise;
+        if (!cancelled) {
+          pdfDocRef.current = pdf;
+          setNumPages(pdf.numPages);
+          setCurrentPage(1);
+          setLoading(false);
+        }
+      } catch (e) {
+        console.error("PitchDeckViewer PDF load error:", e);
+        if (!cancelled) setLoading(false);
+      }
+    };
+    loadPdf();
+    return () => { cancelled = true; };
+  }, [pdfUrl]);
+
+  useEffect(() => {
+    if (!pdfDocRef.current || !canvasRef.current || !containerRef.current || currentPage < 1 || currentPage > numPages) return;
+    let cancelled = false;
+    setRendering(true);
+    const renderPage = async () => {
+      try {
+        const page = await pdfDocRef.current.getPage(currentPage);
+        const containerWidth = containerRef.current!.clientWidth;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = containerWidth / baseViewport.width;
+        const dpr = window.devicePixelRatio || 1;
+        const viewport = page.getViewport({ scale: scale * dpr });
+
+        const canvas = canvasRef.current!;
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.width = `${containerWidth}px`;
+        canvas.style.height = `${(containerWidth * baseViewport.height) / baseViewport.width}px`;
+
+        const ctx = canvas.getContext("2d")!;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport } as any).promise;
+        if (!cancelled) setRendering(false);
+      } catch (e) {
+        console.error("PitchDeckViewer render error:", e);
+        if (!cancelled) setRendering(false);
+      }
+    };
+    renderPage();
+    return () => { cancelled = true; };
+  }, [currentPage, numPages]);
+
+  if (loading) {
+    return (
+      <div className="w-full" style={{ aspectRatio: "16/9" }}>
+        <Skeleton className="w-full h-full rounded-md" />
+      </div>
+    );
+  }
+
+  if (numPages === 0) return null;
+
+  return (
+    <div className="relative w-full" data-testid="pitch-deck-slide-viewer">
+      <div ref={containerRef} className="w-full bg-white dark:bg-neutral-900 rounded-md overflow-hidden">
+        <canvas ref={canvasRef} className="w-full block" data-testid={`pitch-slide-${currentPage}`} />
+      </div>
+      <div className="flex items-center justify-between mt-3 px-1">
+        <Button
+          size="icon"
+          variant="outline"
+          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+          disabled={currentPage <= 1 || rendering}
+          data-testid="pitch-deck-prev"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </Button>
+        <span className="text-sm text-muted-foreground font-medium tabular-nums" data-testid="pitch-deck-page-info">
+          {currentPage} / {numPages}
+        </span>
+        <Button
+          size="icon"
+          variant="outline"
+          onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
+          disabled={currentPage >= numPages || rendering}
+          data-testid="pitch-deck-next"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 interface PublicProjectRoom {
@@ -622,7 +737,12 @@ export default function ProjectRoomViewPage() {
                       <span className="text-sm text-muted-foreground mb-1">raccolti su <span className="font-semibold text-foreground" data-testid="hero-target">{fmt(targetRaise)}</span></span>
                     </div>
                     <div className="space-y-1.5">
-                      <Progress value={progressPct} className="h-2.5" data-testid="hero-progress" />
+                      <div className="w-full h-3 rounded-full bg-muted overflow-hidden" data-testid="hero-progress">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>{progressPct}% raggiunto</span>
                         <span>{room.totalCommitments ?? 0} investitori</span>
@@ -632,7 +752,7 @@ export default function ProjectRoomViewPage() {
                 )}
 
                 {room.commitmentDeadline && timeLeft && (
-                  <div className={`flex flex-col items-center gap-2 ${targetRaise > 0 ? "md:border-l md:pl-5 md:ml-2 border-border" : ""}`} data-testid="hero-countdown">
+                  <div className={`flex flex-col items-center gap-2 rounded-xl px-4 py-3 bg-amber-50 dark:bg-amber-950/30 ${targetRaise > 0 ? "md:border-l md:pl-5 md:ml-2 border-border" : ""}`} data-testid="hero-countdown">
                     {timeLeft.expired ? (
                       <div className="flex flex-col items-center gap-1">
                         <Clock className="w-5 h-5 text-destructive" />
@@ -640,9 +760,13 @@ export default function ProjectRoomViewPage() {
                       </div>
                     ) : (
                       <>
-                        <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+                        <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 mb-1">
+                          <span className="relative flex h-2.5 w-2.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
+                          </span>
                           <Clock className="w-4 h-4" />
-                          <span className="text-xs font-medium uppercase tracking-wider">Tempo rimanente</span>
+                          <span className="text-xs font-semibold uppercase tracking-wider">Tempo rimanente</span>
                         </div>
                         <div className="flex gap-2">
                           {[
@@ -652,7 +776,7 @@ export default function ProjectRoomViewPage() {
                             { value: timeLeft.seconds, label: "sec" },
                           ].map((unit) => (
                             <div key={unit.label} className="flex flex-col items-center bg-background border border-border rounded-lg px-3 py-2 min-w-[56px] shadow-sm">
-                              <span className="text-xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
+                              <span className="text-2xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
                               <span className="text-[10px] text-muted-foreground uppercase">{unit.label}</span>
                             </div>
                           ))}
@@ -672,14 +796,8 @@ export default function ProjectRoomViewPage() {
           return (
             <div className="mb-6" data-testid="section-pitch-deck-viewer">
               <Card>
-                <CardContent className="p-0">
-                  <iframe
-                    src={`/d/${deckDoc.shareId}?embed=true`}
-                    className="w-full rounded-md border-0"
-                    style={{ height: "500px" }}
-                    title="Pitch Deck"
-                    allowFullScreen
-                  />
+                <CardContent className="p-4">
+                  <PitchDeckViewer pdfUrl={`/api/documents/view/${deckDoc.shareId}?projectEmbed=true`} />
                 </CardContent>
               </Card>
             </div>
