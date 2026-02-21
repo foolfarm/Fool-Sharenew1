@@ -7,7 +7,7 @@ import {
   ObjectStorageService, 
   ObjectNotFoundError 
 } from "./replit_integrations/object_storage";
-import { sendDocumentInvitation, sendFolderInvitation, sendContactForm, sendCommitmentConfirmation } from "./sendgrid";
+import { sendDocumentInvitation, sendFolderInvitation, sendContactForm, sendCommitmentConfirmation, sendNewsletter } from "./sendgrid";
 import { insertDocumentSchema, signatureRecords, ndaTokens, ndaAcceptances, accessTokens as accessTokensTable, insertProjectRoomSchema, insertProjectCommitmentSchema, projectCommitments, projectBrokers, insertProjectBrokerSchema, projectCollaborators, insertProjectCollaboratorSchema } from "@shared/schema";
 import { z } from "zod";
 import crypto, { randomUUID } from "crypto";
@@ -1856,6 +1856,48 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting user:", error);
       res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  app.post("/api/admin/newsletter", isAuthenticated, async (req: any, res) => {
+    try {
+      if (req.user.isAdmin !== "true") {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { subject, htmlBody, testEmail } = req.body;
+      if (!subject || !htmlBody) {
+        return res.status(400).json({ error: "Subject and body are required" });
+      }
+
+      if (testEmail) {
+        const success = await sendNewsletter(testEmail, subject, htmlBody);
+        return res.json({ success, sent: success ? 1 : 0, failed: success ? 0 : 1, test: true });
+      }
+
+      const allUsers = await storage.getAllUsers();
+      const emails = allUsers.filter(u => u.email).map(u => u.email);
+      
+      let sent = 0;
+      let failed = 0;
+      
+      for (const email of emails) {
+        try {
+          const success = await sendNewsletter(email, subject, htmlBody);
+          if (success) sent++;
+          else failed++;
+        } catch (e) {
+          failed++;
+          console.error(`Newsletter send failed for ${email}:`, e);
+        }
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+      
+      console.log(`Newsletter sent: ${sent} success, ${failed} failed out of ${emails.length} total`);
+      res.json({ success: true, sent, failed, total: emails.length });
+    } catch (error) {
+      console.error("Error sending newsletter:", error);
+      res.status(500).json({ error: "Failed to send newsletter" });
     }
   });
 

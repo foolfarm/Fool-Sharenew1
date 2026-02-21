@@ -11,6 +11,7 @@ import DashboardPage from "@/pages/dashboard";
 import DocumentViewPage from "@/pages/document-view";
 import SettingsPage from "@/pages/settings";
 import AdminPage from "@/pages/admin";
+import AdminNewsletterPage from "@/pages/admin-newsletter";
 import FieldEditorPage from "@/pages/field-editor";
 import ProjectRoomEditPage from "@/pages/project-room-edit";
 import ProjectRoomViewPage from "@/pages/project-room-view";
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/d/:shareId" component={DocumentViewPage} />
       <Route path="/f/:shareId" component={FolderViewPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />
+      <ProtectedRoute path="/admin/newsletter" component={AdminNewsletterPage} />
       <ProtectedRoute path="/admin" component={AdminPage} />
       <ProtectedRoute path="/documents/:id/fields" component={FieldEditorPage} />
       <ProtectedRoute path="/project-rooms/new" component={ProjectRoomEditPage} />

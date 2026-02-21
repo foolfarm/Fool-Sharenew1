@@ -796,3 +796,89 @@ export async function sendContactForm(
     return false;
   }
 }
+
+export async function sendNewsletter(
+  toEmail: string,
+  subject: string,
+  htmlBody: string
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+    const fullHtml = `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${subject}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f4f5; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f5;">
+    <tr>
+      <td align="center" style="padding: 40px 16px;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width: 560px; width: 100%;">
+          <tr>
+            <td align="center" style="padding-bottom: 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="width: 36px; height: 36px; background-color: #18181b; border-radius: 8px; text-align: center; vertical-align: middle;">
+                    <span style="color: #ffffff; font-family: ${fontFamily}; font-size: 16px; font-weight: 700; line-height: 36px;">F</span>
+                  </td>
+                  <td style="padding-left: 10px;">
+                    <span style="font-family: ${fontFamily}; font-size: 20px; font-weight: 700; color: #18181b; letter-spacing: -0.3px;">FoolShare</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);">
+                <tr>
+                  <td style="height: 4px; background: linear-gradient(90deg, #18181b 0%, #3f3f46 50%, #18181b 100%);"></td>
+                </tr>
+                <tr>
+                  <td style="padding: 40px 36px 36px 36px;">
+                    ${htmlBody}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 24px 0; text-align: center;">
+              <p style="font-family: ${fontFamily}; font-size: 12px; color: #a1a1aa; margin: 0; line-height: 1.5;">
+                Questa email è stata inviata tramite <strong style="color: #71717a;">FoolShare</strong> — la piattaforma sicura per la condivisione di documenti.
+              </p>
+              <p style="font-family: ${fontFamily}; font-size: 11px; color: #d4d4d8; margin: 8px 0 0 0;">
+                Se non desideri più ricevere queste comunicazioni, contattaci a info@foolfarm.com
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    const msg = {
+      to: toEmail,
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
+      subject,
+      html: fullHtml,
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    return true;
+  } catch (error) {
+    console.error(`Error sending newsletter to ${toEmail}:`, error);
+    return false;
+  }
+}

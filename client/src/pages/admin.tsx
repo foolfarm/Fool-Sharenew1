@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil, Trash2, Mail } from "lucide-react";
 import { Link } from "wouter";
 import type { User } from "@shared/schema";
 
@@ -223,6 +223,16 @@ export default function AdminPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-lg font-medium">Admin Panel</h1>
+          <Link href="/admin/newsletter">
+            <Button variant="outline" size="sm" data-testid="link-admin-newsletter">
+              <Mail className="h-4 w-4 mr-2" />
+              Newsletter
+            </Button>
+          </Link>
+        </div>
+
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
