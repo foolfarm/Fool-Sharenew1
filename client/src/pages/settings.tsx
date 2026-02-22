@@ -615,11 +615,12 @@ function ReferralSection({ user }: { user?: UserType }) {
     enabled: !!user,
   });
 
-  const referralLink = referralData?.referralCode
-    ? `${window.location.origin}/auth?ref=${referralData.referralCode}`
+  const code = referralData?.referralCode || (user as any)?.referralCode || "";
+  const referralLink = code
+    ? `${window.location.origin}/auth?ref=${code}`
     : "";
 
-  const monthsEarned = referralData?.freeMonthsEarned ?? 0;
+  const monthsEarned = referralData?.freeMonthsEarned ?? parseInt((user as any)?.freeMonthsEarned || "0", 10);
   const maxMonths = referralData?.maxFreeMonths ?? 6;
   const totalReferrals = referralData?.totalReferrals ?? 0;
 
