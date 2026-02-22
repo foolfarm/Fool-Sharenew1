@@ -1020,7 +1020,7 @@ export default function ProjectRoomEditPage() {
       if (!res.ok) throw new Error("Failed to load visit analytics");
       return res.json();
     },
-    enabled: activeTab === "analytics" && !!roomId,
+    enabled: activeTab === "analytics" && !!id,
   });
 
   const linkedDocuments = folderDocuments?.filter((d) => d.folderId === folderId) || [];
