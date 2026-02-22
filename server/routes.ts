@@ -2589,30 +2589,39 @@ export async function registerRoutes(
 
   // Public: get all active funding project rooms for the marketplace
   async function ensureDemoProjectsExist() {
-    const rooms = await storage.getPublicActiveProjectRooms();
-    const existingNames = rooms.map(r => r.name);
+    try {
+      const rooms = await storage.getPublicActiveProjectRooms();
+      const existingNames = rooms.map(r => r.name);
 
-    const demoUserId = "demo-system";
-    const demoProjects = getDemoProjectsData(demoUserId);
-    const demoNames = demoProjects.projects.map(p => p.name);
-    const allDemoExist = demoNames.every(name => existingNames.includes(name));
-    if (allDemoExist) return;
+      const demoUserId = "demo-system";
+      const demoProjects = getDemoProjectsData(demoUserId);
+      const demoNames = demoProjects.projects.map(p => p.name);
+      const allDemoExist = demoNames.every(name => existingNames.includes(name));
+      if (allDemoExist) return;
 
-    for (const project of demoProjects.projects) {
-      if (existingNames.includes(project.name)) continue;
-      const room = await storage.createProjectRoom(project);
-      const commitments = demoProjects.commitments[project.name] || [];
-      for (const c of commitments) {
-        await storage.createCommitment({
-          projectRoomId: room.id,
-          investorName: c.investorName,
-          investorEmail: c.investorEmail,
-          amount: c.amount,
-          status: c.status,
-          displayPreference: c.displayPreference,
-          note: c.note || "",
-        });
+      console.log("[demo-seed] Seeding missing demo projects...", { existingNames, demoNames });
+
+      for (const project of demoProjects.projects) {
+        if (existingNames.includes(project.name)) continue;
+        console.log("[demo-seed] Creating project:", project.name);
+        const room = await storage.createProjectRoom(project);
+        const commitments = demoProjects.commitments[project.name] || [];
+        for (const c of commitments) {
+          await storage.createCommitment({
+            projectRoomId: room.id,
+            investorName: c.investorName,
+            investorEmail: c.investorEmail,
+            amount: c.amount,
+            status: c.status,
+            displayPreference: c.displayPreference,
+            note: c.note || "",
+          });
+        }
+        console.log("[demo-seed] Created project:", project.name, "with", commitments.length, "commitments");
       }
+      console.log("[demo-seed] Seeding complete");
+    } catch (error) {
+      console.error("[demo-seed] Error seeding demo projects:", error);
     }
   }
 
@@ -2649,7 +2658,7 @@ export async function registerRoutes(
         showCommitments: true,
         commitmentVisibility: "amount_only" as const,
         status: "active" as const,
-        commitmentDeadline: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString(),
+        commitmentDeadline: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000),
       },
       {
         userId,
@@ -2680,7 +2689,7 @@ export async function registerRoutes(
         showCommitments: true,
         commitmentVisibility: "full" as const,
         status: "active" as const,
-        commitmentDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        commitmentDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       },
       {
         userId,
@@ -2712,7 +2721,7 @@ export async function registerRoutes(
         showCommitments: true,
         commitmentVisibility: "amount_only" as const,
         status: "active" as const,
-        commitmentDeadline: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+        commitmentDeadline: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
       },
       {
         userId,
@@ -2743,7 +2752,7 @@ export async function registerRoutes(
         showCommitments: true,
         commitmentVisibility: "full" as const,
         status: "active" as const,
-        commitmentDeadline: new Date(Date.now() + 38 * 24 * 60 * 60 * 1000).toISOString(),
+        commitmentDeadline: new Date(Date.now() + 38 * 24 * 60 * 60 * 1000),
       },
     ];
 
