@@ -23,6 +23,7 @@ import PricingPage from "@/pages/pricing";
 import StreamSaferPage from "@/pages/streamsafer";
 import ContattaciPage from "@/pages/contattaci";
 import ProgettiPage from "@/pages/progetti";
+import FaqPage from "@/pages/faq";
 import UtentiPage from "@/pages/utenti";
 import NotFound from "@/pages/not-found";
 import { AiChatWidget } from "@/components/AiChatWidget";
@@ -68,6 +69,7 @@ function Router() {
       <Route path="/streamsafer" component={StreamSaferPage} />
       <Route path="/contattaci" component={ContattaciPage} />
       <Route path="/progetti" component={ProgettiPage} />
+      <Route path="/faq" component={FaqPage} />
       <Route component={NotFound} />
     </Switch>
   );

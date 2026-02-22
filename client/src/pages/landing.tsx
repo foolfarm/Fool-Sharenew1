@@ -742,6 +742,9 @@ export default function LandingPage() {
               <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="nav-contattaci">
                 Contattaci
               </Link>
+              <Link href="/faq" className="text-sm text-muted-foreground transition-colors" data-testid="nav-faq">
+                FAQ
+              </Link>
             </div>
 
             <div className="flex items-center gap-2">
@@ -819,6 +822,9 @@ export default function LandingPage() {
               </Link>
               <Link href="/contattaci" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-contattaci">
                 Contattaci
+              </Link>
+              <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-faq">
+                FAQ
               </Link>
             </div>
           </div>
@@ -1904,7 +1910,7 @@ export default function LandingPage() {
                   <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-contattaci">Contattaci</Link>
                 </li>
                 <li>
-                  <span className="text-sm text-muted-foreground">FAQ</span>
+                  <Link href="/faq" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-faq">FAQ</Link>
                 </li>
               </ul>
             </div>
