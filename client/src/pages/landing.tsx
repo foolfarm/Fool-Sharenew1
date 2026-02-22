@@ -776,13 +776,6 @@ export default function LandingPage() {
                       Scopri FoolFarm
                       <ExternalLink className="w-3 h-3" />
                     </a>
-                    <Link
-                      href="/faq"
-                      className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-faq"
-                    >
-                      FAQ
-                    </Link>
                   </div>
                 </div>
               </div>
@@ -810,6 +803,9 @@ export default function LandingPage() {
               </div>
               <Link href="/utenti" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-community">
                 Community
+              </Link>
+              <Link href="/faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-faq">
+                FAQ
               </Link>
               <Link href="/contattaci" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-contattaci">
                 Contattaci
@@ -912,9 +908,6 @@ export default function LandingPage() {
                 Scopri FoolFarm
                 <ExternalLink className="w-3 h-3" />
               </a>
-              <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-faq">
-                FAQ
-              </Link>
               <Separator className="my-2" />
               <p className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }}>Progetti</p>
               <Link href={user ? "/progetti" : "/auth"} onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-progetti-funding">
@@ -925,6 +918,9 @@ export default function LandingPage() {
               </Link>
               <Link href="/utenti" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-community">
                 Community
+              </Link>
+              <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-faq">
+                FAQ
               </Link>
               <Link href="/contattaci" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-contattaci">
                 Contattaci
