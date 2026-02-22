@@ -1369,11 +1369,11 @@ export default function LandingPage() {
                     <Rocket className="w-6 h-6" />
                   </div>
                   <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    Project Room & Fundraising
+                    Fundraising & M&A
                   </h3>
                   <p className="text-muted-foreground leading-relaxed mb-6">
                     Apri una Project Room dedicata, presenta la tua startup e gestisci il fundraising in modo professionale.
-                    Trasforma la condivisione documentale in uno strumento operativo per raccogliere capitali.
+                    Trasforma la condivisione documentale in uno strumento operativo per raccogliere capitali o per vendere la tua Startup.
                   </p>
                   <ul className="space-y-2.5">
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -1383,10 +1383,6 @@ export default function LandingPage() {
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
                       <Check className="w-4 h-4 shrink-0" />
                       Data Room integrata
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Accesso controllato per investitori
                     </li>
                     <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
                       <Check className="w-4 h-4 shrink-0" />
@@ -1404,6 +1400,14 @@ export default function LandingPage() {
                       <Check className="w-4 h-4 shrink-0" />
                       Investitori visibili o anonimi
                     </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      Tracking Provvigioni Advisor
+                    </li>
+                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                      <Check className="w-4 h-4 shrink-0" />
+                      M&A Project per vendere Startup
+                    </li>
                   </ul>
                 </div>
                 </ScrollReveal>
@@ -1412,7 +1416,7 @@ export default function LandingPage() {
                 <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
                   <img
                     src={featureFundraisingImg}
-                    alt="Project Room e Fundraising OS"
+                    alt="Fundraising & M&A"
                     className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
                     data-testid="img-feature-fundraising"
                   />
