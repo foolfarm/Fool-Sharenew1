@@ -317,6 +317,7 @@ interface PublicProjectRoom {
   assets?: string | null;
   equityPercentage?: string | null;
   anonymousDescription?: string | null;
+  acceptsOffers?: boolean;
 }
 
 export default function ProjectRoomViewPage() {
@@ -1934,7 +1935,7 @@ export default function ProjectRoomViewPage() {
                 </div>
               )}
 
-              {isMa && room.status === "active" && (
+              {isMa && room.status === "active" && room.acceptsOffers && (
                 <div className="flex justify-center">
                   <Button
                     className="w-full"
@@ -2016,7 +2017,7 @@ export default function ProjectRoomViewPage() {
               </div>
             </CardContent>
           </Card>
-          {isMa && room.status === "active" && (
+          {isMa && room.status === "active" && room.acceptsOffers && (
             <div className="mt-4 flex justify-center">
               <Button
                 className="w-full"

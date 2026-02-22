@@ -928,3 +928,49 @@ export async function sendMaOfferAcceptedEmail(
     return false;
   }
 }
+
+export async function sendMaOfferReceivedEmail(
+  sellerEmail: string,
+  sellerName: string,
+  projectName: string,
+  buyerName: string,
+  buyerEmail: string,
+  amount: number,
+  currency: string,
+  note: string | null,
+  projectEditUrl: string
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+    
+    const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);
+
+    const msg = {
+      to: sellerEmail,
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: buyerEmail, name: buyerName },
+      subject: `Nuova proposta di acquisto ricevuta per ${projectName} - FoolShare`,
+      text: `Gentile ${sellerName},\n\nHai ricevuto una nuova proposta di acquisto per il progetto "${projectName}".\n\nAcquirente: ${buyerName}\nEmail: ${buyerEmail}\nImporto offerto: ${formattedAmount}\n${note ? `Note: ${note}\n` : ''}\nAccedi al tuo progetto per accettare o rifiutare la proposta: ${projectEditUrl}\n\nCordiali saluti,\nFoolShare`,
+      html: buildEmailHtml({
+        displayName: sellerName,
+        headline: 'Nuova Proposta di Acquisto',
+        bodyText: `hai ricevuto una nuova proposta di acquisto per il progetto <strong>"${projectName}"</strong>.<br><br><strong>Acquirente:</strong> ${buyerName}<br><strong>Email:</strong> ${buyerEmail}<br><strong>Importo offerto:</strong> ${formattedAmount}${note ? `<br><strong>Note:</strong> ${note}` : ''}`,
+        itemTitle: `${projectName} — ${formattedAmount}`,
+        itemIcon: '&#x1F4B0;',
+        buttonText: 'Gestisci Proposte',
+        buttonUrl: projectEditUrl,
+        footerNote: 'Puoi accettare o rifiutare la proposta dalla pagina di gestione del progetto.',
+      }),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    console.log(`M&A offer received email sent to ${sellerEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending M&A offer received email:', error);
+    return false;
+  }
+}

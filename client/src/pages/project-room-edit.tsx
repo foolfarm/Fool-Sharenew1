@@ -956,6 +956,7 @@ export default function ProjectRoomEditPage() {
   const [assets, setAssets] = useState("");
   const [equityPercentage, setEquityPercentage] = useState("");
   const [anonymousDescription, setAnonymousDescription] = useState("");
+  const [acceptsOffers, setAcceptsOffers] = useState(false);
 
   const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom & { isCollaborator?: boolean }>({
     queryKey: ["/api/project-rooms", id],
@@ -1038,6 +1039,7 @@ export default function ProjectRoomEditPage() {
       setAssets(room.assets || "");
       setEquityPercentage(room.equityPercentage || "");
       setAnonymousDescription(room.anonymousDescription || "");
+      setAcceptsOffers(room.acceptsOffers ?? false);
       if (room.commitmentDeadline) {
         const d = new Date(room.commitmentDeadline);
         const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -1113,6 +1115,7 @@ export default function ProjectRoomEditPage() {
         assets: assets || null,
         equityPercentage: equityPercentage || null,
         anonymousDescription: anonymousDescription || null,
+        acceptsOffers,
       };
 
       let roomId = id;
@@ -1206,7 +1209,10 @@ export default function ProjectRoomEditPage() {
               </Link>
               <Separator orientation="vertical" className="h-4" />
               <h1 className="text-lg font-semibold">
-                {isEditing ? "Edit Project Room" : "Create Project Room"}
+                {isEditing 
+                  ? (projectType === "ma" ? "Edit M&A Room" : "Edit Project Room")
+                  : (projectType === "ma" ? "Create an M&A Room" : "Create Project Room")
+                }
               </h1>
             </div>
             <div className="flex items-center gap-2">
@@ -1231,7 +1237,7 @@ export default function ProjectRoomEditPage() {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {isEditing ? "Save Changes" : "Create Project Room"}
+                {isEditing ? "Save Changes" : (projectType === "ma" ? "Create M&A Room" : "Create Project Room")}
               </Button>
               )}
             </div>
@@ -2081,6 +2087,21 @@ export default function ProjectRoomEditPage() {
                       data-testid="input-assets"
                     />
                   </div>
+                  <Separator className="my-4" />
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="accepts-offers">Accetta Proposte</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Permetti ai visitatori di inviare proposte di acquisto dalla pagina pubblica del progetto.
+                      </p>
+                    </div>
+                    <Switch
+                      id="accepts-offers"
+                      checked={acceptsOffers}
+                      onCheckedChange={setAcceptsOffers}
+                      data-testid="switch-accepts-offers"
+                    />
+                  </div>
                 </CardContent>
               </Card>
 
@@ -2465,7 +2486,7 @@ export default function ProjectRoomEditPage() {
             ) : (
               <Save className="h-4 w-4 mr-2" />
             )}
-            {isEditing ? "Save Changes" : "Create Project Room"}
+            {isEditing ? "Save Changes" : (projectType === "ma" ? "Create M&A Room" : "Create Project Room")}
           </Button>
           )}
         </div>

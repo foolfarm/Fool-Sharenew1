@@ -3078,6 +3078,7 @@ export async function registerRoutes(
         { name: "assets", type: "TEXT" },
         { name: "equity_percentage", type: "TEXT" },
         { name: "anonymous_description", type: "TEXT" },
+        { name: "accepts_offers", type: "BOOLEAN DEFAULT false" },
       ];
       for (const col of cols) {
         await pool.query(`ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS ${col.name} ${col.type}`).catch(() => {});
@@ -3992,6 +3993,28 @@ export async function registerRoutes(
         brokerId: brokerId || null,
         brokerCode: resolvedBrokerCode || null,
       });
+
+      try {
+        const seller = await storage.getUserById(room.userId);
+        if (seller?.email) {
+          const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+          const projectEditUrl = `${baseUrl}/project-rooms/${room.id}/edit`;
+          const { sendMaOfferReceivedEmail } = await import("./sendgrid");
+          await sendMaOfferReceivedEmail(
+            seller.email,
+            seller.firstName || "Utente",
+            room.name,
+            buyerName,
+            buyerEmail,
+            Math.round(amount),
+            room.currency || "EUR",
+            note || null,
+            projectEditUrl
+          );
+        }
+      } catch (emailError) {
+        console.error("Error sending offer notification email:", emailError);
+      }
 
       res.status(201).json(offer);
     } catch (error) {
