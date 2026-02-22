@@ -85,6 +85,16 @@ export const folderViews = pgTable("folder_views", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const projectRoomViews = pgTable("project_room_views", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectRoomId: varchar("project_room_id").notNull(),
+  viewerIp: text("viewer_ip").notNull(),
+  viewerEmail: text("viewer_email"),
+  country: text("country"),
+  accessType: text("access_type"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertFolderSchema = createInsertSchema(folders).omit({
   id: true,
   shareId: true,
@@ -139,6 +149,10 @@ export type DocumentView = typeof documentViews.$inferSelect;
 export const insertFolderViewSchema = createInsertSchema(folderViews).omit({ id: true, createdAt: true });
 export type InsertFolderView = z.infer<typeof insertFolderViewSchema>;
 export type FolderView = typeof folderViews.$inferSelect;
+
+export const insertProjectRoomViewSchema = createInsertSchema(projectRoomViews).omit({ id: true, createdAt: true });
+export type InsertProjectRoomView = z.infer<typeof insertProjectRoomViewSchema>;
+export type ProjectRoomView = typeof projectRoomViews.$inferSelect;
 
 export const signatureRecords = pgTable("signature_records", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

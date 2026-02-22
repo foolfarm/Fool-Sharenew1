@@ -3278,6 +3278,22 @@ export async function registerRoutes(
         }
       }
 
+      // Record project room view
+      let accessType = "public";
+      if (room.visibility === "standard") accessType = "standard";
+      else if (room.visibility === "private") accessType = "password";
+      else if (room.visibility === "limited") accessType = "email";
+      if (room.requiresNda) accessType = "nda";
+      
+      const viewerIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+      storage.createProjectRoomView({
+        projectRoomId: room.id,
+        viewerIp,
+        viewerEmail: null,
+        country: null,
+        accessType,
+      }).catch(err => console.error("Error recording project room view:", err));
+
       const owner = await storage.getUserById(room.userId);
       
       let documents: any[] = [];
@@ -3980,6 +3996,27 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching project room analytics:", error);
       res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  app.get("/api/project-rooms/:id/visit-analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      
+      const isOwner = room.userId === req.user.id;
+      if (!isOwner) {
+        const collab = await storage.getCollaboratorByProjectAndUser(room.id, req.user.id);
+        if (!collab) return res.status(403).json({ error: "Access denied" });
+      }
+
+      const analytics = await storage.getProjectRoomViewAnalytics(room.id);
+      const ndaAcceptances = await storage.getNdaAcceptancesByShareId(room.shareId);
+      
+      res.json({ ...analytics, ndaAcceptances });
+    } catch (error) {
+      console.error("Error fetching project room visit analytics:", error);
+      res.status(500).json({ error: "Failed to fetch visit analytics" });
     }
   });
 

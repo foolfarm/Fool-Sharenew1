@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator, maOffers, type MaOffer, type InsertMaOffer } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator, maOffers, type MaOffer, type InsertMaOffer, projectRoomViews, type ProjectRoomView, type InsertProjectRoomView } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -89,6 +89,14 @@ export interface IStorage {
     totalCommitments: number;
     totalAmount: number;
     commitmentsByStatus: { status: string; count: number; amount: number }[];
+  }>;
+  createProjectRoomView(view: InsertProjectRoomView): Promise<ProjectRoomView>;
+  getProjectRoomViewAnalytics(projectRoomId: string, startDate?: Date, endDate?: Date): Promise<{
+    totalViews: number;
+    uniqueViews: number;
+    dailyViews: { date: string; views: number }[];
+    countries: { country: string; views: number }[];
+    accessTypes: { type: string; count: number }[];
   }>;
   getTeamMembersByProjectId(projectRoomId: string): Promise<TeamMember[]>;
   createTeamMember(member: InsertTeamMember): Promise<TeamMember>;
@@ -648,6 +656,64 @@ class DatabaseStorage implements IStorage {
       commitmentsByStatus: Array.from(statusMap.entries()).map(([status, data]) => ({ status, ...data })),
     };
   }
+
+  async createProjectRoomView(view: InsertProjectRoomView): Promise<ProjectRoomView> {
+    const [created] = await db.insert(projectRoomViews).values(view).returning();
+    return created;
+  }
+
+  async getProjectRoomViewAnalytics(projectRoomId: string, startDate?: Date, endDate?: Date): Promise<{
+    totalViews: number;
+    uniqueViews: number;
+    dailyViews: { date: string; views: number }[];
+    countries: { country: string; views: number }[];
+    accessTypes: { type: string; count: number }[];
+  }> {
+    const start = startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const conditions: any[] = [
+      eq(projectRoomViews.projectRoomId, projectRoomId),
+      gte(projectRoomViews.createdAt, start)
+    ];
+
+    if (endDate) {
+      conditions.push(lte(projectRoomViews.createdAt, endDate));
+    }
+
+    const views = await db
+      .select()
+      .from(projectRoomViews)
+      .where(and(...conditions));
+
+    const dailyMap = new Map<string, number>();
+    const countryMap = new Map<string, number>();
+    const accessTypeMap = new Map<string, number>();
+    const uniqueIps = new Set<string>();
+
+    views.forEach(v => {
+      uniqueIps.add(v.viewerIp);
+
+      const dateStr = v.createdAt?.toISOString().split('T')[0] || '';
+      dailyMap.set(dateStr, (dailyMap.get(dateStr) || 0) + 1);
+
+      if (v.country) {
+        countryMap.set(v.country, (countryMap.get(v.country) || 0) + 1);
+      }
+
+      if (v.accessType) {
+        accessTypeMap.set(v.accessType, (accessTypeMap.get(v.accessType) || 0) + 1);
+      }
+    });
+
+    return {
+      totalViews: views.length,
+      uniqueViews: uniqueIps.size,
+      dailyViews: Array.from(dailyMap.entries()).map(([date, views]) => ({ date, views })).sort((a, b) => a.date.localeCompare(b.date)),
+      countries: Array.from(countryMap.entries()).map(([country, views]) => ({ country, views })).sort((a, b) => b.views - a.views),
+      accessTypes: Array.from(accessTypeMap.entries()).map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count),
+    };
+  }
+
   async getTeamMembersByProjectId(projectRoomId: string): Promise<TeamMember[]> {
     return db.select().from(teamMembersTable).where(eq(teamMembersTable.projectRoomId, projectRoomId)).orderBy(teamMembersTable.sortOrder);
   }

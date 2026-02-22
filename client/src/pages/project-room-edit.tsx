@@ -50,6 +50,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+import { format, parseISO } from "date-fns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type TeamMember = { name: string; role: string; linkedIn: string; experience: string; email: string; photoUrl: string };
 type KPI = { label: string; value: string };
@@ -988,6 +1006,23 @@ export default function ProjectRoomEditPage() {
     enabled: !!folderId,
   });
 
+  const { data: visitAnalytics, isLoading: visitAnalyticsLoading } = useQuery<{
+    totalViews: number;
+    uniqueViews: number;
+    dailyViews: { date: string; views: number }[];
+    countries: { country: string; views: number }[];
+    accessTypes: { type: string; count: number }[];
+    ndaAcceptances: { id: string; name: string; email: string; phone: string; createdAt: string }[];
+  }>({
+    queryKey: ["/api/project-rooms", id, "visit-analytics"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${id}/visit-analytics`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to load visit analytics");
+      return res.json();
+    },
+    enabled: activeTab === "analytics" && !!roomId,
+  });
+
   const linkedDocuments = folderDocuments?.filter((d) => d.folderId === folderId) || [];
 
   useEffect(() => {
@@ -1285,7 +1320,7 @@ export default function ProjectRoomEditPage() {
           </div>
         )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? "grid-cols-3" : "grid-cols-2") : ((projectType === "funding" || projectType === "ma") ? "grid-cols-5" : "grid-cols-3")}`} data-testid="tabs-project-room">
+          <TabsList className={`w-full grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? "grid-cols-4" : "grid-cols-3") : ((projectType === "funding" || projectType === "ma") ? "grid-cols-6" : "grid-cols-4")}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
@@ -1305,6 +1340,10 @@ export default function ProjectRoomEditPage() {
             <TabsTrigger value="documents" data-testid="tab-documents">
               <FolderOpen className="h-4 w-4 mr-2" />
               Documents
+            </TabsTrigger>
+            <TabsTrigger value="analytics" data-testid="tab-analytics">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
             </TabsTrigger>
             {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
               <TabsTrigger value="brokers" data-testid="tab-brokers">
@@ -2218,6 +2257,131 @@ export default function ProjectRoomEditPage() {
                 )}
               </CardContent>
             </Card></div>
+          </TabsContent>
+
+          <TabsContent value="analytics" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Analytics Visite</CardTitle>
+                <CardDescription>Statistiche di accesso alla tua project room.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {visitAnalyticsLoading ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      {[1, 2].map((i) => (
+                        <div key={i} className="h-24 bg-muted/30 rounded-lg animate-pulse" />
+                      ))}
+                    </div>
+                    <div className="h-48 bg-muted/30 rounded-lg animate-pulse" />
+                  </div>
+                ) : visitAnalytics ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex flex-col items-center justify-center p-4 border rounded-lg bg-background">
+                        <Eye className="w-5 h-5 text-teal-500 mb-2" />
+                        <span className="text-2xl font-bold" data-testid="text-visit-views">{visitAnalytics.totalViews.toLocaleString()}</span>
+                        <span className="text-xs text-muted-foreground uppercase tracking-wide">Views</span>
+                      </div>
+                      <div className="flex flex-col items-center justify-center p-4 border rounded-lg bg-background">
+                        <Users className="w-5 h-5 text-teal-500 mb-2" />
+                        <span className="text-2xl font-bold" data-testid="text-visit-unique">{visitAnalytics.uniqueViews.toLocaleString()}</span>
+                        <span className="text-xs text-muted-foreground uppercase tracking-wide">Unique Users</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-medium mb-3">Daily</h3>
+                      {visitAnalytics.dailyViews.length > 0 ? (
+                        <div className="h-48 w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={visitAnalytics.dailyViews} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                              <defs>
+                                <linearGradient id="colorProjectViews" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.3} />
+                                  <stop offset="95%" stopColor="#14b8a6" stopOpacity={0} />
+                                </linearGradient>
+                              </defs>
+                              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                              <XAxis dataKey="date" tickFormatter={(d) => { try { return format(parseISO(d), "MMM d"); } catch { return d; } }} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} className="text-muted-foreground" />
+                              <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} className="text-muted-foreground" allowDecimals={false} />
+                              <Tooltip contentStyle={{ backgroundColor: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: "6px" }} labelFormatter={(d) => { try { return format(parseISO(d), "MMM d"); } catch { return d; } }} />
+                              <Area type="monotone" dataKey="views" stroke="#14b8a6" strokeWidth={2} fill="url(#colorProjectViews)" />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        </div>
+                      ) : (
+                        <div className="h-48 flex items-center justify-center border rounded-lg bg-muted/20">
+                          <p className="text-sm text-muted-foreground">Nessun dato disponibile</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-medium mb-3">Geography</h3>
+                      {visitAnalytics.countries.length > 0 ? (
+                        <div className="border rounded-lg overflow-hidden">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Country</TableHead>
+                                <TableHead className="text-right">Unique Users</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {visitAnalytics.countries.map((item) => (
+                                <TableRow key={item.country} data-testid={`row-project-country-${item.country}`}>
+                                  <TableCell>{item.country}</TableCell>
+                                  <TableCell className="text-right">{item.views}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      ) : (
+                        <div className="h-24 flex items-center justify-center border rounded-lg bg-muted/20">
+                          <p className="text-sm text-muted-foreground">Nessun dato geografico disponibile</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {visitAnalytics.ndaAcceptances && visitAnalytics.ndaAcceptances.length > 0 && (
+                      <div>
+                        <h3 className="text-sm font-medium mb-3">Accettazioni NDA</h3>
+                        <div className="border rounded-lg overflow-hidden">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Data</TableHead>
+                                <TableHead>Nome</TableHead>
+                                <TableHead>Email</TableHead>
+                                <TableHead>Cellulare</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {visitAnalytics.ndaAcceptances.map((item) => (
+                                <TableRow key={item.id} data-testid={`row-project-nda-${item.id}`}>
+                                  <TableCell className="text-xs">
+                                    {item.createdAt ? format(parseISO(item.createdAt), "dd/MM/yyyy HH:mm") : "-"}
+                                  </TableCell>
+                                  <TableCell>{item.name}</TableCell>
+                                  <TableCell>{item.email}</TableCell>
+                                  <TableCell>{item.phone}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="h-48 flex items-center justify-center">
+                    <p className="text-sm text-muted-foreground">Impossibile caricare le analytics</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
