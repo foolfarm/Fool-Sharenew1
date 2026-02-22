@@ -40,6 +40,7 @@ Preferred communication style: Simple, everyday language.
 - **SignatureRecords & NdaTokens**: Tracking for MNDA signatures and NDA acceptance tokens.
 - **ProjectRooms**: Comprehensive model for fundraising projects, including project details, funding specifics, KPIs, team members, and linked document folders.
 - **ProjectCommitments**: Tracks investor soft commitments with status, amount, and display preferences.
+- **M&A Projects**: projectType="ma" with fields: askingPrice, saleType (asset_sale/equity_sale/technology_license/acquihire), monthlyRevenue, monthlyProfit, revenueMultiple, employeeCount, foundedYear, reasonForSale, assets.
 - **ProjectBrokers**: Manages fundraising intermediaries and their referral codes/commissions.
 - **DocumentViews**: Logs individual document view events for analytics.
 
