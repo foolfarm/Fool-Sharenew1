@@ -58,6 +58,7 @@ export const users = pgTable("users", {
   freeMonthsEarned: varchar("free_months_earned").default("0"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+  disclaimerAcceptedAt: timestamp("disclaimer_accepted_at"),
 });
 
 export type UpsertUser = typeof users.$inferInsert;

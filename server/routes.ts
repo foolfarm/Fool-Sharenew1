@@ -2082,7 +2082,17 @@ export async function registerRoutes(
     }
   });
 
-  // Update user settings
+  app.post("/api/user/accept-disclaimer", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      await storage.updateUser(userId, { disclaimerAcceptedAt: new Date() });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error accepting disclaimer:", error);
+      res.status(500).json({ error: "Failed to accept disclaimer" });
+    }
+  });
+
   app.patch("/api/user/settings", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
