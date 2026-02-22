@@ -72,6 +72,7 @@ import {
   Share2,
   Copy,
   Check,
+  Handshake,
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
@@ -349,6 +350,11 @@ export default function ProjectRoomViewPage() {
   const [cancelToken, setCancelToken] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [showOfferDialog, setShowOfferDialog] = useState(false);
+  const [offerBuyerName, setOfferBuyerName] = useState("");
+  const [offerBuyerEmail, setOfferBuyerEmail] = useState("");
+  const [offerAmount, setOfferAmount] = useState("");
+  const [offerNote, setOfferNote] = useState("");
 
   const searchParams = new URLSearchParams(window.location.search);
   const brokerRef = searchParams.get("ref") || "";
@@ -497,6 +503,35 @@ export default function ProjectRoomViewPage() {
     }
     commitMutation.mutate();
   };
+
+  const offerMutation = useMutation({
+    mutationFn: async () => {
+      const amountCents = Math.round(parseFloat(offerAmount) * 100);
+      if (isNaN(amountCents) || amountCents <= 0) throw new Error("Importo non valido");
+
+      const searchParams = new URLSearchParams(window.location.search);
+      const brokerCode = searchParams.get("ref") || undefined;
+
+      await apiRequest("POST", `/api/project-rooms/${room!.id}/ma-offers`, {
+        buyerName: offerBuyerName,
+        buyerEmail: offerBuyerEmail,
+        amount: amountCents,
+        note: offerNote || null,
+        brokerCode,
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Proposta inviata!", description: "Il venditore riceverà la tua proposta e ti contatterà." });
+      setShowOfferDialog(false);
+      setOfferBuyerName("");
+      setOfferBuyerEmail("");
+      setOfferAmount("");
+      setOfferNote("");
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
 
   const handlePasswordSubmit = async () => {
     setGateLoading(true);
@@ -1902,14 +1937,12 @@ export default function ProjectRoomViewPage() {
               {isMa && room.status === "active" && (
                 <div className="flex justify-center">
                   <Button
-                    size="sm"
-                    data-testid="button-contact-seller"
-                    onClick={() => {
-                      window.location.href = `mailto:?subject=${encodeURIComponent("Richiesta informazioni: " + room.name)}&body=${encodeURIComponent("Buongiorno,\n\nSono interessato/a al progetto \"" + room.name + "\" pubblicato su FoolShare.\n\nVorrei ricevere maggiori informazioni.\n\nCordiali saluti")}`;
-                    }}
+                    className="w-full"
+                    onClick={() => setShowOfferDialog(true)}
+                    data-testid="button-make-offer"
                   >
-                    <Mail className="w-4 h-4 mr-1" />
-                    Richiedi Informazioni
+                    <Handshake className="h-4 w-4 mr-2" />
+                    Fai una Proposta
                   </Button>
                 </div>
               )}
@@ -1986,14 +2019,12 @@ export default function ProjectRoomViewPage() {
           {isMa && room.status === "active" && (
             <div className="mt-4 flex justify-center">
               <Button
-                size="sm"
-                data-testid="button-contact-seller-mobile"
-                onClick={() => {
-                  window.location.href = `mailto:?subject=${encodeURIComponent("Richiesta informazioni: " + room.name)}&body=${encodeURIComponent("Buongiorno,\n\nSono interessato/a al progetto \"" + room.name + "\" pubblicato su FoolShare.\n\nVorrei ricevere maggiori informazioni.\n\nCordiali saluti")}`;
-                }}
+                className="w-full"
+                onClick={() => setShowOfferDialog(true)}
+                data-testid="button-make-offer-mobile"
               >
-                <Mail className="w-4 h-4 mr-1" />
-                Richiedi Informazioni
+                <Handshake className="h-4 w-4 mr-2" />
+                Fai una Proposta
               </Button>
             </div>
           )}
@@ -2007,6 +2038,79 @@ export default function ProjectRoomViewPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={showOfferDialog} onOpenChange={setShowOfferDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Fai una Proposta di Acquisto</DialogTitle>
+            <DialogDescription>
+              Invia la tua proposta per questo progetto. Il venditore la esaminerà e ti contatterà.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="offer-name">Nome e Cognome *</Label>
+              <Input
+                id="offer-name"
+                value={offerBuyerName}
+                onChange={(e) => setOfferBuyerName(e.target.value)}
+                placeholder="Mario Rossi"
+                data-testid="input-offer-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="offer-email">Email *</Label>
+              <Input
+                id="offer-email"
+                type="email"
+                value={offerBuyerEmail}
+                onChange={(e) => setOfferBuyerEmail(e.target.value)}
+                placeholder="mario@esempio.it"
+                data-testid="input-offer-email"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="offer-amount">Offerta (EUR) *</Label>
+              <Input
+                id="offer-amount"
+                type="number"
+                value={offerAmount}
+                onChange={(e) => setOfferAmount(e.target.value)}
+                placeholder="es. 500000"
+                data-testid="input-offer-amount"
+              />
+              {room?.askingPrice && (
+                <p className="text-xs text-muted-foreground">
+                  Prezzo richiesto: {formatCurrency(room.askingPrice, room?.currency || "EUR")}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="offer-note">Note (opzionale)</Label>
+              <Textarea
+                id="offer-note"
+                value={offerNote}
+                onChange={(e) => setOfferNote(e.target.value)}
+                placeholder="Aggiungi eventuali note o condizioni..."
+                rows={3}
+                data-testid="input-offer-note"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowOfferDialog(false)} data-testid="button-cancel-offer">
+              Annulla
+            </Button>
+            <Button
+              onClick={() => offerMutation.mutate()}
+              disabled={offerMutation.isPending || !offerBuyerName.trim() || !offerBuyerEmail.trim() || !offerAmount.trim()}
+              data-testid="button-submit-offer"
+            >
+              {offerMutation.isPending ? "Invio..." : "Invia Proposta"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

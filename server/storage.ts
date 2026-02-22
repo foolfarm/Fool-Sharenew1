@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator } from "@shared/schema";
+import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator, maOffers, type MaOffer, type InsertMaOffer } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -115,6 +115,10 @@ export interface IStorage {
   getProjectRoomsByCollaboratorId(userId: string): Promise<ProjectRoom[]>;
   createCollaborator(collaborator: InsertProjectCollaborator): Promise<ProjectCollaborator>;
   deleteCollaborator(id: string): Promise<boolean>;
+  getMaOffersByProjectId(projectRoomId: string): Promise<MaOffer[]>;
+  createMaOffer(offer: InsertMaOffer & { brokerId?: string | null; brokerCode?: string | null }): Promise<MaOffer>;
+  updateMaOfferStatus(offerId: string, status: string): Promise<MaOffer | undefined>;
+  getMaOfferById(offerId: string): Promise<MaOffer | undefined>;
 }
 
 function generateShareId(): string {
@@ -796,6 +800,29 @@ class DatabaseStorage implements IStorage {
   async deleteCollaborator(id: string): Promise<boolean> {
     const result = await db.delete(projectCollaborators).where(eq(projectCollaborators.id, id)).returning();
     return result.length > 0;
+  }
+
+  async getMaOffersByProjectId(projectRoomId: string): Promise<MaOffer[]> {
+    return db.select().from(maOffers).where(eq(maOffers.projectRoomId, projectRoomId)).orderBy(desc(maOffers.createdAt));
+  }
+
+  async createMaOffer(offer: InsertMaOffer & { brokerId?: string | null; brokerCode?: string | null }): Promise<MaOffer> {
+    const [created] = await db.insert(maOffers).values({
+      ...offer,
+      brokerId: offer.brokerId || null,
+      brokerCode: offer.brokerCode || null,
+    }).returning();
+    return created;
+  }
+
+  async updateMaOfferStatus(offerId: string, status: string): Promise<MaOffer | undefined> {
+    const [updated] = await db.update(maOffers).set({ status, updatedAt: new Date() }).where(eq(maOffers.id, offerId)).returning();
+    return updated;
+  }
+
+  async getMaOfferById(offerId: string): Promise<MaOffer | undefined> {
+    const [offer] = await db.select().from(maOffers).where(eq(maOffers.id, offerId));
+    return offer;
   }
 }
 

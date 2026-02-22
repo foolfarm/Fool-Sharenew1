@@ -3919,6 +3919,101 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/project-rooms/:id/ma-offers", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room || room.projectType !== "ma") {
+        return res.status(404).json({ error: "M&A project not found" });
+      }
+
+      const { buyerName, buyerEmail, amount, note, brokerCode } = req.body;
+      if (!buyerName || !buyerEmail || !amount) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      let brokerId = null;
+      let resolvedBrokerCode = null;
+      if (brokerCode) {
+        const brokers = await storage.getBrokersByProjectId(room.id);
+        const broker = brokers.find(b => b.referralCode === brokerCode);
+        if (broker) {
+          brokerId = broker.id;
+          resolvedBrokerCode = brokerCode;
+        }
+      }
+
+      const offer = await storage.createMaOffer({
+        projectRoomId: room.id,
+        buyerName,
+        buyerEmail,
+        amount: Math.round(amount),
+        note: note || null,
+        status: "pending",
+        brokerId: brokerId || null,
+        brokerCode: resolvedBrokerCode || null,
+      });
+
+      res.status(201).json(offer);
+    } catch (error) {
+      console.error("Error creating M&A offer:", error);
+      res.status(500).json({ error: "Failed to create offer" });
+    }
+  });
+
+  app.get("/api/project-rooms/:id/ma-offers", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room || room.userId !== req.user.id) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const offers = await storage.getMaOffersByProjectId(req.params.id);
+      res.json(offers);
+    } catch (error) {
+      console.error("Error fetching M&A offers:", error);
+      res.status(500).json({ error: "Failed to fetch offers" });
+    }
+  });
+
+  app.patch("/api/project-rooms/:id/ma-offers/:offerId", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.id);
+      if (!room || room.userId !== req.user.id) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      const { status } = req.body;
+      if (!status || !["accepted", "rejected"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+
+      const offer = await storage.updateMaOfferStatus(req.params.offerId, status);
+      if (!offer) {
+        return res.status(404).json({ error: "Offer not found" });
+      }
+
+      if (status === "accepted") {
+        try {
+          const { sendMaOfferAcceptedEmail } = await import("./sendgrid");
+          await sendMaOfferAcceptedEmail(
+            offer.buyerEmail,
+            offer.buyerName,
+            room.name,
+            offer.amount,
+            room.currency || "EUR",
+            room.shareId
+          );
+        } catch (emailError) {
+          console.error("Error sending acceptance email:", emailError);
+        }
+      }
+
+      res.json(offer);
+    } catch (error) {
+      console.error("Error updating M&A offer:", error);
+      res.status(500).json({ error: "Failed to update offer" });
+    }
+  });
+
   // Contact form
   app.post("/api/contact", async (req: any, res) => {
     try {

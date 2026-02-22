@@ -882,3 +882,49 @@ export async function sendNewsletter(
     return false;
   }
 }
+
+export async function sendMaOfferAcceptedEmail(
+  toEmail: string,
+  buyerName: string,
+  projectName: string,
+  amount: number,
+  currency: string,
+  shareId: string
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+    const projectUrl = `${baseUrl}/p/${shareId}`;
+
+    const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);
+
+    const msg = {
+      to: toEmail,
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
+      subject: `La tua proposta di acquisto è stata accettata - FoolShare`,
+      text: `Gentile ${buyerName},\n\nLa tua proposta di acquisto per il progetto "${projectName}" del valore di ${formattedAmount} è stata accettata dal venditore.\n\nVisita il progetto: ${projectUrl}\n\nIl venditore ti contatterà per procedere con i passi successivi.\n\nCordiali saluti,\nFoolShare`,
+      html: buildEmailHtml({
+        displayName: buyerName,
+        headline: 'Proposta di Acquisto Accettata',
+        bodyText: `la tua proposta di acquisto del valore di <strong>${formattedAmount}</strong> per il progetto <strong>"${projectName}"</strong> è stata accettata dal venditore. Il venditore ti contatterà per procedere con i passi successivi della trattativa.`,
+        itemTitle: `${projectName} — ${formattedAmount}`,
+        itemIcon: '🤝',
+        buttonText: 'Visualizza Progetto',
+        buttonUrl: projectUrl,
+        footerNote: 'Questa è una notifica automatica generata da FoolShare. Per qualsiasi domanda, rispondi a questa email.',
+      }),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    console.log(`M&A offer acceptance email sent to ${toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending M&A offer acceptance email:', error);
+    return false;
+  }
+}

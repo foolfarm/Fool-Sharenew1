@@ -587,6 +587,174 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
   );
 }
 
+function MaOffersOverview({ roomId, currency }: { roomId: string; currency: string }) {
+  const { toast } = useToast();
+
+  const { data: offers, isLoading } = useQuery<any[]>({
+    queryKey: ["/api/project-rooms", roomId, "ma-offers"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${roomId}/ma-offers`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to load offers");
+      return res.json();
+    },
+    enabled: !!roomId,
+  });
+
+  const { data: brokers } = useQuery<Broker[]>({
+    queryKey: ["/api/project-rooms", roomId, "brokers"],
+    queryFn: async () => {
+      const res = await fetch(`/api/project-rooms/${roomId}/brokers`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!roomId,
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ offerId, status }: { offerId: string; status: string }) => {
+      await apiRequest("PATCH", `/api/project-rooms/${roomId}/ma-offers/${offerId}`, { status });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "ma-offers"] });
+      toast({ title: variables.status === "accepted" ? "Proposta accettata" : "Proposta rifiutata" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const brokersMap = new Map<any, any>();
+  if (brokers) brokers.forEach(b => brokersMap.set(b.id, b));
+
+  const sortedOffers = offers ? [...offers].sort((a, b) => {
+    const statusOrder: Record<string, number> = { pending: 0, accepted: 1, rejected: 2 };
+    if (statusOrder[a.status] !== statusOrder[b.status]) return statusOrder[a.status] - statusOrder[b.status];
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  }) : [];
+
+  const offerStatusColors: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+    accepted: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+    rejected: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+  };
+
+  const offerStatusLabels: Record<string, string> = {
+    pending: "In Attesa",
+    accepted: "Accettata",
+    rejected: "Rifiutata",
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle data-testid="text-offers-title">Proposte di Acquisto</CardTitle>
+        <CardDescription data-testid="text-offers-count">
+          {offers ? `${offers.length} proposte ricevute` : "Caricamento..."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isLoading && (
+          <p className="text-sm text-muted-foreground text-center py-4">Caricamento...</p>
+        )}
+
+        {!isLoading && sortedOffers.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-offers-empty">
+            Nessuna proposta ricevuta.
+          </p>
+        )}
+
+        {sortedOffers.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-muted-foreground">
+                  <th className="py-2 pr-3">Acquirente</th>
+                  <th className="py-2 pr-3">Email</th>
+                  <th className="py-2 pr-3">Offerta</th>
+                  <th className="py-2 pr-3">Stato</th>
+                  <th className="py-2 pr-3">Procacciatore</th>
+                  <th className="py-2 pr-3">Commissione</th>
+                  <th className="py-2 pr-3">Data</th>
+                  <th className="py-2 pr-3">Azioni</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedOffers.map((offer: any) => {
+                  const broker = offer.brokerId ? brokersMap.get(offer.brokerId) : null;
+                  const commission = broker ? (broker.commissionPercent * offer.amount / 100 / 100) : 0;
+                  
+                  return (
+                    <tr key={offer.id} className={`border-b ${offer.status === "rejected" ? "opacity-60" : ""}`} data-testid={`offer-row-${offer.id}`}>
+                      <td className="py-2 pr-3" data-testid={`text-offer-name-${offer.id}`}>{offer.buyerName}</td>
+                      <td className="py-2 pr-3" data-testid={`text-offer-email-${offer.id}`}>{offer.buyerEmail}</td>
+                      <td className="py-2 pr-3 font-medium" data-testid={`text-offer-amount-${offer.id}`}>
+                        {formatAmount(offer.amount, currency)}
+                      </td>
+                      <td className="py-2 pr-3">
+                        <Badge variant="outline" className={offerStatusColors[offer.status] || ""} data-testid={`badge-offer-status-${offer.id}`}>
+                          {offerStatusLabels[offer.status] || offer.status}
+                        </Badge>
+                      </td>
+                      <td className="py-2 pr-3">{broker?.name || "—"}</td>
+                      <td className="py-2 pr-3">{broker ? formatAmount(Math.round(commission * 100), currency) : "—"}</td>
+                      <td className="py-2 pr-3">{new Date(offer.createdAt).toLocaleDateString("it-IT")}</td>
+                      <td className="py-2 pr-3">
+                        {offer.status === "pending" ? (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                if (window.confirm(`Accettare la proposta di ${offer.buyerName} per ${formatAmount(offer.amount, currency)}? Verrà inviata un'email di conferma all'acquirente.`)) {
+                                  updateStatusMutation.mutate({ offerId: offer.id, status: "accepted" });
+                                }
+                              }}
+                              disabled={updateStatusMutation.isPending}
+                              data-testid={`button-accept-offer-${offer.id}`}
+                            >
+                              <Check className="h-3 w-3 mr-1" />
+                              Accetta
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => updateStatusMutation.mutate({ offerId: offer.id, status: "rejected" })}
+                              disabled={updateStatusMutation.isPending}
+                              data-testid={`button-reject-offer-${offer.id}`}
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Rifiuta
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {offerStatusLabels[offer.status]}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {sortedOffers.some((o: any) => o.note) && (
+          <div className="space-y-2 pt-2">
+            <p className="text-xs font-medium text-muted-foreground">Note:</p>
+            {sortedOffers.filter((o: any) => o.note).map((o: any) => (
+              <div key={o.id} className="text-xs text-muted-foreground" data-testid={`text-offer-note-${o.id}`}>
+                <span className="font-medium">{o.buyerName}:</span> {o.note}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 type Collaborator = {
   id: string;
   userId: string;
@@ -1915,6 +2083,10 @@ export default function ProjectRoomEditPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {isEditing && id && projectType === "ma" && (
+                <MaOffersOverview roomId={id} currency={currency} />
+              )}
             </div>
           </TabsContent>
 
@@ -2027,7 +2199,7 @@ export default function ProjectRoomEditPage() {
             </Card></div>
           </TabsContent>
 
-          {projectType === "funding" && !isCollaborator && (
+          {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
             <TabsContent value="brokers" className="mt-6">
               <BrokersSection roomId={id || ""} shareId={room?.shareId || ""} />
             </TabsContent>

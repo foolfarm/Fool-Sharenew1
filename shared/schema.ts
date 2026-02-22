@@ -439,6 +439,33 @@ export const insertProjectBrokerSchema = createInsertSchema(projectBrokers).omit
 export type InsertProjectBroker = z.infer<typeof insertProjectBrokerSchema>;
 export type ProjectBroker = typeof projectBrokers.$inferSelect;
 
+export const maOffers = pgTable("ma_offers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
+  buyerName: text("buyer_name").notNull(),
+  buyerEmail: text("buyer_email").notNull(),
+  amount: integer("amount").notNull(),
+  note: text("note"),
+  status: text("status").notNull().default("pending"),
+  brokerId: varchar("broker_id"),
+  brokerCode: text("broker_code"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMaOfferSchema = createInsertSchema(maOffers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  brokerId: true,
+  brokerCode: true,
+}).extend({
+  status: z.enum(["pending", "accepted", "rejected"]).optional(),
+  note: z.string().nullable().optional(),
+});
+export type InsertMaOffer = z.infer<typeof insertMaOfferSchema>;
+export type MaOffer = typeof maOffers.$inferSelect;
+
 export const projectCollaborators = pgTable("project_collaborators", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
