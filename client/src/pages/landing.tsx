@@ -30,6 +30,8 @@ import {
   Zap,
   Menu,
   X,
+  ChevronDown,
+  ExternalLink,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -704,46 +706,77 @@ export default function LandingPage() {
           <div className="flex items-center justify-between h-16 gap-4">
             <FoolShareLogo size="md" linkTo="/" />
 
-            <div className="hidden md:flex items-center gap-6">
+            <div className="hidden md:flex items-center gap-5">
               <button
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                className="text-sm text-muted-foreground transition-colors"
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                 data-testid="nav-home"
               >
                 Home
               </button>
-              <button
-                onClick={() => scrollToSection("funzionalita")}
-                className="text-sm text-muted-foreground transition-colors"
-                data-testid="nav-funzionalita"
-              >
-                Funzionalita
-              </button>
-              <button
-                onClick={() => scrollToSection("prezzi")}
-                className="text-sm text-muted-foreground transition-colors"
-                data-testid="nav-prezzi"
-              >
-                Prezzi
-              </button>
-              <button
-                onClick={() => scrollToSection("sicurezza")}
-                className="text-sm text-muted-foreground transition-colors"
-                data-testid="nav-sicurezza"
-              >
-                Sicurezza
-              </button>
+              <div className="relative group" data-testid="nav-come-funziona">
+                <button className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Come funziona
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+                <div className="absolute top-full left-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <div className="bg-popover border rounded-lg shadow-lg py-2 min-w-[200px]">
+                    <button
+                      onClick={() => scrollToSection("funzionalita")}
+                      className="w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-funzionalita"
+                    >
+                      Funzionalita
+                    </button>
+                    <button
+                      onClick={() => scrollToSection("sicurezza")}
+                      className="w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-sicurezza"
+                    >
+                      Sicurezza
+                    </button>
+                    <button
+                      onClick={() => scrollToSection("prezzi")}
+                      className="w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-prezzi"
+                    >
+                      Prezzi
+                    </button>
+                    <a
+                      href="https://fragmentalis.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-tecnologia"
+                    >
+                      Tecnologia
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <Link
+                      href="/streamsafer"
+                      className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-streamsafer"
+                    >
+                      Stream Safer
+                    </Link>
+                    <Link
+                      href="/faq"
+                      className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-faq"
+                    >
+                      FAQ
+                    </Link>
+                  </div>
+                </div>
+              </div>
               <Link href={user ? "/progetti" : "/auth"} className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="nav-progetti">
                 Progetti in Funding
               </Link>
-              <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="nav-community">
+              <Link href="/utenti" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-community">
                 Community
               </Link>
-              <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="nav-contattaci">
+              <Link href="/contattaci" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-contattaci">
                 Contattaci
-              </Link>
-              <Link href="/faq" className="text-sm text-muted-foreground transition-colors" data-testid="nav-faq">
-                FAQ
               </Link>
             </div>
 
@@ -785,7 +818,7 @@ export default function LandingPage() {
         </div>
         {mobileMenuOpen && (
           <div className="md:hidden border-t bg-background/95 backdrop-blur-md">
-            <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col gap-3">
+            <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col gap-1">
               <button
                 onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setMobileMenuOpen(false); }}
                 className="text-sm text-muted-foreground text-left py-2"
@@ -793,27 +826,46 @@ export default function LandingPage() {
               >
                 Home
               </button>
+              <p className="text-xs font-semibold text-foreground pt-3 pb-1">Come funziona</p>
               <button
                 onClick={() => { scrollToSection("funzionalita"); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2"
+                className="text-sm text-muted-foreground text-left py-2 pl-3"
                 data-testid="mobile-nav-funzionalita"
               >
                 Funzionalita
               </button>
               <button
-                onClick={() => { scrollToSection("prezzi"); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2"
-                data-testid="mobile-nav-prezzi"
-              >
-                Prezzi
-              </button>
-              <button
                 onClick={() => { scrollToSection("sicurezza"); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2"
+                className="text-sm text-muted-foreground text-left py-2 pl-3"
                 data-testid="mobile-nav-sicurezza"
               >
                 Sicurezza
               </button>
+              <button
+                onClick={() => { scrollToSection("prezzi"); setMobileMenuOpen(false); }}
+                className="text-sm text-muted-foreground text-left py-2 pl-3"
+                data-testid="mobile-nav-prezzi"
+              >
+                Prezzi
+              </button>
+              <a
+                href="https://fragmentalis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 text-sm text-muted-foreground py-2 pl-3"
+                data-testid="mobile-nav-tecnologia"
+              >
+                Tecnologia
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <Link href="/streamsafer" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-streamsafer">
+                Stream Safer
+              </Link>
+              <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-faq">
+                FAQ
+              </Link>
+              <Separator className="my-2" />
               <Link href={user ? "/progetti" : "/auth"} onClick={() => setMobileMenuOpen(false)} className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }} data-testid="mobile-nav-progetti">
                 Progetti in Funding
               </Link>
@@ -822,9 +874,6 @@ export default function LandingPage() {
               </Link>
               <Link href="/contattaci" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-contattaci">
                 Contattaci
-              </Link>
-              <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-faq">
-                FAQ
               </Link>
             </div>
           </div>
