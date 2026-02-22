@@ -91,6 +91,7 @@ import {
   List,
   Users,
   Loader2,
+  Handshake,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -682,10 +683,16 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {!currentFolderId && hasProjectRoom && (
-              <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
-                <Briefcase className="w-4 h-4 mr-1" />
-                Project Room
-              </Button>
+              <>
+                <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
+                  <Briefcase className="w-4 h-4 mr-1" />
+                  Project Room
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new?type=ma")} data-testid="button-create-ma-room">
+                  <Handshake className="w-4 h-4 mr-1" />
+                  M&A Project
+                </Button>
+              </>
             )}
             {!currentFolderId && isPro && (
               <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
@@ -731,17 +738,27 @@ export default function DashboardPage() {
                       </div>
                       <span className="text-base font-semibold truncate">{room.name}</span>
                     </div>
-                    <Badge
-                      variant="secondary"
-                      className={
-                        room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
-                        room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
-                        room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
-                        "bg-muted text-muted-foreground"
-                      }
-                    >
-                      {room.status === "draft" ? "Bozza" : room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="secondary"
+                        className={
+                          room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
+                          room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
+                          room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
+                          "bg-muted text-muted-foreground"
+                        }
+                      >
+                        {room.projectType === "ma"
+                          ? room.status === "draft" ? "Bozza" : room.status === "active" ? "In Vendita" : room.status === "funded" ? "Finanziato" : "Chiuso"
+                          : room.status === "draft" ? "Bozza" : room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"
+                        }
+                      </Badge>
+                      {room.projectType === "ma" && (
+                        <Badge variant="secondary" className="bg-purple-500/15 text-purple-600 dark:text-purple-400">
+                          M&A
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   {room.oneLiner && (
                     <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{room.oneLiner}</p>

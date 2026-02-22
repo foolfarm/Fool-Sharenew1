@@ -305,6 +305,15 @@ interface PublicProjectRoom {
   requiresSignature?: boolean;
   ndaText?: string | null;
   dbTeamMembers: { id: string; name: string; role: string; experience: string | null; email: string | null; photoUrl: string | null; linkedIn: string | null }[];
+  askingPrice?: number | null;
+  saleType?: string | null;
+  monthlyRevenue?: number | null;
+  monthlyProfit?: number | null;
+  revenueMultiple?: string | null;
+  employeeCount?: number | null;
+  foundedYear?: number | null;
+  reasonForSale?: string | null;
+  assets?: string | null;
 }
 
 export default function ProjectRoomViewPage() {
@@ -770,6 +779,25 @@ export default function ProjectRoomViewPage() {
     : teamMembers.map((m, i) => ({ id: `legacy-${i}`, name: m.name, role: m.role, experience: null, email: null, photoUrl: null, linkedIn: m.linkedIn || null }));
 
   const isFunding = !room.projectType || room.projectType === "funding";
+  const isMa = room.projectType === "ma";
+
+  const saleTypeLabels: Record<string, string> = {
+    asset_sale: "Vendita Asset",
+    equity_sale: "Vendita Equity",
+    technology_license: "Licenza Tecnologia",
+    acquihire: "Acqui-hire",
+  };
+
+  const parsedAssets = (() => {
+    if (!room.assets) return null;
+    try {
+      const arr = JSON.parse(room.assets);
+      if (Array.isArray(arr)) return arr as string[];
+      return null;
+    } catch {
+      return null;
+    }
+  })();
 
   const totalCommitted = room.totalCommitted ?? 0;
   const targetRaise = room.targetRaise ?? 0;
@@ -1015,6 +1043,9 @@ export default function ProjectRoomViewPage() {
           <header className="text-center mb-8" data-testid="section-header">
             <div className="flex items-center justify-center gap-3 mb-4">
               {getStatusBadge(room.status)}
+              {isMa && (
+                <Badge variant="secondary" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20" data-testid="badge-in-vendita">In Vendita</Badge>
+              )}
               {room.sector && (
                 <Badge variant="outline" className="text-xs">{room.sector}</Badge>
               )}
@@ -1046,6 +1077,41 @@ export default function ProjectRoomViewPage() {
               )}
             </div>
           </header>
+
+          {isMa && room.askingPrice != null && room.askingPrice > 0 && (
+            <Card className="max-w-3xl mx-auto border-violet-500/20 shadow-lg" data-testid="section-ma-hero">
+              <CardContent className="p-6">
+                <div className="flex flex-col md:flex-row md:items-center gap-6">
+                  <div className="flex-1 min-w-0 space-y-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <DollarSign className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                      <span className="text-sm font-semibold text-violet-600 dark:text-violet-400">Prezzo Richiesto</span>
+                    </div>
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight" data-testid="hero-asking-price">{fmt(room.askingPrice)}</span>
+                    {room.saleType && (
+                      <p className="text-sm text-muted-foreground" data-testid="hero-sale-type">
+                        {saleTypeLabels[room.saleType] || room.saleType}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-4 md:gap-6">
+                    {room.monthlyRevenue != null && room.monthlyRevenue > 0 && (
+                      <div className="text-center" data-testid="hero-monthly-revenue">
+                        <p className="text-lg font-bold">{fmt(room.monthlyRevenue)}</p>
+                        <p className="text-xs text-muted-foreground">Ricavi/mese</p>
+                      </div>
+                    )}
+                    {room.revenueMultiple && (
+                      <div className="text-center" data-testid="hero-revenue-multiple">
+                        <p className="text-lg font-bold">{room.revenueMultiple}x</p>
+                        <p className="text-xs text-muted-foreground">Multiplo</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {isFunding && (targetRaise > 0 || (room.commitmentDeadline && timeLeft)) && (
             <Card className="max-w-3xl mx-auto border-primary/20 shadow-lg" data-testid="section-funding-hero">
@@ -1162,6 +1228,7 @@ export default function ProjectRoomViewPage() {
                 <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
                 <TabsTrigger value="details" data-testid="tab-details">Details</TabsTrigger>
                 {isFunding && <TabsTrigger value="funding" data-testid="tab-funding">Funding</TabsTrigger>}
+                {isMa && <TabsTrigger value="sale-info" data-testid="tab-sale-info">Dettagli Vendita</TabsTrigger>}
                 <TabsTrigger value="documents" data-testid="tab-documents">Documents</TabsTrigger>
               </TabsList>
 
@@ -1600,6 +1667,93 @@ export default function ProjectRoomViewPage() {
                 )}
               </TabsContent>}
 
+              {isMa && <TabsContent value="sale-info" className="space-y-6" data-testid="tab-content-sale-info">
+                <Card data-testid="card-sale-details">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                      <Briefcase className="w-4 h-4" />
+                      Dettagli della Vendita
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {room.askingPrice != null && room.askingPrice > 0 && (
+                        <div data-testid="sale-asking-price">
+                          <p className="text-xs text-muted-foreground">Prezzo Richiesto</p>
+                          <p className="text-sm font-semibold">{fmt(room.askingPrice)}</p>
+                        </div>
+                      )}
+                      {room.saleType && (
+                        <div data-testid="sale-type">
+                          <p className="text-xs text-muted-foreground">Tipo di Vendita</p>
+                          <p className="text-sm font-semibold">{saleTypeLabels[room.saleType] || room.saleType}</p>
+                        </div>
+                      )}
+                      {room.monthlyRevenue != null && room.monthlyRevenue > 0 && (
+                        <div data-testid="sale-monthly-revenue">
+                          <p className="text-xs text-muted-foreground">Ricavi Mensili</p>
+                          <p className="text-sm font-semibold">{fmt(room.monthlyRevenue)}</p>
+                        </div>
+                      )}
+                      {room.monthlyProfit != null && room.monthlyProfit > 0 && (
+                        <div data-testid="sale-monthly-profit">
+                          <p className="text-xs text-muted-foreground">Profitto Mensile</p>
+                          <p className="text-sm font-semibold">{fmt(room.monthlyProfit)}</p>
+                        </div>
+                      )}
+                      {room.revenueMultiple && (
+                        <div data-testid="sale-revenue-multiple">
+                          <p className="text-xs text-muted-foreground">Multiplo dei Ricavi</p>
+                          <p className="text-sm font-semibold">{room.revenueMultiple}x</p>
+                        </div>
+                      )}
+                      {room.employeeCount != null && room.employeeCount > 0 && (
+                        <div data-testid="sale-employee-count">
+                          <p className="text-xs text-muted-foreground">Dipendenti</p>
+                          <p className="text-sm font-semibold">{room.employeeCount}</p>
+                        </div>
+                      )}
+                      {room.foundedYear != null && room.foundedYear > 0 && (
+                        <div data-testid="sale-founded-year">
+                          <p className="text-xs text-muted-foreground">Anno di Fondazione</p>
+                          <p className="text-sm font-semibold">{room.foundedYear}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {room.reasonForSale && (
+                  <Card data-testid="card-reason-for-sale">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-semibold">Motivo della Vendita</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{room.reasonForSale}</p>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {room.assets && (
+                  <Card data-testid="card-assets">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-semibold">Asset Inclusi</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      {parsedAssets ? (
+                        <ul className="list-disc list-inside space-y-1">
+                          {parsedAssets.map((asset, i) => (
+                            <li key={i} className="text-sm text-muted-foreground" data-testid={`text-asset-${i}`}>{asset}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground leading-relaxed">{room.assets}</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>}
+
               <TabsContent value="documents" className="space-y-4" data-testid="tab-content-documents">
                 <Card data-testid="section-documents">
                   <CardHeader className="pb-3">
@@ -1690,6 +1844,24 @@ export default function ProjectRoomViewPage() {
                       <p className="text-sm font-semibold">{fmt(room.valuation)}</p>
                     </div>
                   )}
+                  {isMa && room.askingPrice != null && room.askingPrice > 0 && (
+                    <div data-testid="sidebar-asking-price">
+                      <p className="text-xs text-muted-foreground mb-0.5">Prezzo Richiesto</p>
+                      <p className="text-sm font-semibold">{fmt(room.askingPrice)}</p>
+                    </div>
+                  )}
+                  {isMa && room.saleType && (
+                    <div data-testid="sidebar-sale-type">
+                      <p className="text-xs text-muted-foreground mb-0.5">Tipo di Vendita</p>
+                      <p className="text-sm font-semibold">{saleTypeLabels[room.saleType] || room.saleType}</p>
+                    </div>
+                  )}
+                  {isMa && room.monthlyRevenue != null && room.monthlyRevenue > 0 && (
+                    <div data-testid="sidebar-monthly-revenue">
+                      <p className="text-xs text-muted-foreground mb-0.5">Ricavi Mensili</p>
+                      <p className="text-sm font-semibold">{fmt(room.monthlyRevenue)}</p>
+                    </div>
+                  )}
                   <div data-testid="sidebar-currency">
                     <p className="text-xs text-muted-foreground mb-0.5">Currency</p>
                     <p className="text-sm font-semibold">{curr}</p>
@@ -1705,6 +1877,21 @@ export default function ProjectRoomViewPage() {
               {isFunding && room.status === "active" && (
                 <div className="flex justify-center">
                   {commitDialog}
+                </div>
+              )}
+
+              {isMa && room.status === "active" && (
+                <div className="flex justify-center">
+                  <Button
+                    size="sm"
+                    data-testid="button-contact-seller"
+                    onClick={() => {
+                      window.location.href = `mailto:?subject=${encodeURIComponent("Richiesta informazioni: " + room.name)}&body=${encodeURIComponent("Buongiorno,\n\nSono interessato/a al progetto \"" + room.name + "\" pubblicato su FoolShare.\n\nVorrei ricevere maggiori informazioni.\n\nCordiali saluti")}`;
+                    }}
+                  >
+                    <Mail className="w-4 h-4 mr-1" />
+                    Richiedi Informazioni
+                  </Button>
                 </div>
               )}
 
@@ -1748,6 +1935,24 @@ export default function ProjectRoomViewPage() {
                   <p className="text-sm font-semibold">{fmt(room.valuation)}</p>
                 </div>
               )}
+              {isMa && room.askingPrice != null && room.askingPrice > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Prezzo Richiesto</p>
+                  <p className="text-sm font-semibold">{fmt(room.askingPrice)}</p>
+                </div>
+              )}
+              {isMa && room.saleType && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Tipo di Vendita</p>
+                  <p className="text-sm font-semibold">{saleTypeLabels[room.saleType] || room.saleType}</p>
+                </div>
+              )}
+              {isMa && room.monthlyRevenue != null && room.monthlyRevenue > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">Ricavi Mensili</p>
+                  <p className="text-sm font-semibold">{fmt(room.monthlyRevenue)}</p>
+                </div>
+              )}
               <div>
                 <p className="text-xs text-muted-foreground mb-0.5">Currency</p>
                 <p className="text-sm font-semibold">{curr}</p>
@@ -1759,6 +1964,20 @@ export default function ProjectRoomViewPage() {
               </div>
             </CardContent>
           </Card>
+          {isMa && room.status === "active" && (
+            <div className="mt-4 flex justify-center">
+              <Button
+                size="sm"
+                data-testid="button-contact-seller-mobile"
+                onClick={() => {
+                  window.location.href = `mailto:?subject=${encodeURIComponent("Richiesta informazioni: " + room.name)}&body=${encodeURIComponent("Buongiorno,\n\nSono interessato/a al progetto \"" + room.name + "\" pubblicato su FoolShare.\n\nVorrei ricevere maggiori informazioni.\n\nCordiali saluti")}`;
+                }}
+              >
+                <Mail className="w-4 h-4 mr-1" />
+                Richiedi Informazioni
+              </Button>
+            </div>
+          )}
           <div className="mt-4 text-center">
             <Link href="/">
               <Button variant="ghost" size="sm" data-testid="link-back-home-mobile">

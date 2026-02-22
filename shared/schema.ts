@@ -251,7 +251,7 @@ export type DocumentTag = typeof documentTags.$inferSelect;
 export const projectRooms = pgTable("project_rooms", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
-  projectType: text("project_type").notNull().default("funding"), // funding, standard
+  projectType: text("project_type").notNull().default("funding"), // funding, standard, ma
   name: text("name").notNull(),
   oneLiner: text("one_liner"),
   description: text("description"),
@@ -279,6 +279,17 @@ export const projectRooms = pgTable("project_rooms", {
   useOfFunds: text("use_of_funds"), // JSON string: [{category, percentage, description?}]
   pitchDeckId: varchar("pitch_deck_id").references(() => documents.id, { onDelete: "set null" }),
   youtubeUrl: text("youtube_url"),
+  
+  // M&A fields
+  askingPrice: integer("asking_price"), // in cents
+  saleType: text("sale_type"), // asset_sale, equity_sale, technology_license, acquihire
+  monthlyRevenue: integer("monthly_revenue"), // in cents
+  monthlyProfit: integer("monthly_profit"), // in cents
+  revenueMultiple: text("revenue_multiple"),
+  employeeCount: text("employee_count"),
+  foundedYear: text("founded_year"),
+  reasonForSale: text("reason_for_sale"),
+  assets: text("assets"), // JSON string: description of assets included
   
   // Settings
   shareId: varchar("share_id").notNull().unique(),
@@ -324,7 +335,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  projectType: z.enum(["funding", "standard"]).optional(),
+  projectType: z.enum(["funding", "standard", "ma"]).optional(),
   visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
   status: z.enum(["draft", "active", "closed", "funded"]).optional(),
   commitmentVisibility: z.enum(["full", "amount_only", "hidden"]).optional(),
@@ -353,6 +364,15 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   requiresNda: z.boolean().optional(),
   requiresSignature: z.boolean().optional(),
   ndaText: z.string().nullable().optional(),
+  askingPrice: z.number().nullable().optional(),
+  saleType: z.string().nullable().optional(),
+  monthlyRevenue: z.number().nullable().optional(),
+  monthlyProfit: z.number().nullable().optional(),
+  revenueMultiple: z.string().nullable().optional(),
+  employeeCount: z.string().nullable().optional(),
+  foundedYear: z.string().nullable().optional(),
+  reasonForSale: z.string().nullable().optional(),
+  assets: z.string().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;

@@ -730,6 +730,8 @@ export default function ProjectRoomEditPage() {
   const params = useParams<{ id?: string }>();
   const id = params?.id;
   const isEditing = !!id;
+  const searchParams = new URLSearchParams(window.location.search);
+  const typeFromUrl = searchParams.get("type");
 
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -769,12 +771,21 @@ export default function ProjectRoomEditPage() {
   const [showCommitments, setShowCommitments] = useState(true);
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
-  const [projectType, setProjectType] = useState("funding");
+  const [projectType, setProjectType] = useState(typeFromUrl === "ma" ? "ma" : "funding");
   const [pitchDeckId, setPitchDeckId] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [requiresNda, setRequiresNda] = useState(false);
   const [requiresSignature, setRequiresSignature] = useState(false);
   const [ndaText, setNdaText] = useState("");
+  const [askingPrice, setAskingPrice] = useState("");
+  const [saleType, setSaleType] = useState("");
+  const [monthlyRevenue, setMonthlyRevenue] = useState("");
+  const [monthlyProfit, setMonthlyProfit] = useState("");
+  const [revenueMultiple, setRevenueMultiple] = useState("");
+  const [employeeCount, setEmployeeCount] = useState("");
+  const [foundedYear, setFoundedYear] = useState("");
+  const [reasonForSale, setReasonForSale] = useState("");
+  const [assets, setAssets] = useState("");
 
   const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom & { isCollaborator?: boolean }>({
     queryKey: ["/api/project-rooms", id],
@@ -846,6 +857,15 @@ export default function ProjectRoomEditPage() {
       setRequiresNda(room.requiresNda ?? false);
       setRequiresSignature(room.requiresSignature ?? false);
       setNdaText(room.ndaText || "");
+      setAskingPrice(centsToEur(room.askingPrice));
+      setSaleType(room.saleType || "");
+      setMonthlyRevenue(centsToEur(room.monthlyRevenue));
+      setMonthlyProfit(centsToEur(room.monthlyProfit));
+      setRevenueMultiple(room.revenueMultiple || "");
+      setEmployeeCount(room.employeeCount || "");
+      setFoundedYear(room.foundedYear || "");
+      setReasonForSale(room.reasonForSale || "");
+      setAssets(room.assets || "");
       if (room.commitmentDeadline) {
         const d = new Date(room.commitmentDeadline);
         const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -910,6 +930,15 @@ export default function ProjectRoomEditPage() {
         pitchDeckId: pitchDeckId || null,
         commitmentDeadline: commitmentDeadline ? new Date(commitmentDeadline).toISOString() : null,
         youtubeUrl: youtubeUrl || null,
+        askingPrice: eurToCents(askingPrice),
+        saleType: saleType || null,
+        monthlyRevenue: eurToCents(monthlyRevenue),
+        monthlyProfit: eurToCents(monthlyProfit),
+        revenueMultiple: revenueMultiple || null,
+        employeeCount: employeeCount || null,
+        foundedYear: foundedYear || null,
+        reasonForSale: reasonForSale || null,
+        assets: assets || null,
       };
 
       let roomId = id;
@@ -1076,7 +1105,7 @@ export default function ProjectRoomEditPage() {
           </div>
         )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full grid ${isCollaborator ? (projectType === "funding" ? "grid-cols-3" : "grid-cols-2") : (projectType === "funding" ? "grid-cols-5" : "grid-cols-3")}`} data-testid="tabs-project-room">
+          <TabsList className={`w-full grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? "grid-cols-3" : "grid-cols-2") : ((projectType === "funding" || projectType === "ma") ? "grid-cols-5" : "grid-cols-3")}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
@@ -1087,11 +1116,17 @@ export default function ProjectRoomEditPage() {
                 Funding
               </TabsTrigger>
             )}
+            {projectType === "ma" && (
+              <TabsTrigger value="ma_details" data-testid="tab-ma-details">
+                <Handshake className="h-4 w-4 mr-2" />
+                Vendita
+              </TabsTrigger>
+            )}
             <TabsTrigger value="documents" data-testid="tab-documents">
               <FolderOpen className="h-4 w-4 mr-2" />
               Documents
             </TabsTrigger>
-            {projectType === "funding" && !isCollaborator && (
+            {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
               <TabsTrigger value="brokers" data-testid="tab-brokers">
                 <Handshake className="h-4 w-4 mr-2" />
                 Procacciatori
@@ -1142,11 +1177,19 @@ export default function ProjectRoomEditPage() {
                             Standard - Presentazione aziendale e vendite
                           </div>
                         </SelectItem>
+                        <SelectItem value="ma">
+                          <div className="flex items-center gap-2">
+                            <Handshake className="h-4 w-4" />
+                            M&A - Vendi la tua startup o azienda
+                          </div>
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
                       {projectType === "funding" 
                         ? "Include sezione funding, impegni degli investitori e tracciamento della raccolta."
+                        : projectType === "ma"
+                        ? "Per vendere la tua startup: prezzo di vendita, revenue, profitti e asset inclusi."
                         : "Per presentazioni aziendali, vendite e condivisione documenti senza sezione investimenti."}
                     </p>
                   </div>
@@ -1726,6 +1769,124 @@ export default function ProjectRoomEditPage() {
             </div>
           </TabsContent>
           )}
+
+          <TabsContent value="ma_details" className="mt-6">
+            <div className={`space-y-6 ${isCollaborator ? "pointer-events-none opacity-60" : ""}`}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Dettagli Vendita</CardTitle>
+                  <CardDescription>Configura i dettagli della vendita della tua startup o azienda.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="askingPrice">Prezzo Richiesto (EUR)</Label>
+                      <Input
+                        id="askingPrice"
+                        type="number"
+                        value={askingPrice}
+                        onChange={(e) => setAskingPrice(e.target.value)}
+                        placeholder="es. 500000"
+                        data-testid="input-asking-price"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="saleType">Tipo di Vendita</Label>
+                      <Select value={saleType} onValueChange={setSaleType}>
+                        <SelectTrigger data-testid="select-sale-type">
+                          <SelectValue placeholder="Seleziona tipo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="equity_sale">Vendita Equity (100% quote)</SelectItem>
+                          <SelectItem value="asset_sale">Vendita Asset</SelectItem>
+                          <SelectItem value="technology_license">Licenza Tecnologia</SelectItem>
+                          <SelectItem value="acquihire">Acqui-hire (Team + Tech)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="monthlyRevenue">Revenue Mensile (EUR)</Label>
+                      <Input
+                        id="monthlyRevenue"
+                        type="number"
+                        value={monthlyRevenue}
+                        onChange={(e) => setMonthlyRevenue(e.target.value)}
+                        placeholder="es. 50000"
+                        data-testid="input-monthly-revenue"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="monthlyProfit">Profitto Mensile (EUR)</Label>
+                      <Input
+                        id="monthlyProfit"
+                        type="number"
+                        value={monthlyProfit}
+                        onChange={(e) => setMonthlyProfit(e.target.value)}
+                        placeholder="es. 15000"
+                        data-testid="input-monthly-profit"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="revenueMultiple">Multiplo Revenue</Label>
+                      <Input
+                        id="revenueMultiple"
+                        value={revenueMultiple}
+                        onChange={(e) => setRevenueMultiple(e.target.value)}
+                        placeholder="es. 5.2x"
+                        data-testid="input-revenue-multiple"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="employeeCount">Dipendenti</Label>
+                      <Input
+                        id="employeeCount"
+                        value={employeeCount}
+                        onChange={(e) => setEmployeeCount(e.target.value)}
+                        placeholder="es. 25"
+                        data-testid="input-employee-count"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="foundedYear">Anno Fondazione</Label>
+                      <Input
+                        id="foundedYear"
+                        value={foundedYear}
+                        onChange={(e) => setFoundedYear(e.target.value)}
+                        placeholder="es. 2020"
+                        data-testid="input-founded-year"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="reasonForSale">Motivo della Vendita</Label>
+                    <Textarea
+                      id="reasonForSale"
+                      value={reasonForSale}
+                      onChange={(e) => setReasonForSale(e.target.value)}
+                      placeholder="Perche stai vendendo? (es. i fondatori si dedicano ad altro, opportunita strategica, ecc.)"
+                      rows={3}
+                      data-testid="input-reason-for-sale"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="assets">Asset Inclusi nella Vendita</Label>
+                    <Textarea
+                      id="assets"
+                      value={assets}
+                      onChange={(e) => setAssets(e.target.value)}
+                      placeholder="Descrivi gli asset inclusi: codice sorgente, brevetti, contratti clienti, database, hardware, ecc."
+                      rows={3}
+                      data-testid="input-assets"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
 
           <TabsContent value="documents" className="mt-6">
             <div className={isCollaborator ? "pointer-events-none opacity-60" : ""}><Card>

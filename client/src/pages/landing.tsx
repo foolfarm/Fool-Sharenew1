@@ -760,6 +760,13 @@ export default function LandingPage() {
                       Stream Safer
                     </Link>
                     <Link
+                      href="/ma-marketplace"
+                      className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-ma-marketplace"
+                    >
+                      M&A Marketplace
+                    </Link>
+                    <Link
                       href="/faq"
                       className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                       data-testid="nav-sub-faq"
@@ -861,6 +868,9 @@ export default function LandingPage() {
               </a>
               <Link href="/streamsafer" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-streamsafer">
                 Stream Safer
+              </Link>
+              <Link href="/ma-marketplace" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-ma-marketplace">
+                M&A Marketplace
               </Link>
               <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-faq">
                 FAQ

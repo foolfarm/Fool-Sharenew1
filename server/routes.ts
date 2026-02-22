@@ -2930,6 +2930,154 @@ export async function registerRoutes(
     return { projects, commitments };
   }
 
+  function getDemoMaProjectsData(userId: string) {
+    return [
+      {
+        userId,
+        projectType: "ma" as const,
+        name: "CloudKitchen Italia",
+        oneLiner: "Rete di dark kitchen automatizzate per food delivery in 12 citta italiane",
+        description: "CloudKitchen Italia gestisce 18 cucine fantasma completamente automatizzate nelle principali citta italiane. Ogni location e ottimizzata per massimizzare la produzione con costi operativi minimi grazie a sistemi IoT proprietari per gestione inventario, cottura automatizzata e logistica integrata con Glovo, Deliveroo e Just Eat.",
+        problem: "Il mercato del food delivery in Italia vale 2.3 miliardi di euro ma i ristoranti tradizionali hanno margini troppo bassi (5-8%) per essere sostenibili su piattaforme di delivery. Le dark kitchen risolvono il problema eliminando i costi di sala e ottimizzando la produzione.",
+        solution: "18 cucine operative con tecnologia proprietaria di automazione, 8 brand virtuali con menu ottimizzati per delivery, partnership dirette con le 3 principali piattaforme di consegna. Sistema centralizzato di gestione qualita e supply chain.",
+        businessModel: "Revenue da vendita diretta tramite piattaforme delivery. Margine lordo per ordine: 42%. Revenue media per cucina: 35.000 EUR/mese. Costi fissi ammortizzati su volumi crescenti.",
+        market: "TAM: 2.3 miliardi EUR (food delivery Italia). SAM: 800 milioni EUR (dark kitchen Italia). SOM attuale: 18 milioni EUR/anno.",
+        traction: "18 cucine attive, 8 brand, 45.000 ordini/mese, 1.8M EUR ARR, crescita YoY +65%. Rating medio 4.6/5 su tutte le piattaforme. Team di 52 persone.",
+        stage: "Growth",
+        sector: "FoodTech / Dark Kitchen",
+        website: "https://cloudkitchen.it",
+        currency: "EUR",
+        askingPrice: 800000000,
+        saleType: "equity_sale",
+        monthlyRevenue: 15000000,
+        monthlyProfit: 3500000,
+        revenueMultiple: "4.4x",
+        employeeCount: "52",
+        foundedYear: "2021",
+        reasonForSale: "I fondatori desiderano dedicarsi a un nuovo progetto nel settore AgriTech. L'azienda e profittevole e in crescita, ideale per un operatore strategico nel food delivery o per un fondo di PE interessato al settore.",
+        assets: JSON.stringify(["18 cucine attrezzate con contratti di locazione a lungo termine", "8 brand registrati con ricettari proprietari", "Software di gestione cucina e inventario proprietario", "Database clienti: 180.000 utenti attivi", "Partnership esclusive con Glovo, Deliveroo, Just Eat"]),
+        teamMembers: JSON.stringify([{name:"Marco Vitale",role:"CEO & Founder",linkedIn:"https://linkedin.com/in/marcovitale"},{name:"Chef Laura Esposito",role:"Head of Culinary",linkedIn:"https://linkedin.com/in/lauraesposito"},{name:"Ing. Paolo Marchetti",role:"CTO",linkedIn:"https://linkedin.com/in/paolomarchetti"}]),
+        kpis: JSON.stringify([{label:"Cucine Attive",value:"18"},{label:"Ordini/Mese",value:"45.000"},{label:"ARR",value:"1.8M EUR"},{label:"Margine Lordo",value:"42%"},{label:"Crescita YoY",value:"+65%"},{label:"Rating Medio",value:"4.6/5"}]),
+        visibility: "public" as const,
+        showCommitments: false,
+        status: "active" as const,
+      },
+      {
+        userId,
+        projectType: "ma" as const,
+        name: "DataPulse Analytics",
+        oneLiner: "Piattaforma SaaS di business intelligence per il retail fisico italiano",
+        description: "DataPulse Analytics offre una piattaforma di analisi dati in tempo reale per catene retail, centri commerciali e negozi indipendenti. Utilizzando sensori IoT, computer vision e AI, tracciamo flussi di clienti, comportamenti d'acquisto e performance di vendita, fornendo insight azionabili per ottimizzare layout, personale e promozioni.",
+        problem: "Il retail fisico italiano (180 miliardi EUR) compete con l'e-commerce senza avere gli stessi strumenti di analisi dati. I retailer prendono decisioni basate su intuizioni anziche su dati, perdendo opportunita di ottimizzazione stimabili in 15-20% di fatturato aggiuntivo.",
+        solution: "Piattaforma plug-and-play con sensori proprietari che si installano in 2 ore. Dashboard real-time con AI che genera raccomandazioni automatiche su staffing, layout e pricing. Integrazione nativa con i principali POS e ERP italiani.",
+        businessModel: "SaaS con abbonamento mensile: 199-999 EUR/mese per punto vendita. Setup una tantum: 500 EUR. Contratti medi: 18 mesi. Churn rate: 4.2% annuo.",
+        market: "TAM: 5.2 miliardi EUR (retail analytics Europa). SAM: 780 milioni EUR (Italia). SOM attuale: 6.8 milioni EUR/anno.",
+        traction: "148 punti vendita attivi, 23 catene clienti (tra cui OVS, Coin, Eataly), 680K EUR ARR, NPS 72. Team di 18 persone. 3 brevetti su algoritmi di computer vision.",
+        stage: "Scale-up",
+        sector: "RetailTech / AI / SaaS",
+        website: "https://datapulse.it",
+        currency: "EUR",
+        askingPrice: 500000000,
+        saleType: "equity_sale",
+        monthlyRevenue: 5700000,
+        monthlyProfit: 1200000,
+        revenueMultiple: "7.3x",
+        employeeCount: "18",
+        foundedYear: "2020",
+        reasonForSale: "Il CTO e co-founder vuole trasferirsi all'estero. L'altro founder cerca un partner industriale che possa accelerare l'espansione europea. Disponibili a restare in azienda per 12 mesi di transizione.",
+        assets: JSON.stringify(["Piattaforma SaaS con 148 installazioni attive", "3 brevetti su algoritmi di computer vision per retail", "Hardware sensori proprietari (design e firmware)", "Contratti pluriennali con 23 catene retail", "Dataset anonimizzato di 2+ anni di dati comportamentali retail"]),
+        teamMembers: JSON.stringify([{name:"Dr. Alessio Ferraro",role:"CEO & Co-Founder",linkedIn:"https://linkedin.com/in/alessioferraro"},{name:"Ing. Serena Galli",role:"CTO & Co-Founder",linkedIn:"https://linkedin.com/in/serenagalli"},{name:"Dott. Luca Morandi",role:"Head of Data Science",linkedIn:"https://linkedin.com/in/lucamorandi"}]),
+        kpis: JSON.stringify([{label:"Punti Vendita",value:"148"},{label:"Catene Clienti",value:"23"},{label:"ARR",value:"680K EUR"},{label:"NPS",value:"72"},{label:"Churn Annuo",value:"4.2%"},{label:"Brevetti",value:"3"}]),
+        visibility: "public" as const,
+        showCommitments: false,
+        status: "active" as const,
+      },
+      {
+        userId,
+        projectType: "ma" as const,
+        name: "PetCare360",
+        oneLiner: "Marketplace verticale per servizi pet care con rete di 400+ professionisti verificati",
+        description: "PetCare360 e il principale marketplace italiano per servizi dedicati agli animali domestici: dog sitting, toelettatura, veterinari a domicilio, addestramento e pet taxi. La piattaforma connette proprietari di animali con professionisti verificati, gestendo prenotazioni, pagamenti e recensioni con un'app mobile nativa.",
+        problem: "In Italia ci sono 65 milioni di animali domestici e il mercato pet care vale 3.5 miliardi EUR, ma e frammentato e non digitalizzato. Il 78% dei proprietari trova servizi tramite passaparola, senza garanzie di qualita o disponibilita.",
+        solution: "App mobile (iOS e Android) con prenotazione istantanea, pagamento sicuro, tracking GPS per dog walker, videochiamate veterinarie. Tutti i professionisti sono verificati con background check, assicurazione e certificazioni.",
+        businessModel: "Commissione del 18-22% su ogni transazione. Abbonamento premium per proprietari: 9.99 EUR/mese (sconti e priorita). Abbonamento pro per professionisti: 29.99 EUR/mese (visibilita e strumenti).",
+        market: "TAM: 3.5 miliardi EUR (pet care Italia). SAM: 1.1 miliardi EUR (servizi prenotabili). SOM attuale: 4.2 milioni EUR/anno.",
+        traction: "85.000 utenti registrati, 420 professionisti attivi, 12.000 prenotazioni/mese, 350K EUR ARR. App rating: 4.8 iOS, 4.6 Android. Presente in 15 citta.",
+        stage: "Growth",
+        sector: "Marketplace / PetTech",
+        website: "https://petcare360.it",
+        currency: "EUR",
+        askingPrice: 300000000,
+        saleType: "equity_sale",
+        monthlyRevenue: 3500000,
+        monthlyProfit: 800000,
+        revenueMultiple: "7.1x",
+        employeeCount: "14",
+        foundedYear: "2022",
+        reasonForSale: "La fondatrice ha ricevuto un'offerta per un ruolo C-level in una multinazionale del pet food. L'azienda ha una base utenti solida e in crescita, perfetta per un player strategico nel settore pet o per un marketplace operator.",
+        assets: JSON.stringify(["App iOS e Android native con 85K utenti", "Rete di 420 professionisti verificati e assicurati", "Brand riconosciuto nel pet care italiano", "Database proprietari e animali con storico servizi", "Algoritmo di matching e pricing dinamico"]),
+        teamMembers: JSON.stringify([{name:"Giulia Bianchi",role:"CEO & Founder",linkedIn:"https://linkedin.com/in/giuliabianchi"},{name:"Tommaso Ricci",role:"CTO",linkedIn:"https://linkedin.com/in/tommasoricci"},{name:"Dr.ssa Elena Conti",role:"Head of Vet Network",linkedIn:"https://linkedin.com/in/elenaconti"}]),
+        kpis: JSON.stringify([{label:"Utenti",value:"85.000"},{label:"Professionisti",value:"420"},{label:"Prenotazioni/Mese",value:"12.000"},{label:"ARR",value:"350K EUR"},{label:"App Rating",value:"4.8 iOS"},{label:"Citta",value:"15"}]),
+        visibility: "public" as const,
+        showCommitments: false,
+        status: "active" as const,
+      },
+      {
+        userId,
+        projectType: "ma" as const,
+        name: "SecureDoc Pro",
+        oneLiner: "Software di gestione documentale con firma digitale qualificata per studi professionali",
+        description: "SecureDoc Pro e un software desktop e cloud per la gestione documentale avanzata, specifico per commercialisti, notai e avvocati italiani. Include firma digitale qualificata integrata (eIDAS), conservazione sostitutiva a norma, workflow di approvazione e integrazione con il Sistema di Interscambio per fatturazione elettronica.",
+        problem: "Gli studi professionali italiani (280.000+) gestiscono milioni di documenti con processi ancora semi-manuali. La compliance normativa (conservazione sostitutiva, GDPR, fatturazione elettronica) richiede soluzioni specializzate che i software generalisti non offrono.",
+        solution: "Suite completa: gestione documentale con OCR intelligente, firma digitale qualificata one-click, conservazione sostitutiva certificata AgID, fatturazione elettronica, workflow personalizzabili. Installazione on-premise o cloud, con migrazione assistita dagli archivi esistenti.",
+        businessModel: "Licenza annuale: 480-2.400 EUR/studio (in base al numero di utenti). Servizi di conservazione: 0.05 EUR/documento. Firme digitali: 0.15 EUR/firma. Margine lordo: 68%.",
+        market: "TAM: 2.8 miliardi EUR (document management professionisti Europa). SAM: 420 milioni EUR (Italia). SOM attuale: 3.8 milioni EUR/anno.",
+        traction: "1.200 studi clienti, 4.800 utenti attivi, 380K EUR ARR, retention rate 94%. Certificazione AgID per conservazione sostitutiva. Partnership con CNDCEC (Commercialisti).",
+        stage: "Mature",
+        sector: "LegalTech / Document Management",
+        website: "https://securedocpro.it",
+        currency: "EUR",
+        askingPrice: 400000000,
+        saleType: "asset_sale",
+        monthlyRevenue: 3200000,
+        monthlyProfit: 1500000,
+        revenueMultiple: "10.4x",
+        employeeCount: "22",
+        foundedYear: "2017",
+        reasonForSale: "I due soci fondatori si avvicinano alla pensione e cercano un acquirente che possa portare il prodotto al livello successivo con investimenti in AI e automazione. Disponibili per transizione di 24 mesi.",
+        assets: JSON.stringify(["Codebase completa (desktop + cloud) con 8 anni di sviluppo", "1.200 clienti con contratti annuali ricorrenti", "Certificazione AgID per conservazione sostitutiva", "Partnership istituzionale con CNDCEC", "Team tecnico esperto (8 sviluppatori senior)", "Brevetto su sistema di classificazione documentale AI"]),
+        teamMembers: JSON.stringify([{name:"Dott. Roberto Sala",role:"CEO & Co-Founder",linkedIn:"https://linkedin.com/in/robertosala"},{name:"Ing. Franco Parisi",role:"CTO & Co-Founder",linkedIn:"https://linkedin.com/in/francoparisi"},{name:"Avv. Maria Lombardi",role:"Head of Compliance",linkedIn:"https://linkedin.com/in/marialombardi"}]),
+        kpis: JSON.stringify([{label:"Studi Clienti",value:"1.200"},{label:"Utenti Attivi",value:"4.800"},{label:"ARR",value:"380K EUR"},{label:"Retention",value:"94%"},{label:"Certificazione",value:"AgID"},{label:"Anni di Attivita",value:"8"}]),
+        visibility: "public" as const,
+        showCommitments: false,
+        status: "active" as const,
+      },
+    ];
+  }
+
+  async function ensureDemoMaProjectsExist() {
+    try {
+      const rooms = await storage.getPublicActiveMaRooms();
+      const existingNames = rooms.map(r => r.name);
+      const demoUserId = "demo-system";
+      const demoProjects = getDemoMaProjectsData(demoUserId);
+      const demoNames = demoProjects.map(p => p.name);
+      const allExist = demoNames.every(name => existingNames.includes(name));
+      if (allExist) return;
+
+      console.log("[demo-seed-ma] Seeding missing M&A demo projects...", { existingNames, demoNames });
+      for (const project of demoProjects) {
+        if (existingNames.includes(project.name)) continue;
+        console.log("[demo-seed-ma] Creating M&A project:", project.name);
+        await storage.createProjectRoom(project);
+        console.log("[demo-seed-ma] Created M&A project:", project.name);
+      }
+      console.log("[demo-seed-ma] M&A seeding complete");
+    } catch (error) {
+      console.error("[demo-seed-ma] Error seeding M&A demo projects:", error);
+    }
+  }
+
   app.get("/api/project-rooms/public", async (_req, res) => {
     try {
       await ensureDemoProjectsExist();
@@ -2964,6 +3112,35 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching public project rooms:", error);
       res.status(500).json({ error: "Failed to fetch project rooms" });
+    }
+  });
+
+  app.get("/api/project-rooms/ma/public", async (_req, res) => {
+    try {
+      await ensureDemoMaProjectsExist();
+      const rooms = await storage.getPublicActiveMaRooms();
+      const result = rooms.map((room) => ({
+        id: room.id,
+        name: room.name,
+        oneLiner: room.oneLiner,
+        sector: room.sector,
+        stage: room.stage,
+        shareId: room.shareId,
+        askingPrice: room.askingPrice,
+        saleType: room.saleType,
+        monthlyRevenue: room.monthlyRevenue,
+        monthlyProfit: room.monthlyProfit,
+        revenueMultiple: room.revenueMultiple,
+        employeeCount: room.employeeCount,
+        foundedYear: room.foundedYear,
+        currency: room.currency,
+        createdAt: room.createdAt,
+        status: room.status,
+      }));
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching public M&A rooms:", error);
+      res.status(500).json({ error: "Failed to fetch M&A rooms" });
     }
   });
 

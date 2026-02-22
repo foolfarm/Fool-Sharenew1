@@ -385,6 +385,15 @@ export default function ProgettiPage() {
             Esplora i progetti, analizza i dati e investi nel futuro.
           </p>
 
+          <div className="mb-8 p-4 bg-accent/10 border border-accent/20 rounded-lg max-w-2xl mx-auto" data-testid="banner-ma-marketplace">
+            <p className="text-sm text-muted-foreground">
+              Cerchi startup in vendita? 
+              <Link href="/ma-marketplace" className="ml-1 font-medium text-accent hover:text-accent/80 transition-colors" data-testid="link-ma-marketplace">
+                Visita il Marketplace M&A →
+              </Link>
+            </p>
+          </div>
+
           {!isLoading && projects && projects.length > 0 && (
             <div className="grid grid-cols-3 gap-6 max-w-lg mx-auto">
               <div data-testid="stat-total-projects">
