@@ -753,6 +753,52 @@ export async function sendCommitmentConfirmation(
   }
 }
 
+export async function sendCommitmentNotificationToOwner(
+  ownerEmail: string,
+  ownerName: string,
+  projectName: string,
+  investorName: string,
+  investorEmail: string,
+  amount: number,
+  currency: string,
+  note: string | null,
+  projectEditUrl: string
+): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);
+
+    const msg = {
+      to: ownerEmail,
+      from: { email: fromEmail, name: 'FoolShare' },
+      replyTo: { email: investorEmail, name: investorName },
+      subject: `Nuovo soft commitment ricevuto per ${projectName} - FoolShare`,
+      text: `Gentile ${ownerName},\n\nHai ricevuto un nuovo soft commitment per il progetto "${projectName}".\n\nInvestitore: ${investorName}\nEmail: ${investorEmail}\nImporto: ${formattedAmount}\n${note ? `Nota: ${note}\n` : ''}\nAccedi al tuo progetto per gestire i commitment: ${projectEditUrl}\n\nCordiali saluti,\nFoolShare`,
+      html: buildEmailHtml({
+        displayName: ownerName,
+        headline: 'Nuovo Soft Commitment Ricevuto',
+        bodyText: `hai ricevuto un nuovo soft commitment per il progetto <strong>"${projectName}"</strong>.<br><br><strong>Investitore:</strong> ${investorName}<br><strong>Email:</strong> ${investorEmail}<br><strong>Importo:</strong> ${formattedAmount}${note ? `<br><strong>Nota:</strong> ${note}` : ''}`,
+        itemTitle: `${projectName} — ${formattedAmount}`,
+        itemIcon: '📈',
+        buttonText: 'Gestisci Commitment',
+        buttonUrl: projectEditUrl,
+        footerNote: 'Puoi gestire i commitment dalla pagina di modifica del progetto.',
+      }),
+      trackingSettings: {
+        clickTracking: { enable: false, enableText: false },
+      },
+    };
+
+    await client.send(msg);
+    console.log(`Commitment notification email sent to owner ${ownerEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending commitment notification to owner:', error);
+    return false;
+  }
+}
+
 export async function sendContactForm(
   data: {
     fullName: string;

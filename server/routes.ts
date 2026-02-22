@@ -3783,6 +3783,29 @@ export async function registerRoutes(
         cancellationToken
       ).catch(err => console.error("Failed to send commitment confirmation email:", err));
 
+      // Notify project owner
+      try {
+        const owner = await storage.getUserById(room.userId);
+        if (owner?.email) {
+          const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+          const projectEditUrl = `${baseUrl}/project-rooms/${room.id}/edit`;
+          const { sendCommitmentNotificationToOwner } = await import("./sendgrid");
+          sendCommitmentNotificationToOwner(
+            owner.email,
+            owner.firstName || "Utente",
+            room.name,
+            data.investorName,
+            data.investorEmail,
+            data.amount,
+            room.currency || "EUR",
+            data.note || null,
+            projectEditUrl
+          ).catch(err => console.error("Failed to send commitment notification to owner:", err));
+        }
+      } catch (ownerEmailError) {
+        console.error("Error notifying owner of commitment:", ownerEmailError);
+      }
+
       res.status(201).json(commitment);
     } catch (error: any) {
       console.error("Error creating commitment:", error);
