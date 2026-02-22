@@ -38,6 +38,9 @@ import {
   Copy,
   Check,
   ExternalLink,
+  AtSign,
+  Settings,
+  Share2,
 } from "lucide-react";
 
 interface DirectoryUser {
@@ -157,9 +160,50 @@ export default function UtentiPage() {
             <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">Community</h1>
           </div>
           <p className="text-muted-foreground" data-testid="text-page-description">
-            Cerca un utente per nickname e condividi direttamente un documento.
+            La community di FoolShare ti permette di trovare altri utenti e condividere documenti in modo diretto e sicuro.
           </p>
         </div>
+
+        <Card className="mb-8 bg-muted/30 border-dashed" data-testid="card-how-it-works">
+          <CardContent className="p-5 sm:p-6">
+            <h2 className="text-base font-semibold mb-4">Come funziona</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <AtSign className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Nickname univoco</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Ogni utente registrato riceve un nickname univoco che lo identifica sulla piattaforma.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Settings className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Personalizzabile</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Puoi modificare il tuo nickname in qualsiasi momento dalle impostazioni del tuo profilo.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Share2 className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Condividi documenti</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Cerca un utente per nickname e inviagli un documento direttamente con un click.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="relative mb-6">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
