@@ -2590,11 +2590,16 @@ export async function registerRoutes(
   // Public: get all active funding project rooms for the marketplace
   async function ensureDemoProjectsExist() {
     const rooms = await storage.getPublicActiveProjectRooms();
-    if (rooms.length > 0) return;
+    const existingNames = rooms.map(r => r.name);
 
     const demoUserId = "demo-system";
     const demoProjects = getDemoProjectsData(demoUserId);
+    const demoNames = demoProjects.projects.map(p => p.name);
+    const allDemoExist = demoNames.every(name => existingNames.includes(name));
+    if (allDemoExist) return;
+
     for (const project of demoProjects.projects) {
+      if (existingNames.includes(project.name)) continue;
       const room = await storage.createProjectRoom(project);
       const commitments = demoProjects.commitments[project.name] || [];
       for (const c of commitments) {
