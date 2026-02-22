@@ -422,7 +422,7 @@ export default function AuthPage() {
                             </p>
                             <p className="font-semibold text-foreground">Esonero di responsabilita</p>
                             <p>
-                              FoolShare S.r.l. (e la sua controllante Fragmentalis Technology) e i suoi amministratori, dipendenti
+                              Folfarm S.p.A., titolare del servizio FoolShare, e i suoi amministratori, dipendenti
                               e collaboratori sono esonerati da qualsiasi responsabilita diretta o indiretta derivante da:
                             </p>
                             <ul className="list-disc pl-4 space-y-1">
