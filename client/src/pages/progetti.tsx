@@ -21,6 +21,10 @@ import {
   FolderOpen,
   Clock,
   Users,
+  PlusCircle,
+  Settings,
+  Share2,
+  Handshake,
 } from "lucide-react";
 
 interface PublicProject {
@@ -404,6 +408,60 @@ export default function ProgettiPage() {
             </div>
           )}
         </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-6 pb-8">
+        <Card className="bg-muted/30 border-dashed" data-testid="card-how-it-works">
+          <CardContent className="p-5 sm:p-6">
+            <h2 className="text-base font-semibold mb-4">Come funziona un progetto su FoolShare</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <PlusCircle className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Crea il progetto</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Dalla dashboard, crea una nuova Project Room: inserisci nome, one-liner, settore, stage di fundraising e obiettivo di raccolta.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Settings className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Configura i dettagli</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Aggiungi pitch deck, video, KPI, team, strumento finanziario, valuation e imposta la deadline per i commitment.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Share2 className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Condividi e raccogli</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Pubblica il progetto e condividi il link con investitori. Raccogli soft commitment e monitora i progressi in tempo reale.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Handshake className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-0.5">Coinvolgi advisor e broker</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Invita advisor e procacciatori con codici referral dedicati, commissioni personalizzate e tracciamento degli introductions.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </section>
 
       <section className="max-w-6xl mx-auto px-6 pb-6">
