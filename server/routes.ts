@@ -3063,8 +3063,48 @@ export async function registerRoutes(
     ];
   }
 
+  async function ensureMaColumnsExist() {
+    try {
+      const { pool } = await import("./db");
+      const cols = [
+        { name: "asking_price", type: "INTEGER" },
+        { name: "sale_type", type: "TEXT" },
+        { name: "monthly_revenue", type: "INTEGER" },
+        { name: "monthly_profit", type: "INTEGER" },
+        { name: "revenue_multiple", type: "TEXT" },
+        { name: "employee_count", type: "TEXT" },
+        { name: "founded_year", type: "TEXT" },
+        { name: "reason_for_sale", type: "TEXT" },
+        { name: "assets", type: "TEXT" },
+        { name: "equity_percentage", type: "TEXT" },
+        { name: "anonymous_description", type: "TEXT" },
+      ];
+      for (const col of cols) {
+        await pool.query(`ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS ${col.name} ${col.type}`).catch(() => {});
+      }
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS ma_offers (
+          id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+          project_room_id VARCHAR NOT NULL REFERENCES project_rooms(id) ON DELETE CASCADE,
+          buyer_name TEXT NOT NULL,
+          buyer_email TEXT NOT NULL,
+          amount INTEGER NOT NULL,
+          note TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          broker_id VARCHAR,
+          broker_code TEXT,
+          created_at TIMESTAMP DEFAULT NOW(),
+          updated_at TIMESTAMP DEFAULT NOW()
+        )
+      `).catch(() => {});
+    } catch (error) {
+      console.error("[migration] Error ensuring M&A columns:", error);
+    }
+  }
+
   async function ensureDemoMaProjectsExist() {
     try {
+      await ensureMaColumnsExist();
       const rooms = await storage.getPublicActiveMaRooms();
       const existingNames = rooms.map(r => r.name);
       const demoUserId = "demo-system";
