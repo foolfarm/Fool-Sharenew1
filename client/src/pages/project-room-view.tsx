@@ -314,6 +314,8 @@ interface PublicProjectRoom {
   foundedYear?: number | null;
   reasonForSale?: string | null;
   assets?: string | null;
+  equityPercentage?: string | null;
+  anonymousDescription?: string | null;
 }
 
 export default function ProjectRoomViewPage() {
@@ -1093,6 +1095,11 @@ export default function ProjectRoomViewPage() {
                         {saleTypeLabels[room.saleType] || room.saleType}
                       </p>
                     )}
+                    {room.equityPercentage && (
+                      <p className="text-sm text-muted-foreground" data-testid="hero-equity-percentage">
+                        Quota in Vendita: {room.equityPercentage}%
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-4 md:gap-6">
                     {room.monthlyRevenue != null && room.monthlyRevenue > 0 && (
@@ -1719,6 +1726,12 @@ export default function ProjectRoomViewPage() {
                           <p className="text-sm font-semibold">{room.foundedYear}</p>
                         </div>
                       )}
+                      {room.equityPercentage && (
+                        <div data-testid="sale-equity-percentage">
+                          <p className="text-xs text-muted-foreground">Quota in Vendita</p>
+                          <p className="text-sm font-semibold">{room.equityPercentage}%</p>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -1860,6 +1873,12 @@ export default function ProjectRoomViewPage() {
                     <div data-testid="sidebar-monthly-revenue">
                       <p className="text-xs text-muted-foreground mb-0.5">Ricavi Mensili</p>
                       <p className="text-sm font-semibold">{fmt(room.monthlyRevenue)}</p>
+                    </div>
+                  )}
+                  {isMa && room.equityPercentage && (
+                    <div data-testid="sidebar-equity-percentage">
+                      <p className="text-xs text-muted-foreground mb-0.5">Quota in Vendita</p>
+                      <p className="text-sm font-semibold">{room.equityPercentage}%</p>
                     </div>
                   )}
                   <div data-testid="sidebar-currency">

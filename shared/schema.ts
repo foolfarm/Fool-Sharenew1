@@ -290,6 +290,8 @@ export const projectRooms = pgTable("project_rooms", {
   foundedYear: text("founded_year"),
   reasonForSale: text("reason_for_sale"),
   assets: text("assets"), // JSON string: description of assets included
+  equityPercentage: text("equity_percentage"), // e.g. "100%", "70%"
+  anonymousDescription: text("anonymous_description"), // anonymous listing description for marketplace
   
   // Settings
   shareId: varchar("share_id").notNull().unique(),
@@ -373,6 +375,8 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   foundedYear: z.string().nullable().optional(),
   reasonForSale: z.string().nullable().optional(),
   assets: z.string().nullable().optional(),
+  equityPercentage: z.string().nullable().optional(),
+  anonymousDescription: z.string().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;

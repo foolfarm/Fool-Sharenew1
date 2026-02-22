@@ -786,6 +786,8 @@ export default function ProjectRoomEditPage() {
   const [foundedYear, setFoundedYear] = useState("");
   const [reasonForSale, setReasonForSale] = useState("");
   const [assets, setAssets] = useState("");
+  const [equityPercentage, setEquityPercentage] = useState("");
+  const [anonymousDescription, setAnonymousDescription] = useState("");
 
   const { data: room, isLoading: roomLoading } = useQuery<ProjectRoom & { isCollaborator?: boolean }>({
     queryKey: ["/api/project-rooms", id],
@@ -866,6 +868,8 @@ export default function ProjectRoomEditPage() {
       setFoundedYear(room.foundedYear || "");
       setReasonForSale(room.reasonForSale || "");
       setAssets(room.assets || "");
+      setEquityPercentage(room.equityPercentage || "");
+      setAnonymousDescription(room.anonymousDescription || "");
       if (room.commitmentDeadline) {
         const d = new Date(room.commitmentDeadline);
         const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -939,6 +943,8 @@ export default function ProjectRoomEditPage() {
         foundedYear: foundedYear || null,
         reasonForSale: reasonForSale || null,
         assets: assets || null,
+        equityPercentage: equityPercentage || null,
+        anonymousDescription: anonymousDescription || null,
       };
 
       let roomId = id;
@@ -1778,7 +1784,7 @@ export default function ProjectRoomEditPage() {
                   <CardDescription>Configura i dettagli della vendita della tua startup o azienda.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="askingPrice">Prezzo Richiesto (EUR)</Label>
                       <Input
@@ -1803,6 +1809,16 @@ export default function ProjectRoomEditPage() {
                           <SelectItem value="acquihire">Acqui-hire (Team + Tech)</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="equityPercentage">Quota in Vendita (%)</Label>
+                      <Input
+                        id="equityPercentage"
+                        value={equityPercentage}
+                        onChange={(e) => setEquityPercentage(e.target.value)}
+                        placeholder="es. 100% o 70%"
+                        data-testid="input-equity-percentage"
+                      />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1860,6 +1876,20 @@ export default function ProjectRoomEditPage() {
                         data-testid="input-founded-year"
                       />
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="anonymousDescription">Descrizione Anonima per il Marketplace</Label>
+                    <Textarea
+                      id="anonymousDescription"
+                      value={anonymousDescription}
+                      onChange={(e) => setAnonymousDescription(e.target.value)}
+                      placeholder="Descrivi l'opportunità in modo anonimo, senza rivelare il nome dell'azienda. Es: 'Startup in ambito Fintech con 2 brevetti per sviluppo di autenticazione vocale, 50.000 utenti attivi e team di 15 persone.'"
+                      rows={4}
+                      data-testid="input-anonymous-description"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Questa descrizione sarà visibile nella pagina pubblica Opportunità M&A. Non includere il nome dell'azienda.
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="reasonForSale">Motivo della Vendita</Label>

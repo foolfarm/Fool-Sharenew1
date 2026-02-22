@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
 import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 import {
   Search,
   ArrowRight,
@@ -23,24 +24,26 @@ import {
   Building2,
   Tag,
   HandCoins,
+  Mail,
+  Percent,
 } from "lucide-react";
 
 interface MaProject {
   id: string;
-  name: string;
-  oneLiner: string | null;
+  anonymousDescription: string | null;
   sector: string | null;
   stage: string | null;
   shareId: string;
   askingPrice: number | null;
   saleType: string | null;
+  equityPercentage: string | null;
   monthlyRevenue: number | null;
   monthlyProfit: number | null;
   revenueMultiple: string | null;
   employeeCount: string | null;
   foundedYear: string | null;
   currency: string;
-  createdAt: Date;
+  createdAt: string;
   status: string;
 }
 
@@ -111,103 +114,112 @@ function getSaleTypeLabel(saleType: string | null): string {
 
 function MaProjectCard({ project, index }: { project: MaProject; index: number }) {
   const { ref, style } = useScrollReveal(0.1, index % 3 * 100);
+  const { toast } = useToast();
+
+  const handleRequestInfo = () => {
+    toast({
+      title: "Richiesta inviata",
+      description: "Ti contatteremo presto con maggiori informazioni su questa opportunit\u00E0.",
+    });
+  };
 
   return (
     <div ref={ref} style={style}>
-      <Link href={`/p/${project.shareId}`}>
-        <Card
-          className="hover-elevate cursor-pointer transition-shadow duration-300 h-full"
-          data-testid={`card-ma-project-${project.id}`}
-        >
-          <CardContent className="p-5 flex flex-col gap-3 h-full">
-            <div className="flex items-center gap-2 flex-wrap">
-              {project.saleType && (
-                <Badge
-                  variant="outline"
-                  className={`text-[11px] ${getSaleTypeBadgeClass(project.saleType)}`}
-                  data-testid={`badge-sale-type-${project.id}`}
-                >
-                  {getSaleTypeLabel(project.saleType)}
-                </Badge>
-              )}
-              {project.sector && (
-                <Badge
-                  variant="secondary"
-                  className="text-[11px]"
-                  data-testid={`badge-sector-${project.id}`}
-                >
-                  {project.sector}
-                </Badge>
-              )}
-            </div>
-
-            <div className="flex-1">
-              <h3 className="text-lg font-bold leading-tight mb-1" data-testid={`text-name-${project.id}`}>
-                {project.name}
-              </h3>
-              {project.oneLiner && (
-                <p className="text-sm text-muted-foreground line-clamp-2" data-testid={`text-oneliner-${project.id}`}>
-                  {project.oneLiner}
-                </p>
-              )}
-            </div>
-
-            {project.askingPrice && project.askingPrice > 0 && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5">
-                  <DollarSign className="w-4 h-4 text-primary shrink-0" />
-                  <span className="text-lg font-bold" data-testid={`text-asking-price-${project.id}`}>
-                    {formatCurrency(project.askingPrice, project.currency)}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-              {project.monthlyRevenue !== null && project.monthlyRevenue > 0 && (
-                <span className="flex items-center gap-1" data-testid={`text-revenue-${project.id}`}>
-                  <TrendingUp className="w-3 h-3 shrink-0" />
-                  Rev: {formatCurrency(project.monthlyRevenue, project.currency)}/m
-                </span>
-              )}
-              {project.monthlyProfit !== null && project.monthlyProfit > 0 && (
-                <span className="flex items-center gap-1" data-testid={`text-profit-${project.id}`}>
-                  <BarChart3 className="w-3 h-3 shrink-0" />
-                  Profitto: {formatCurrency(project.monthlyProfit, project.currency)}/m
-                </span>
-              )}
-              {project.revenueMultiple && (
-                <span className="flex items-center gap-1" data-testid={`text-multiple-${project.id}`}>
-                  <Tag className="w-3 h-3 shrink-0" />
-                  {project.revenueMultiple}x multiplo
-                </span>
-              )}
-              {project.employeeCount && (
-                <span className="flex items-center gap-1" data-testid={`text-employees-${project.id}`}>
-                  <Users className="w-3 h-3 shrink-0" />
-                  {project.employeeCount} dipendenti
-                </span>
-              )}
-              {project.foundedYear && (
-                <span className="flex items-center gap-1" data-testid={`text-founded-${project.id}`}>
-                  <Calendar className="w-3 h-3 shrink-0" />
-                  Fondata nel {project.foundedYear}
-                </span>
-              )}
-            </div>
-
-            <div className="pt-1">
-              <span
-                className="text-sm font-medium inline-flex items-center gap-1"
-                style={{ color: "hsl(var(--primary))" }}
-                data-testid={`link-scopri-${project.id}`}
+      <Card
+        className="transition-shadow duration-300 h-full"
+        data-testid={`card-ma-project-${project.id}`}
+      >
+        <CardContent className="p-5 flex flex-col gap-3 h-full">
+          <div className="flex items-center gap-2 flex-wrap">
+            {project.saleType && (
+              <Badge
+                variant="outline"
+                className={`text-[11px] ${getSaleTypeBadgeClass(project.saleType)}`}
+                data-testid={`badge-sale-type-${project.id}`}
               >
-                Scopri di pi&ugrave; <ArrowRight className="w-3.5 h-3.5" />
+                {getSaleTypeLabel(project.saleType)}
+              </Badge>
+            )}
+            {project.sector && (
+              <Badge
+                variant="secondary"
+                className="text-[11px]"
+                data-testid={`badge-sector-${project.id}`}
+              >
+                {project.sector}
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex-1">
+            {project.anonymousDescription && (
+              <p className="text-sm leading-relaxed" data-testid={`text-description-${project.id}`}>
+                {project.anonymousDescription}
+              </p>
+            )}
+          </div>
+
+          {project.askingPrice && project.askingPrice > 0 && (
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <DollarSign className="w-4 h-4 text-primary shrink-0" />
+                <span className="text-lg font-bold" data-testid={`text-asking-price-${project.id}`}>
+                  {formatCurrency(project.askingPrice, project.currency)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {project.equityPercentage && (
+            <div className="flex items-center gap-1.5 text-sm">
+              <Percent className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span data-testid={`text-equity-${project.id}`}>
+                Quota: {project.equityPercentage}
               </span>
             </div>
-          </CardContent>
-        </Card>
-      </Link>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+            {project.monthlyRevenue !== null && project.monthlyRevenue > 0 && (
+              <span className="flex items-center gap-1" data-testid={`text-revenue-${project.id}`}>
+                <TrendingUp className="w-3 h-3 shrink-0" />
+                Rev: {formatCurrency(project.monthlyRevenue, project.currency)}/m
+              </span>
+            )}
+            {project.revenueMultiple && (
+              <span className="flex items-center gap-1" data-testid={`text-multiple-${project.id}`}>
+                <Tag className="w-3 h-3 shrink-0" />
+                {project.revenueMultiple}x multiplo
+              </span>
+            )}
+            {project.employeeCount && (
+              <span className="flex items-center gap-1" data-testid={`text-employees-${project.id}`}>
+                <Users className="w-3 h-3 shrink-0" />
+                {project.employeeCount} dipendenti
+              </span>
+            )}
+            {project.foundedYear && (
+              <span className="flex items-center gap-1" data-testid={`text-founded-${project.id}`}>
+                <Calendar className="w-3 h-3 shrink-0" />
+                Fondata nel {project.foundedYear}
+              </span>
+            )}
+          </div>
+
+          <div className="pt-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={handleRequestInfo}
+              data-testid={`button-request-info-${project.id}`}
+            >
+              <Mail className="w-3.5 h-3.5 mr-1.5" />
+              Richiedi Informazioni
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -234,10 +246,16 @@ function SkeletonCard() {
   );
 }
 
+function parseEquityPercentage(ep: string | null): number | null {
+  if (!ep) return null;
+  const num = parseFloat(ep.replace("%", ""));
+  return isNaN(num) ? null : num;
+}
+
 export default function MaMarketplacePage() {
   usePageMeta(
-    "Startup in Vendita | M&A Marketplace | FoolShare",
-    "Esplora le startup e aziende in vendita su FoolShare. Trova opportunit\u00E0 di acquisizione, asset sale, equity sale e acqui-hire nel marketplace M&A italiano."
+    "Opportunit\u00E0 M&A | Marketplace | FoolShare",
+    "Scopri opportunit\u00E0 di acquisizione selezionate su FoolShare. Le aziende sono presentate in modo anonimo per tutelare la riservatezza."
   );
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -255,7 +273,12 @@ export default function MaMarketplacePage() {
 
   const filtered = (projects || [])
     .filter((p) => {
-      if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const matchDesc = p.anonymousDescription?.toLowerCase().includes(q);
+        const matchSector = p.sector?.toLowerCase().includes(q);
+        if (!matchDesc && !matchSector) return false;
+      }
       if (sectorFilter !== "all" && p.sector !== sectorFilter) return false;
       if (saleTypeFilter !== "all" && p.saleType !== saleTypeFilter) return false;
       return true;
@@ -278,9 +301,12 @@ export default function MaMarketplacePage() {
 
   const totalListings = projects?.length || 0;
   const totalAskingPrice = projects?.reduce((sum, p) => sum + (p.askingPrice || 0), 0) || 0;
-  const projectsWithMultiple = projects?.filter((p) => p.revenueMultiple && parseFloat(p.revenueMultiple) > 0) || [];
-  const avgMultiple = projectsWithMultiple.length > 0
-    ? (projectsWithMultiple.reduce((sum, p) => sum + parseFloat(p.revenueMultiple!), 0) / projectsWithMultiple.length).toFixed(1)
+  const projectsWithEquity = projects?.filter((p) => {
+    const val = parseEquityPercentage(p.equityPercentage);
+    return val !== null && val > 0;
+  }) || [];
+  const avgEquity = projectsWithEquity.length > 0
+    ? (projectsWithEquity.reduce((sum, p) => sum + parseEquityPercentage(p.equityPercentage)!, 0) / projectsWithEquity.length).toFixed(0)
     : null;
 
   const heroReveal = useScrollReveal(0.1, 0);
@@ -334,12 +360,12 @@ export default function MaMarketplacePage() {
             style={{ letterSpacing: "-0.03em" }}
             data-testid="text-page-title"
           >
-            Startup in Vendita
+            Opportunit&agrave; M&A
           </h1>
 
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed" data-testid="text-page-subtitle">
-            Esplora le startup e aziende in vendita su FoolShare.
-            Trova la tua prossima acquisizione tra asset sale, equity sale, licenze tecnologiche e acqui-hire.
+            Scopri opportunit&agrave; di acquisizione selezionate.
+            Le aziende sono presentate in modo anonimo per tutelare la riservatezza.
           </p>
 
           {!isLoading && projects && projects.length > 0 && (
@@ -356,11 +382,11 @@ export default function MaMarketplacePage() {
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Valore totale</p>
               </div>
-              <div data-testid="stat-avg-multiple">
+              <div data-testid="stat-avg-equity">
                 <p className="text-2xl sm:text-3xl font-bold" style={{ letterSpacing: "-0.03em" }}>
-                  {avgMultiple ? `${avgMultiple}x` : "-"}
+                  {avgEquity ? `${avgEquity}%` : "-"}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">Multiplo medio</p>
+                <p className="text-xs text-muted-foreground mt-1">Quota Media in Vendita</p>
               </div>
             </div>
           )}
@@ -372,7 +398,7 @@ export default function MaMarketplacePage() {
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Cerca startup..."
+              placeholder="Cerca opportunit&agrave;..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -446,7 +472,7 @@ export default function MaMarketplacePage() {
             <p className="text-muted-foreground max-w-md mx-auto mb-6">
               {searchQuery || sectorFilter !== "all" || saleTypeFilter !== "all"
                 ? "Prova a modificare i filtri di ricerca per trovare altri annunci."
-                : "Al momento non ci sono startup in vendita. Torna presto per nuove opportunit\u00E0!"}
+                : "Al momento non ci sono opportunit\u00E0 disponibili. Torna presto per nuove acquisizioni!"}
             </p>
             {(searchQuery || sectorFilter !== "all" || saleTypeFilter !== "all") && (
               <Button
@@ -477,7 +503,7 @@ export default function MaMarketplacePage() {
             Vuoi vendere la tua startup?
           </h2>
           <p className="text-muted-foreground mb-6 leading-relaxed">
-            Pubblica il tuo annuncio su FoolShare e raggiungi acquirenti qualificati.
+            Pubblica il tuo annuncio in modo anonimo su FoolShare e raggiungi acquirenti qualificati.
             Gestisci la vendita con data room sicura, NDA digitali e trattative riservate.
           </p>
           <div className="flex items-center justify-center gap-3 flex-wrap">
