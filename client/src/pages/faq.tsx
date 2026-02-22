@@ -15,6 +15,7 @@ import {
   FileText,
   FolderLock,
   Rocket,
+  Handshake,
   Shield,
   CreditCard,
 } from "lucide-react";
@@ -126,6 +127,49 @@ const sections = [
       {
         q: "Posso aggiungere collaboratori al progetto?",
         a: "Si, puoi invitare collaboratori al tuo progetto con accesso in sola lettura. I collaboratori possono visualizzare tutte le informazioni del progetto e i commitment, ma non possono modificare nulla.",
+      },
+    ],
+  },
+  {
+    id: "ma",
+    title: "Progetti M&A",
+    icon: Handshake,
+    items: [
+      {
+        q: "Cos'e un Progetto M&A su FoolShare?",
+        a: "Un Progetto M&A (Mergers & Acquisitions) e uno spazio dedicato per vendere la tua startup o azienda in modo professionale e riservato. Puoi pubblicare un annuncio anonimo nel marketplace pubblico, gestire le proposte di acquisto e coordinare la due diligence con potenziali acquirenti, il tutto dalla stessa piattaforma.",
+      },
+      {
+        q: "Come creo un Progetto M&A?",
+        a: 'Dalla Dashboard, clicca il pulsante "M&A Project" per creare un nuovo progetto di vendita. Si aprira l\'editor dove puoi compilare tutte le informazioni dell\'azienda e i dettagli della vendita.',
+      },
+      {
+        q: "Quali informazioni devo inserire?",
+        a: "Nella tab Overview inserisci le informazioni generali del progetto (nome, descrizione, team, KPI). Nella tab Vendita configuri i dettagli specifici:\n\n\u2022 Prezzo richiesto\n\u2022 Tipo di vendita: Vendita Asset, Vendita Equity, Licenza Tecnologia o Acqui-hire\n\u2022 Quota in vendita (es. 100%, 80%)\n\u2022 Revenue e profitto mensili\n\u2022 Multiplo di revenue\n\u2022 Numero dipendenti e anno di fondazione\n\u2022 Motivo della vendita\n\u2022 Asset inclusi nella vendita\n\u2022 Descrizione anonima: questa appare nel marketplace pubblico senza rivelare il nome della tua azienda",
+      },
+      {
+        q: "Come funziona il marketplace anonimo?",
+        a: "Quando pubblichi un Progetto M&A, questo appare nella pagina 'Progetti in Vendita' in forma completamente anonima. I visitatori vedono solo la descrizione anonima, il settore, il prezzo richiesto e la quota in vendita. Il nome dell'azienda non viene mai mostrato nel marketplace pubblico. Solo chi riceve il link diretto al progetto puo vedere i dettagli completi.",
+      },
+      {
+        q: "Come funzionano le proposte di acquisto?",
+        a: "Se attivi l'opzione 'Accetta Proposte' nella tab Vendita, i visitatori della pagina del tuo progetto vedranno un pulsante 'Fai una Proposta'. L'acquirente compila un modulo con nome, email, importo offerto e note opzionali. Tu ricevi un'email di notifica e trovi tutte le proposte nella tab Vendita, sotto 'Proposte di Acquisto'.",
+      },
+      {
+        q: "Come gestisco le proposte ricevute?",
+        a: "Nella tab Vendita del tuo progetto trovi la sezione 'Proposte di Acquisto' con tutte le offerte ricevute. Per ogni proposta puoi:\n\n\u2022 Accettare: l'acquirente riceve un'email automatica con la conferma e l'invito a contattarti per procedere\n\u2022 Rifiutare: la proposta viene archiviata\n\nPuoi vedere nome, email, importo offerto, data e eventuali note di ogni proposta.",
+      },
+      {
+        q: "Come condivido il mio Progetto M&A?",
+        a: "Il progetto ha una pagina pubblica con un link univoco. Puoi copiare il link dalla barra di condivisione in alto nella pagina di modifica, oppure usare il pulsante 'Preview' per visualizzare la pagina come la vedra un potenziale acquirente. Condividi il link via email, messaggi o social media.",
+      },
+      {
+        q: "Posso collegare documenti riservati al progetto?",
+        a: "Si, nella tab Documents puoi collegare una Data Room (cartella) contenente documenti riservati come bilanci, contratti, brevetti e altri materiali per la due diligence. Puoi proteggere l'accesso con NDA e firma digitale.",
+      },
+      {
+        q: "Posso usare broker o procacciatori per la vendita?",
+        a: "Si, nella tab Procacciatori puoi aggiungere broker con un codice referral personalizzato e una commissione percentuale sul prezzo di vendita. Il sistema traccia automaticamente le proposte arrivate tramite il link del broker e calcola la commissione corrispondente.",
       },
     ],
   },
