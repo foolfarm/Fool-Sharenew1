@@ -2098,7 +2098,7 @@ export async function registerRoutes(
       
       const updateSchema = z.object({
         // Default upload settings (Pro)
-        defaultVisibility: z.enum(["public", "private"]).optional(),
+        defaultVisibility: z.enum(["standard", "public", "private", "limited"]).optional(),
         defaultAllowDownload: z.enum(["true", "false"]).optional(),
         defaultAllowIndexing: z.enum(["true", "false"]).optional(),
         defaultAllowCopying: z.enum(["true", "false"]).optional(),
