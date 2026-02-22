@@ -3550,5 +3550,196 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/seed-demo-projects", isAuthenticated, async (req: any, res) => {
+    try {
+      if (req.user.isAdmin !== "true") {
+        return res.status(403).json({ error: "Admin only" });
+      }
+
+      const userId = req.user.id;
+
+      const existing = await storage.getProjectRoomsByUserId(userId);
+      const existingNames = existing.map((r: any) => r.name);
+      const demoProjects = [
+        {
+          userId,
+          projectType: "funding" as const,
+          name: "GreenVolt Energy",
+          oneLiner: "Energia rinnovabile decentralizzata per condomini e PMI italiane",
+          description: "GreenVolt Energy sta rivoluzionando il mercato energetico italiano con una piattaforma SaaS che consente a condomini e piccole-medie imprese di creare, gestire e monetizzare comunita energetiche rinnovabili (CER). La nostra tecnologia proprietaria ottimizza la distribuzione dell'energia solare prodotta localmente, riducendo i costi energetici fino al 35% e accelerando la transizione green.",
+          problem: "L'Italia ha oltre 1.2 milioni di condomini e 4.4 milioni di PMI che pagano bollette energetiche sempre piu elevate. Le comunita energetiche rinnovabili rappresentano una soluzione concreta ma la complessita burocratica, tecnica e gestionale ne rallenta l'adozione. Solo il 2% dei potenziali partecipanti ha aderito a una CER.",
+          solution: "GreenVolt offre una piattaforma all-in-one che semplifica l'intero processo: dalla simulazione del risparmio alla gestione amministrativa, dal monitoraggio in tempo reale alla distribuzione automatica degli incentivi GSE. Il nostro algoritmo AI prevede la produzione solare e ottimizza i consumi condominiali.",
+          businessModel: "SaaS B2B con abbonamento mensile per condominio/PMI (da 99 a 499 EUR/mese in base alla dimensione). Revenue share del 5% sugli incentivi GSE gestiti. Margine lordo atteso: 78%.",
+          market: "TAM: 8.5 miliardi EUR (mercato CER europeo al 2030). SAM: 1.2 miliardi EUR (Italia). SOM: 120 milioni EUR (primi 5 anni, target 10% quota mercato italiano).",
+          traction: "47 CER attive gestite, 2.300 utenti sulla piattaforma, 180K EUR ARR, crescita MoM del 22%. Partnership con 3 utility regionali e 12 amministratori condominiali.",
+          stage: "Seed",
+          sector: "CleanTech / Energy",
+          website: "https://greenvolt.energy",
+          registrationDate: "2024-03-15",
+          currency: "EUR",
+          teamMembers: JSON.stringify([{name:"Marco Bellini",role:"CEO & Co-Founder",linkedIn:"https://linkedin.com/in/marcobellini"},{name:"Sara Conti",role:"CTO & Co-Founder",linkedIn:"https://linkedin.com/in/saraconti"},{name:"Luca Ferretti",role:"COO",linkedIn:"https://linkedin.com/in/lucaferretti"},{name:"Giulia Marchetti",role:"Head of Sales",linkedIn:"https://linkedin.com/in/giuliamarchetti"}]),
+          kpis: JSON.stringify([{label:"ARR",value:"180.000 EUR"},{label:"CER Attive",value:"47"},{label:"Utenti",value:"2.300"},{label:"Crescita MoM",value:"22%"},{label:"Churn Rate",value:"2.1%"},{label:"CAC Payback",value:"4 mesi"}]),
+          targetRaise: 150000000,
+          instrument: "SAFE",
+          valuationType: "pre-money",
+          valuation: 800000000,
+          capDiscount: JSON.stringify({cap:"8000000",discount:"20"}),
+          minTicket: 2500000,
+          maxTicket: 25000000,
+          useOfFunds: JSON.stringify([{category:"Sviluppo Prodotto",percentage:35},{category:"Sales & Marketing",percentage:30},{category:"Team",percentage:25},{category:"Operations",percentage:10}]),
+          visibility: "public" as const,
+          showCommitments: true,
+          commitmentVisibility: "amount_only" as const,
+          status: "active" as const,
+          commitmentDeadline: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          userId,
+          projectType: "funding" as const,
+          name: "MediScan AI",
+          oneLiner: "Diagnostica medica potenziata dall'intelligenza artificiale per cliniche e ospedali",
+          description: "MediScan AI sviluppa software di diagnostica per immagini basato su deep learning che assiste radiologi e medici nell'identificazione precoce di patologie. Il nostro sistema analizza radiografie, TAC e risonanze magnetiche con una precisione del 97.3%, riducendo i tempi di refertazione del 60%.",
+          problem: "In Italia mancano circa 3.000 radiologi rispetto al fabbisogno. I tempi di attesa per una refertazione possono superare le 3 settimane nel pubblico. Gli errori diagnostici costano al SSN oltre 2.8 miliardi di euro l'anno.",
+          solution: "MediScan AI non sostituisce il medico ma lo potenzia: il nostro algoritmo pre-analizza le immagini, evidenzia le anomalie con heatmap e suggerisce diagnosi differenziali con livello di confidenza. Il radiologo conferma o corregge in pochi minuti invece che in ore.",
+          businessModel: "SaaS B2B con licenza annuale per postazione (12.000 - 36.000 EUR/anno). Pay-per-scan per cliniche con volumi variabili (8-15 EUR/scan). Margine lordo: 82%.",
+          market: "TAM: 15 miliardi EUR (AI diagnostica globale al 2028). SAM: 1.8 miliardi EUR (Europa). SOM: 90 milioni EUR (Italia e DACH nei primi 5 anni).",
+          traction: "12 ospedali pilota attivi (8 pubblici, 4 privati), 890K immagini analizzate, 320K EUR ARR, 3 pubblicazioni scientifiche peer-reviewed.",
+          stage: "Pre-Series A",
+          sector: "HealthTech / AI",
+          website: "https://mediscan.ai",
+          registrationDate: "2023-09-01",
+          currency: "EUR",
+          teamMembers: JSON.stringify([{name:"Dr. Alessandro Russo",role:"CEO & Co-Founder",linkedIn:"https://linkedin.com/in/alessandrorusso"},{name:"Dr.ssa Elena Vitali",role:"Chief Medical Officer",linkedIn:"https://linkedin.com/in/elenavitali"},{name:"Davide Colombo",role:"CTO",linkedIn:"https://linkedin.com/in/davidecolombo"},{name:"Francesca Rizzo",role:"VP Business Dev",linkedIn:"https://linkedin.com/in/francescarizzo"},{name:"Prof. Roberto Mancini",role:"Scientific Advisor",linkedIn:"https://linkedin.com/in/robertomancini"}]),
+          kpis: JSON.stringify([{label:"ARR",value:"320.000 EUR"},{label:"Ospedali Pilota",value:"12"},{label:"Immagini Analizzate",value:"890K+"},{label:"Precisione",value:"97.3%"},{label:"Riduzione Tempi",value:"-60%"},{label:"NPS",value:"78"}]),
+          targetRaise: 200000000,
+          instrument: "Equity",
+          valuationType: "pre-money",
+          valuation: 1500000000,
+          minTicket: 5000000,
+          maxTicket: 50000000,
+          useOfFunds: JSON.stringify([{category:"R&D e Certificazione",percentage:40},{category:"Espansione Commerciale",percentage:25},{category:"Team",percentage:20},{category:"Regulatory & Legal",percentage:15}]),
+          visibility: "public" as const,
+          showCommitments: true,
+          commitmentVisibility: "full" as const,
+          status: "active" as const,
+          commitmentDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          userId,
+          projectType: "funding" as const,
+          name: "Tastify",
+          oneLiner: "La piattaforma che digitalizza la filiera enogastronomica italiana",
+          description: "Tastify connette produttori artigianali italiani di eccellenza con ristoranti, enoteche e negozi gourmet attraverso un marketplace B2B intelligente. La nostra piattaforma utilizza AI per matchare domanda e offerta, gestire la logistica a temperatura controllata e garantire tracciabilita completa dal campo alla tavola.",
+          problem: "I produttori artigianali italiani (oltre 45.000) faticano ad accedere al mercato HoReCa, dominato da grandi distributori con margini compressi. Il 68% dei ristoratori dichiara difficolta nel trovare prodotti artigianali di qualita con consegne affidabili.",
+          solution: "Tastify elimina gli intermediari con un marketplace B2B che offre: catalogo curato con oltre 8.000 prodotti DOP/IGP/Bio, logistica integrata con cold chain tracking, pagamenti a 30gg per i ristoratori e anticipo a 7gg per i produttori.",
+          businessModel: "Commissione del 12-18% sulle transazioni. Abbonamento Premium per produttori (149 EUR/mese) con analytics avanzate e visibilita prioritaria. Margine lordo: 45% (inclusa logistica).",
+          market: "TAM: 28 miliardi EUR (distribuzione food B2B Italia). SAM: 4.2 miliardi EUR (segmento artigianale/premium). SOM: 210 milioni EUR GMV entro 5 anni.",
+          traction: "GMV cumulativo 2.8M EUR, 420 produttori attivi, 1.100 ristoranti/buyer registrati, AOV 380 EUR, tasso di riordino 72%, operativi in 4 regioni.",
+          stage: "Seed",
+          sector: "FoodTech / Marketplace",
+          website: "https://tastify.it",
+          registrationDate: "2024-01-20",
+          currency: "EUR",
+          teamMembers: JSON.stringify([{name:"Chiara Bianchi",role:"CEO & Co-Founder",linkedIn:"https://linkedin.com/in/chiarabianchi"},{name:"Paolo Moretti",role:"CTO & Co-Founder",linkedIn:"https://linkedin.com/in/paolomoretti"},{name:"Andrea Galli",role:"Head of Operations",linkedIn:"https://linkedin.com/in/andreagalli"}]),
+          kpis: JSON.stringify([{label:"GMV Cumulativo",value:"2.8M EUR"},{label:"Produttori Attivi",value:"420"},{label:"Buyer Registrati",value:"1.100"},{label:"Tasso Riordino",value:"72%"},{label:"AOV",value:"380 EUR"},{label:"Regioni Attive",value:"4"}]),
+          targetRaise: 180000000,
+          instrument: "SAFE",
+          valuationType: "post-money",
+          valuation: 1000000000,
+          capDiscount: JSON.stringify({cap:"10000000",discount:"15"}),
+          minTicket: 2000000,
+          maxTicket: 30000000,
+          useOfFunds: JSON.stringify([{category:"Espansione Geografica",percentage:30},{category:"Tecnologia",percentage:25},{category:"Logistica",percentage:25},{category:"Team & Marketing",percentage:20}]),
+          visibility: "public" as const,
+          showCommitments: true,
+          commitmentVisibility: "amount_only" as const,
+          status: "active" as const,
+          commitmentDeadline: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          userId,
+          projectType: "funding" as const,
+          name: "LegalMind",
+          oneLiner: "L'assistente AI per studi legali e direzioni affari legali",
+          description: "LegalMind e una piattaforma di Legal AI che automatizza l'analisi documentale, la redazione contrattuale e la ricerca giurisprudenziale per studi legali e corporate legal departments. Il nostro LLM proprietario, addestrato su 2 milioni di documenti legali italiani ed europei, comprende il linguaggio giuridico con precisione senza precedenti.",
+          problem: "Gli avvocati italiani dedicano il 65% del loro tempo ad attivita ripetitive: ricerca giurisprudenziale, analisi di contratti e due diligence documentale. In Italia operano oltre 240.000 avvocati e 5.000 studi legali strutturati.",
+          solution: "LegalMind offre tre moduli: (1) Contract Analyzer - analisi automatica di contratti con identificazione di clausole critiche; (2) Legal Research - ricerca giurisprudenziale intelligente con sintesi automatica; (3) Draft Assistant - generazione assistita di bozze contrattuali.",
+          businessModel: "SaaS con abbonamento per utente (290-590 EUR/mese per avvocato). Enterprise per studi con 10+ utenti. Pay-per-use per due diligence massive. Margine lordo: 85%.",
+          market: "TAM: 12 miliardi EUR (Legal Tech globale al 2027). SAM: 1.5 miliardi EUR (Europa Occidentale). SOM: 75 milioni EUR (Italia nei primi 5 anni).",
+          traction: "38 studi legali clienti (tra cui 5 top-50 italiani), 420 utenti attivi, 85K documenti analizzati, 510K EUR ARR, NPS 82, retention 96%.",
+          stage: "Series A",
+          sector: "LegalTech / AI",
+          website: "https://legalmind.ai",
+          registrationDate: "2023-04-10",
+          currency: "EUR",
+          teamMembers: JSON.stringify([{name:"Avv. Stefano De Luca",role:"CEO & Co-Founder",linkedIn:"https://linkedin.com/in/stefanodeluca"},{name:"Maria Fontana",role:"CTO & Co-Founder",linkedIn:"https://linkedin.com/in/mariafontana"},{name:"Avv. Giovanni Rossi",role:"Chief Legal Officer",linkedIn:"https://linkedin.com/in/giovannirossi"},{name:"Laura Benedetti",role:"VP Sales",linkedIn:"https://linkedin.com/in/laurabenedetti"},{name:"Dr. Tommaso Ricci",role:"Head of AI Research",linkedIn:"https://linkedin.com/in/tommasoricci"}]),
+          kpis: JSON.stringify([{label:"ARR",value:"510.000 EUR"},{label:"Studi Clienti",value:"38"},{label:"Utenti Attivi",value:"420"},{label:"Documenti Analizzati",value:"85K+"},{label:"Retention",value:"96%"},{label:"NPS",value:"82"}]),
+          targetRaise: 400000000,
+          instrument: "Equity",
+          valuationType: "pre-money",
+          valuation: 2000000000,
+          minTicket: 10000000,
+          maxTicket: 80000000,
+          useOfFunds: JSON.stringify([{category:"AI & Prodotto",percentage:35},{category:"Go-to-Market",percentage:30},{category:"Team",percentage:20},{category:"Infrastruttura",percentage:15}]),
+          visibility: "public" as const,
+          showCommitments: true,
+          commitmentVisibility: "full" as const,
+          status: "active" as const,
+          commitmentDeadline: new Date(Date.now() + 38 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+      ];
+
+      const created: string[] = [];
+      for (const project of demoProjects) {
+        if (existingNames.includes(project.name)) continue;
+        const room = await storage.createProjectRoom(project);
+        created.push(room.name);
+
+        const commitments: { investorName: string; investorEmail: string; amount: number; status: "interested" | "soft_committed" | "confirmed"; displayPreference: "full_name" | "anonymous" | "founder_only"; note?: string }[] = [];
+        if (project.name === "GreenVolt Energy") {
+          commitments.push(
+            { investorName: "Fondazione Compagnia di San Paolo", investorEmail: "investimenti@compagniadisanpaolo.it", amount: 30000000, status: "soft_committed", displayPreference: "full_name", note: "Molto interessati al settore CER" },
+            { investorName: "CDP Venture Capital", investorEmail: "deals@cdpventure.it", amount: 50000000, status: "soft_committed", displayPreference: "full_name" },
+            { investorName: "Italian Angels for Growth", investorEmail: "deal@iag.it", amount: 25000000, status: "soft_committed", displayPreference: "full_name" },
+          );
+        } else if (project.name === "MediScan AI") {
+          commitments.push(
+            { investorName: "Innogest Capital", investorEmail: "investments@innogest.it", amount: 80000000, status: "confirmed", displayPreference: "full_name", note: "Forte conviction sul team" },
+            { investorName: "LifeGate Way", investorEmail: "vc@lifegateway.com", amount: 40000000, status: "soft_committed", displayPreference: "full_name" },
+            { investorName: "Panakes Partners", investorEmail: "info@panakes.it", amount: 60000000, status: "interested", displayPreference: "full_name" },
+          );
+        } else if (project.name === "Tastify") {
+          commitments.push(
+            { investorName: "P101 Ventures", investorEmail: "deal@p101.it", amount: 50000000, status: "soft_committed", displayPreference: "full_name" },
+            { investorName: "Five Seasons Ventures", investorEmail: "team@fiveseasons.vc", amount: 40000000, status: "interested", displayPreference: "full_name" },
+          );
+        } else if (project.name === "LegalMind") {
+          commitments.push(
+            { investorName: "360 Capital Partners", investorEmail: "deals@360capital.vc", amount: 120000000, status: "confirmed", displayPreference: "full_name", note: "Lead round" },
+            { investorName: "United Ventures", investorEmail: "invest@unitedventures.it", amount: 80000000, status: "soft_committed", displayPreference: "full_name" },
+            { investorName: "Primo Ventures", investorEmail: "team@primo.vc", amount: 50000000, status: "soft_committed", displayPreference: "full_name" },
+          );
+        }
+
+        for (const c of commitments) {
+          await storage.createCommitment({
+            projectRoomId: room.id,
+            investorName: c.investorName,
+            investorEmail: c.investorEmail,
+            amount: c.amount,
+            status: c.status,
+            displayPreference: c.displayPreference,
+            note: c.note || "",
+          });
+        }
+      }
+
+      res.json({ success: true, created });
+    } catch (error) {
+      console.error("Error seeding demo projects:", error);
+      res.status(500).json({ error: "Failed to seed demo projects" });
+    }
+  });
+
   return httpServer;
 }
