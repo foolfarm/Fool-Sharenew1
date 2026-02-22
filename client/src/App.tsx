@@ -24,16 +24,8 @@ import ProgettiPage from "@/pages/progetti";
 import UtentiPage from "@/pages/utenti";
 import NotFound from "@/pages/not-found";
 import { AiChatWidget } from "@/components/AiChatWidget";
-import { WelcomeDisclaimer } from "@/components/WelcomeDisclaimer";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
-
-function DisclaimerWrapper() {
-  const { user } = useAuth();
-  if (!user) return null;
-  const needsDisclaimer = !user.disclaimerAcceptedAt;
-  return <WelcomeDisclaimer open={needsDisclaimer} />;
-}
 
 function AiChatWrapper() {
   const { user } = useAuth();
@@ -74,7 +66,6 @@ function App() {
       <TooltipProvider>
         <AuthProvider>
           <Toaster />
-          <DisclaimerWrapper />
           <Router />
           <AiChatWrapper />
         </AuthProvider>

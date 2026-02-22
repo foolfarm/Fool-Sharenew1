@@ -31,6 +31,7 @@ type RegisterData = {
   firstName?: string;
   lastName?: string;
   referralCode?: string;
+  disclaimerAccepted?: boolean;
 };
 
 export const AuthContext = createContext<AuthContextType | null>(null);

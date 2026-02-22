@@ -10,6 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, Mail, Lock, User, FileText } from "lucide-react";
 import { SiGoogle, SiApple } from "react-icons/si";
 import { useLocation, Link } from "wouter";
@@ -29,6 +31,7 @@ export default function AuthPage() {
   const [registerPassword, setRegisterPassword] = useState("");
   const [registerFirstName, setRegisterFirstName] = useState("");
   const [registerLastName, setRegisterLastName] = useState("");
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -136,6 +139,7 @@ export default function AuthPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!disclaimerAccepted) return;
     try {
       const referralCode = new URLSearchParams(window.location.search).get("ref") || undefined;
       await registerMutation.mutateAsync({
@@ -144,6 +148,7 @@ export default function AuthPage() {
         firstName: registerFirstName || undefined,
         lastName: registerLastName || undefined,
         referralCode,
+        disclaimerAccepted: true,
       });
       navigate("/dashboard");
     } catch (error) {
@@ -406,10 +411,56 @@ export default function AuthPage() {
                           />
                         </div>
                       </div>
+                      <div className="space-y-3 rounded-lg border p-3">
+                        <p className="text-xs font-semibold text-foreground">Termini di utilizzo e Disclaimer</p>
+                        <ScrollArea className="h-32 rounded border bg-muted/30 p-3">
+                          <div className="space-y-3 text-xs text-muted-foreground leading-relaxed pr-3">
+                            <p>
+                              Utilizzando FoolShare, l'utente riconosce e accetta che la piattaforma fornisce esclusivamente
+                              un servizio tecnologico di condivisione documenti, gestione data room e strumenti di fundraising.
+                              FoolShare non fornisce consulenza finanziaria, legale o di investimento di alcun tipo.
+                            </p>
+                            <p className="font-semibold text-foreground">Esonero di responsabilita</p>
+                            <p>
+                              FoolShare S.r.l. (e la sua controllante Fragmentalis Technology) e i suoi amministratori, dipendenti
+                              e collaboratori sono esonerati da qualsiasi responsabilita diretta o indiretta derivante da:
+                            </p>
+                            <ul className="list-disc pl-4 space-y-1">
+                              <li>Decisioni di investimento prese dagli utenti sulla base di documenti condivisi tramite la piattaforma</li>
+                              <li>Perdite finanziarie di qualsiasi natura legate all'utilizzo della piattaforma</li>
+                              <li>Accuratezza, completezza o veridicita dei contenuti caricati dagli utenti</li>
+                              <li>Interruzioni del servizio, perdita di dati o malfunzionamenti tecnici</li>
+                              <li>Utilizzo improprio della piattaforma da parte di terzi</li>
+                            </ul>
+                            <p className="font-semibold text-foreground">Trattamento dei dati personali</p>
+                            <p>
+                              I dati personali forniti durante la registrazione e l'utilizzo della piattaforma sono trattati
+                              in conformita al Regolamento (UE) 2016/679 (GDPR) e alla normativa italiana vigente. I dati vengono
+                              utilizzati per: erogazione del servizio, comunicazioni relative al servizio, analisi aggregate
+                              e anonimizzate, adempimenti di legge.
+                            </p>
+                            <p>
+                              L'utente puo in qualsiasi momento richiedere l'accesso, la rettifica o la cancellazione
+                              dei propri dati personali contattando info@foolshare.com.
+                            </p>
+                          </div>
+                        </ScrollArea>
+                        <div className="flex items-start gap-3">
+                          <Checkbox
+                            id="accept-disclaimer"
+                            checked={disclaimerAccepted}
+                            onCheckedChange={(c) => setDisclaimerAccepted(c === true)}
+                            data-testid="checkbox-accept-disclaimer"
+                          />
+                          <label htmlFor="accept-disclaimer" className="text-xs leading-relaxed cursor-pointer">
+                            Ho letto e accetto i termini di utilizzo, il disclaimer e l'informativa sul trattamento dei dati personali di FoolShare.
+                          </label>
+                        </div>
+                      </div>
                       <Button 
                         type="submit" 
                         className="w-full" 
-                        disabled={registerMutation.isPending}
+                        disabled={registerMutation.isPending || !disclaimerAccepted}
                         data-testid="button-register-submit"
                       >
                         {registerMutation.isPending ? (
