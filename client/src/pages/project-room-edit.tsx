@@ -1320,7 +1320,7 @@ export default function ProjectRoomEditPage() {
           </div>
         )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? "grid-cols-4" : "grid-cols-3") : ((projectType === "funding" || projectType === "ma") ? "grid-cols-6" : "grid-cols-4")}`} data-testid="tabs-project-room">
+          <TabsList className={`w-full grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-4" : "grid-cols-3") : (isEditing ? "grid-cols-3" : "grid-cols-2")) : ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-6" : "grid-cols-5") : (isEditing ? "grid-cols-4" : "grid-cols-3"))}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
@@ -1341,10 +1341,12 @@ export default function ProjectRoomEditPage() {
               <FolderOpen className="h-4 w-4 mr-2" />
               Documents
             </TabsTrigger>
-            <TabsTrigger value="analytics" data-testid="tab-analytics">
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Analytics
-            </TabsTrigger>
+            {isEditing && (
+              <TabsTrigger value="analytics" data-testid="tab-analytics">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Analytics
+              </TabsTrigger>
+            )}
             {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
               <TabsTrigger value="brokers" data-testid="tab-brokers">
                 <Handshake className="h-4 w-4 mr-2" />
