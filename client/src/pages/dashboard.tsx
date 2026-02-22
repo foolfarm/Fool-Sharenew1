@@ -684,18 +684,18 @@ export default function DashboardPage() {
               <>
                 <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
                   <Briefcase className="w-4 h-4 mr-1" />
-                  Project Room
+                  Crea Funding Room
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new?type=ma")} data-testid="button-create-ma-room">
                   <Handshake className="w-4 h-4 mr-1" />
-                  M&A Project
+                  Crea M&A Room
                 </Button>
               </>
             )}
             {!currentFolderId && isPro && (
               <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
                 <FolderPlus className="w-4 h-4 mr-1" />
-                Cartella
+                Crea Sharing Folder
               </Button>
             )}
             <Button 
