@@ -766,6 +766,16 @@ export default function LandingPage() {
                     >
                       M&A Marketplace
                     </Link>
+                    <a
+                      href="https://foolfarm.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      data-testid="nav-sub-foolfarm"
+                    >
+                      Scopri FoolFarm
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
                     <Link
                       href="/faq"
                       className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
@@ -891,6 +901,17 @@ export default function LandingPage() {
               <Link href="/ma-marketplace" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-ma-marketplace">
                 M&A Marketplace
               </Link>
+              <a
+                href="https://foolfarm.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 text-sm text-muted-foreground py-2 pl-3"
+                data-testid="mobile-nav-foolfarm"
+              >
+                Scopri FoolFarm
+                <ExternalLink className="w-3 h-3" />
+              </a>
               <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-faq">
                 FAQ
               </Link>
