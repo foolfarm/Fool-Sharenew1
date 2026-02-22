@@ -776,9 +776,28 @@ export default function LandingPage() {
                   </div>
                 </div>
               </div>
-              <Link href={user ? "/progetti" : "/auth"} className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="nav-progetti">
-                Progetti in Funding
-              </Link>
+              <div className="relative group" data-testid="nav-progetti">
+                <button className="text-sm font-medium transition-colors flex items-center gap-1" style={{ color: "hsl(var(--primary))" }}>
+                  Progetti
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+                <div className="absolute top-full left-0 mt-1 w-48 bg-background border rounded-lg shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                  <Link
+                    href={user ? "/progetti" : "/auth"}
+                    className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                    data-testid="nav-sub-progetti-funding"
+                  >
+                    Progetti in Funding
+                  </Link>
+                  <Link
+                    href="/ma-marketplace"
+                    className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                    data-testid="nav-sub-progetti-vendita"
+                  >
+                    Progetti in Vendita
+                  </Link>
+                </div>
+              </div>
               <Link href="/utenti" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-community">
                 Community
               </Link>
@@ -876,8 +895,12 @@ export default function LandingPage() {
                 FAQ
               </Link>
               <Separator className="my-2" />
-              <Link href={user ? "/progetti" : "/auth"} onClick={() => setMobileMenuOpen(false)} className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }} data-testid="mobile-nav-progetti">
+              <p className="text-sm font-medium py-2" style={{ color: "hsl(var(--primary))" }}>Progetti</p>
+              <Link href={user ? "/progetti" : "/auth"} onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-progetti-funding">
                 Progetti in Funding
+              </Link>
+              <Link href="/ma-marketplace" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-progetti-vendita">
+                Progetti in Vendita
               </Link>
               <Link href="/utenti" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-community">
                 Community
@@ -1933,8 +1956,13 @@ export default function LandingPage() {
                   </button>
                 </li>
                 <li>
-                  <Link href={user ? "/progetti" : "/auth"} className="text-sm font-medium transition-colors" style={{ color: "hsl(var(--primary))" }} data-testid="footer-link-progetti">
+                  <Link href={user ? "/progetti" : "/auth"} className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-progetti-funding">
                     Progetti in Funding
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/ma-marketplace" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-progetti-vendita">
+                    Progetti in Vendita
                   </Link>
                 </li>
                 <li>
