@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -5,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
+import { WelcomePopup } from "@/components/WelcomePopup";
 import LandingPage from "@/pages/landing";
 import AuthPage from "@/pages/auth-page";
 import DashboardPage from "@/pages/dashboard";
@@ -26,6 +28,17 @@ import NotFound from "@/pages/not-found";
 import { AiChatWidget } from "@/components/AiChatWidget";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
+
+function WelcomeWrapper() {
+  const { user } = useAuth();
+  const [dismissed, setDismissed] = useState(false);
+
+  if (!user || dismissed) return null;
+  const needsWelcome = !user.welcomeSeenAt;
+  if (!needsWelcome) return null;
+
+  return <WelcomePopup open={true} onClose={() => setDismissed(true)} />;
+}
 
 function AiChatWrapper() {
   const { user } = useAuth();
@@ -66,6 +79,7 @@ function App() {
       <TooltipProvider>
         <AuthProvider>
           <Toaster />
+          <WelcomeWrapper />
           <Router />
           <AiChatWrapper />
         </AuthProvider>

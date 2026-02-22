@@ -2093,6 +2093,17 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/user/welcome-seen", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      await storage.updateUser(userId, { welcomeSeenAt: new Date() });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error marking welcome as seen:", error);
+      res.status(500).json({ error: "Failed to mark welcome as seen" });
+    }
+  });
+
   app.patch("/api/user/settings", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;

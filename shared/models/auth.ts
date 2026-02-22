@@ -59,6 +59,7 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   disclaimerAcceptedAt: timestamp("disclaimer_accepted_at"),
+  welcomeSeenAt: timestamp("welcome_seen_at"),
 });
 
 export type UpsertUser = typeof users.$inferInsert;
