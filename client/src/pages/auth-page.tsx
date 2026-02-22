@@ -420,6 +420,13 @@ export default function AuthPage() {
                               un servizio tecnologico di condivisione documenti, gestione data room e strumenti di fundraising.
                               FoolShare non fornisce consulenza finanziaria, legale o di investimento di alcun tipo.
                             </p>
+                            <p className="font-semibold text-foreground">Servizio sperimentale e best effort</p>
+                            <p>
+                              FoolShare e un servizio sperimentale fornito in modalita "best effort". Tutti i servizi offerti
+                              dalla piattaforma sono erogati senza garanzia di continuita, disponibilita o risultato.
+                              L'utilizzo della piattaforma avviene interamente a uso e pericolo dell'utente, che ne assume
+                              ogni rischio connesso.
+                            </p>
                             <p className="font-semibold text-foreground">Esonero di responsabilita</p>
                             <p>
                               Folfarm S.p.A., titolare del servizio FoolShare, e i suoi amministratori, dipendenti
@@ -434,10 +441,10 @@ export default function AuthPage() {
                             </ul>
                             <p className="font-semibold text-foreground">Trattamento dei dati personali</p>
                             <p>
-                              I dati personali forniti durante la registrazione e l'utilizzo della piattaforma sono trattati
-                              in conformita al Regolamento (UE) 2016/679 (GDPR) e alla normativa italiana vigente. I dati vengono
-                              utilizzati per: erogazione del servizio, comunicazioni relative al servizio, analisi aggregate
-                              e anonimizzate, adempimenti di legge.
+                              FoolShare rispetta pienamente il Regolamento (UE) 2016/679 (GDPR) e la normativa italiana
+                              vigente in materia di protezione dei dati personali. FoolShare non accede, non utilizza e non
+                              condivide in alcun modo i dati personali degli utenti al di fuori di quanto strettamente
+                              necessario per l'erogazione del servizio.
                             </p>
                             <p>
                               L'utente puo in qualsiasi momento richiedere l'accesso, la rettifica o la cancellazione
