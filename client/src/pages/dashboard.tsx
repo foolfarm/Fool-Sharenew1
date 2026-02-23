@@ -25,6 +25,7 @@ import { ShareDropdown } from "@/components/ShareDropdown";
 import { EditDocumentModal, type UpdateDocumentData } from "@/components/EditDocumentModal";
 import { AnalyticsModal } from "@/components/AnalyticsModal";
 import { FolderAnalyticsModal } from "@/components/FolderAnalyticsModal";
+import { ProjectRoomAnalyticsModal } from "@/components/ProjectRoomAnalyticsModal";
 import { CreateFolderModal } from "@/components/CreateFolderModal";
 import { EditFolderModal } from "@/components/EditFolderModal";
 import { SubmissionsModal } from "@/components/SubmissionsModal";
@@ -171,6 +172,11 @@ export default function DashboardPage() {
     open: false,
     folderId: null,
     folderName: "",
+  });
+  const [roomAnalyticsState, setRoomAnalyticsState] = useState<{ open: boolean; roomId: string | null; roomName: string }>({
+    open: false,
+    roomId: null,
+    roomName: "",
   });
   const [submissionsState, setSubmissionsState] = useState<{ open: boolean; documentId: string | null; title: string }>({
     open: false,
@@ -842,22 +848,19 @@ export default function DashboardPage() {
                       <ExternalLink className="w-3 h-3 sm:mr-1" />
                       <span className="hidden sm:inline">Anteprima</span>
                     </Button>
-                    {room.folderId && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-xs"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const folder = folders?.find((f) => f.id === room.folderId);
-                          setFolderAnalyticsState({ open: true, folderId: room.folderId!, folderName: folder?.name || room.name });
-                        }}
-                        data-testid={`button-analytics-project-${room.id}`}
-                      >
-                        <BarChart3 className="w-3 h-3 sm:mr-1" />
-                        <span className="hidden sm:inline">Analytics</span>
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRoomAnalyticsState({ open: true, roomId: room.id, roomName: room.name });
+                      }}
+                      data-testid={`button-analytics-project-${room.id}`}
+                    >
+                      <BarChart3 className="w-3 h-3 sm:mr-1" />
+                      <span className="hidden sm:inline">Analytics</span>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -1694,6 +1697,13 @@ export default function DashboardPage() {
         onOpenChange={(open) => setFolderAnalyticsState((s) => ({ ...s, open }))}
         folderId={folderAnalyticsState.folderId}
         folderName={folderAnalyticsState.folderName}
+      />
+
+      <ProjectRoomAnalyticsModal
+        open={roomAnalyticsState.open}
+        onOpenChange={(open) => setRoomAnalyticsState((s) => ({ ...s, open }))}
+        roomId={roomAnalyticsState.roomId}
+        roomName={roomAnalyticsState.roomName}
       />
 
       <SubmissionsModal
