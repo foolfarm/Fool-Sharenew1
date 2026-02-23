@@ -50,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
+import { FolderAnalyticsModal } from "@/components/FolderAnalyticsModal";
 import {
   AreaChart,
   Area,
@@ -949,6 +950,7 @@ export default function ProjectRoomEditPage() {
   const [currency, setCurrency] = useState("EUR");
 
   const [folderId, setFolderId] = useState<string | null>(null);
+  const [folderAnalyticsOpen, setFolderAnalyticsOpen] = useState(false);
 
   const [visibility, setVisibility] = useState("standard");
   const [accessPassword, setAccessPassword] = useState("");
@@ -2198,6 +2200,16 @@ export default function ProjectRoomEditPage() {
                         <Badge variant="secondary" className="text-xs">
                           {linkedFolder.visibility}
                         </Badge>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs ml-auto"
+                          onClick={() => setFolderAnalyticsOpen(true)}
+                          data-testid="button-folder-analytics"
+                        >
+                          <BarChart3 className="w-3 h-3 mr-1" />
+                          Analytics
+                        </Button>
                       </div>
 
                       <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
@@ -2657,6 +2669,13 @@ export default function ProjectRoomEditPage() {
           )}
         </div>
       </main>
+
+      <FolderAnalyticsModal
+        open={folderAnalyticsOpen}
+        onOpenChange={setFolderAnalyticsOpen}
+        folderId={folderId}
+        folderName={linkedFolder?.name || ""}
+      />
     </div>
   );
 }

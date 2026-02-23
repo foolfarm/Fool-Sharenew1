@@ -842,6 +842,22 @@ export default function DashboardPage() {
                       <ExternalLink className="w-3 h-3 sm:mr-1" />
                       <span className="hidden sm:inline">Anteprima</span>
                     </Button>
+                    {room.folderId && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const folder = folders?.find((f) => f.id === room.folderId);
+                          setFolderAnalyticsState({ open: true, folderId: room.folderId!, folderName: folder?.name || room.name });
+                        }}
+                        data-testid={`button-analytics-project-${room.id}`}
+                      >
+                        <BarChart3 className="w-3 h-3 sm:mr-1" />
+                        <span className="hidden sm:inline">Analytics</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}
