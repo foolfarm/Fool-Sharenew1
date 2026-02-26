@@ -83,6 +83,27 @@ export default function AdminPage() {
     enabled: currentUser?.isAdmin === "true",
   });
 
+  interface PlatformStats {
+    totals: { documents: number; totalFileSize: number; folders: number; fundingRooms: number; maRooms: number };
+    lastRegisteredUser: { firstName: string | null; lastName: string | null; email: string | null; createdAt: string } | null;
+    lastActiveUser: { firstName: string | null; lastName: string | null; email: string | null; updatedAt: string } | null;
+    lastFolder: { name: string; createdAt: string; user: { firstName: string | null; lastName: string | null; email: string | null } } | null;
+    lastFundingRoom: { name: string; createdAt: string; user: { firstName: string | null; lastName: string | null; email: string | null } } | null;
+    lastMaRoom: { name: string; createdAt: string; user: { firstName: string | null; lastName: string | null; email: string | null } } | null;
+    lastDocument: { title: string; createdAt: string; user: { firstName: string | null; lastName: string | null; email: string | null } } | null;
+    topUploaders: Array<{ firstName: string | null; lastName: string | null; email: string | null; documentsCount: number; totalSize: number }>;
+  }
+
+  const { data: platformStats } = useQuery<PlatformStats>({
+    queryKey: ["/api/admin/platform-stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/platform-stats");
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    enabled: currentUser?.isAdmin === "true",
+  });
+
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<User> }) => {
       const res = await apiRequest("PATCH", `/api/admin/users/${id}`, data);
@@ -400,6 +421,144 @@ export default function AdminPage() {
             <Users className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Nessun utente trovato</p>
           </div>
+        )}
+
+        {platformStats && (
+          <>
+            <h2 className="text-lg font-medium mt-10 mb-4">Attività Piattaforma</h2>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <FileText className="w-4 h-4" />
+                  <span className="text-xs">Documenti totali</span>
+                </div>
+                <p className="text-2xl font-medium" data-testid="text-platform-docs">{platformStats.totals.documents}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{formatBytes(platformStats.totals.totalFileSize)}</p>
+              </div>
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <FolderOpen className="w-4 h-4" />
+                  <span className="text-xs">Sharing Folder</span>
+                </div>
+                <p className="text-2xl font-medium" data-testid="text-platform-folders">{platformStats.totals.folders}</p>
+              </div>
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <Briefcase className="w-4 h-4" />
+                  <span className="text-xs">Funding Room</span>
+                </div>
+                <p className="text-2xl font-medium" data-testid="text-platform-funding">{platformStats.totals.fundingRooms}</p>
+              </div>
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <Handshake className="w-4 h-4" />
+                  <span className="text-xs">M&A Room</span>
+                </div>
+                <p className="text-2xl font-medium" data-testid="text-platform-ma">{platformStats.totals.maRooms}</p>
+              </div>
+              <div className="border rounded-lg p-4">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <Users className="w-4 h-4" />
+                  <span className="text-xs">Utenti totali</span>
+                </div>
+                <p className="text-2xl font-medium" data-testid="text-platform-users">{stats.total}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              <div className="border rounded-lg p-4 space-y-3">
+                <h3 className="text-sm font-medium flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-muted-foreground" />
+                  Ultime attività
+                </h3>
+                <div className="space-y-2.5 text-sm">
+                  {platformStats.lastActiveUser && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-muted-foreground">Ultimo accesso: </span>
+                        <span className="font-medium">{platformStats.lastActiveUser.firstName} {platformStats.lastActiveUser.lastName}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(platformStats.lastActiveUser.updatedAt)}</span>
+                    </div>
+                  )}
+                  {platformStats.lastRegisteredUser && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-muted-foreground">Ultimo registrato: </span>
+                        <span className="font-medium">{platformStats.lastRegisteredUser.firstName} {platformStats.lastRegisteredUser.lastName}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(platformStats.lastRegisteredUser.createdAt)}</span>
+                    </div>
+                  )}
+                  {platformStats.lastDocument && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-muted-foreground">Ultimo documento: </span>
+                        <span className="font-medium">{platformStats.lastDocument.title}</span>
+                        <span className="text-muted-foreground text-xs ml-1">di {platformStats.lastDocument.user.firstName} {platformStats.lastDocument.user.lastName}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(platformStats.lastDocument.createdAt)}</span>
+                    </div>
+                  )}
+                  {platformStats.lastFolder && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-muted-foreground">Ultima cartella: </span>
+                        <span className="font-medium">{platformStats.lastFolder.name}</span>
+                        <span className="text-muted-foreground text-xs ml-1">di {platformStats.lastFolder.user.firstName} {platformStats.lastFolder.user.lastName}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(platformStats.lastFolder.createdAt)}</span>
+                    </div>
+                  )}
+                  {platformStats.lastFundingRoom && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-muted-foreground">Ultimo Funding Room: </span>
+                        <span className="font-medium">{platformStats.lastFundingRoom.name}</span>
+                        <span className="text-muted-foreground text-xs ml-1">di {platformStats.lastFundingRoom.user.firstName} {platformStats.lastFundingRoom.user.lastName}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(platformStats.lastFundingRoom.createdAt)}</span>
+                    </div>
+                  )}
+                  {platformStats.lastMaRoom && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-muted-foreground">Ultimo M&A Room: </span>
+                        <span className="font-medium">{platformStats.lastMaRoom.name}</span>
+                        <span className="text-muted-foreground text-xs ml-1">di {platformStats.lastMaRoom.user.firstName} {platformStats.lastMaRoom.user.lastName}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(platformStats.lastMaRoom.createdAt)}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="border rounded-lg p-4 space-y-3">
+                <h3 className="text-sm font-medium flex items-center gap-2">
+                  <HardDrive className="w-4 h-4 text-muted-foreground" />
+                  Top utenti per upload
+                </h3>
+                {platformStats.topUploaders.length > 0 ? (
+                  <div className="space-y-2">
+                    {platformStats.topUploaders.map((uploader, i) => (
+                      <div key={i} className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground w-4">{i + 1}.</span>
+                          <span className="font-medium">{uploader.firstName} {uploader.lastName}</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {uploader.documentsCount} doc · {formatBytes(uploader.totalSize)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nessun upload</p>
+                )}
+              </div>
+            </div>
+          </>
         )}
       </main>
 

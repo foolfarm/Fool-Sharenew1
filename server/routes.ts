@@ -1843,6 +1843,106 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/platform-stats", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const allUsers = await storage.getAllUsers();
+
+      const lastRegistered = allUsers.length > 0
+        ? allUsers.reduce((latest, u) => {
+            const d = u.createdAt ? new Date(u.createdAt).getTime() : 0;
+            const ld = latest.createdAt ? new Date(latest.createdAt).getTime() : 0;
+            return d > ld ? u : latest;
+          })
+        : null;
+
+      const lastActive = allUsers.length > 0
+        ? allUsers.reduce((latest, u) => {
+            const d = u.updatedAt ? new Date(u.updatedAt).getTime() : 0;
+            const ld = latest.updatedAt ? new Date(latest.updatedAt).getTime() : 0;
+            return d > ld ? u : latest;
+          })
+        : null;
+
+      const [totalDocs] = await db.select({
+        count: sql<number>`count(*)::int`,
+        totalSize: sql<number>`coalesce(sum(${documents.fileSize}), 0)::bigint`,
+      }).from(documents);
+
+      const [totalFolders] = await db.select({
+        count: sql<number>`count(*)::int`,
+      }).from(folders);
+
+      const [totalFundingRooms] = await db.select({
+        count: sql<number>`count(*)::int`,
+      }).from(projectRooms).where(eq(projectRooms.projectType, "funding"));
+
+      const [totalMaRooms] = await db.select({
+        count: sql<number>`count(*)::int`,
+      }).from(projectRooms).where(eq(projectRooms.projectType, "ma"));
+
+      const lastFolder = await db.select({
+        name: folders.name,
+        userId: folders.userId,
+        createdAt: folders.createdAt,
+      }).from(folders).orderBy(desc(folders.createdAt)).limit(1);
+
+      const lastFundingRoom = await db.select({
+        name: projectRooms.name,
+        userId: projectRooms.userId,
+        createdAt: projectRooms.createdAt,
+      }).from(projectRooms).where(eq(projectRooms.projectType, "funding")).orderBy(desc(projectRooms.createdAt)).limit(1);
+
+      const lastMaRoom = await db.select({
+        name: projectRooms.name,
+        userId: projectRooms.userId,
+        createdAt: projectRooms.createdAt,
+      }).from(projectRooms).where(eq(projectRooms.projectType, "ma")).orderBy(desc(projectRooms.createdAt)).limit(1);
+
+      const lastDocument = await db.select({
+        title: documents.title,
+        userId: documents.userId,
+        createdAt: documents.createdAt,
+      }).from(documents).orderBy(desc(documents.createdAt)).limit(1);
+
+      const topUploaders = await db.select({
+        userId: documents.userId,
+        count: sql<number>`count(*)::int`,
+        totalSize: sql<number>`coalesce(sum(${documents.fileSize}), 0)::bigint`,
+      }).from(documents).groupBy(documents.userId).orderBy(desc(sql`count(*)`)).limit(5);
+
+      const userMap: Record<string, { firstName: string | null; lastName: string | null; email: string | null }> = {};
+      for (const u of allUsers) {
+        userMap[u.id] = { firstName: u.firstName, lastName: u.lastName, email: u.email };
+      }
+
+      const enrichUser = (userId: string) => userMap[userId] || { firstName: null, lastName: null, email: null };
+
+      res.json({
+        totals: {
+          documents: totalDocs.count,
+          totalFileSize: Number(totalDocs.totalSize),
+          folders: totalFolders.count,
+          fundingRooms: totalFundingRooms.count,
+          maRooms: totalMaRooms.count,
+        },
+        lastRegisteredUser: lastRegistered ? { firstName: lastRegistered.firstName, lastName: lastRegistered.lastName, email: lastRegistered.email, createdAt: lastRegistered.createdAt } : null,
+        lastActiveUser: lastActive ? { firstName: lastActive.firstName, lastName: lastActive.lastName, email: lastActive.email, updatedAt: lastActive.updatedAt } : null,
+        lastFolder: lastFolder[0] ? { ...lastFolder[0], user: enrichUser(lastFolder[0].userId) } : null,
+        lastFundingRoom: lastFundingRoom[0] ? { ...lastFundingRoom[0], user: enrichUser(lastFundingRoom[0].userId) } : null,
+        lastMaRoom: lastMaRoom[0] ? { ...lastMaRoom[0], user: enrichUser(lastMaRoom[0].userId) } : null,
+        lastDocument: lastDocument[0] ? { ...lastDocument[0], user: enrichUser(lastDocument[0].userId) } : null,
+        topUploaders: topUploaders.map(t => ({
+          ...enrichUser(t.userId),
+          documentsCount: t.count,
+          totalSize: Number(t.totalSize),
+        })),
+      });
+    } catch (error) {
+      console.error("Error fetching platform stats:", error);
+      res.status(500).json({ error: "Failed to fetch platform stats" });
+    }
+  });
+
   app.get("/api/admin/users/:id/stats", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
       const userId = req.params.id;
