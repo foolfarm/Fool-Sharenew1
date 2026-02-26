@@ -25,9 +25,38 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil, Trash2, Mail } from "lucide-react";
+import { FileText, Search, Users, Crown, Shield, ArrowLeft, Pencil, Trash2, Mail, BarChart3, FolderOpen, Briefcase, Handshake, HardDrive, Clock, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import type { User } from "@shared/schema";
+
+interface UserStats {
+  documentsCount: number;
+  totalFileSize: number;
+  foldersCount: number;
+  fundingRoomsCount: number;
+  maRoomsCount: number;
+  lastLogin: string | null;
+  createdAt: string | null;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+function formatDate(dateStr: string | null): string {
+  if (!dateStr) return "Mai";
+  return new Date(dateStr).toLocaleDateString("it-IT", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function AdminPage() {
   const { user: authUser } = useAuth();
@@ -71,6 +100,17 @@ export default function AdminPage() {
 
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [statsUser, setStatsUser] = useState<User | null>(null);
+
+  const { data: userStats, isLoading: loadingStats } = useQuery<UserStats>({
+    queryKey: ["/api/admin/users", statsUser?.id, "stats"],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/users/${statsUser!.id}/stats`);
+      if (!res.ok) throw new Error("Failed to fetch stats");
+      return res.json();
+    },
+    enabled: !!statsUser,
+  });
 
   const deleteUserMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -328,6 +368,15 @@ export default function AdminPage() {
                   <Button
                     size="icon"
                     variant="ghost"
+                    onClick={() => setStatsUser(user)}
+                    data-testid={`button-stats-user-${user.id}`}
+                    title="Statistiche"
+                  >
+                    <BarChart3 className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
                     onClick={() => handleEdit(user)}
                     data-testid={`button-edit-user-${user.id}`}
                   >
@@ -492,6 +541,83 @@ export default function AdminPage() {
               {deleteUserMutation.isPending ? "Eliminazione..." : "Elimina"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!statsUser} onOpenChange={(open) => !open && setStatsUser(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              Statistiche — {statsUser?.firstName} {statsUser?.lastName}
+            </DialogTitle>
+            <DialogDescription>{statsUser?.email}</DialogDescription>
+          </DialogHeader>
+
+          {loadingStats ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : userStats ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span className="text-xs">Ultimo accesso</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-last-login">{formatDate(userStats.lastLogin)}</p>
+                </div>
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span className="text-xs">Registrato il</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-created-at">{formatDate(userStats.createdAt)}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <FileText className="w-3.5 h-3.5" />
+                    <span className="text-xs">Documenti</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-docs-count">{userStats.documentsCount}</p>
+                </div>
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <HardDrive className="w-3.5 h-3.5" />
+                    <span className="text-xs">Spazio usato</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-total-size">{formatBytes(userStats.totalFileSize)}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    <span className="text-xs">Cartelle</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-folders-count">{userStats.foldersCount}</p>
+                </div>
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span className="text-xs">Funding</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-funding-count">{userStats.fundingRoomsCount}</p>
+                </div>
+                <div className="border rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                    <Handshake className="w-3.5 h-3.5" />
+                    <span className="text-xs">M&A</span>
+                  </div>
+                  <p className="text-sm font-medium" data-testid="text-ma-count">{userStats.maRoomsCount}</p>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

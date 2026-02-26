@@ -1843,6 +1843,44 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/users/:id/stats", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.params.id;
+
+      const [docsResult] = await db.select({
+        count: sql<number>`count(*)::int`,
+        totalSize: sql<number>`coalesce(sum(${documents.fileSize}), 0)::bigint`,
+      }).from(documents).where(eq(documents.userId, userId));
+
+      const [foldersResult] = await db.select({
+        count: sql<number>`count(*)::int`,
+      }).from(folders).where(eq(folders.userId, userId));
+
+      const [fundingResult] = await db.select({
+        count: sql<number>`count(*)::int`,
+      }).from(projectRooms).where(and(eq(projectRooms.userId, userId), eq(projectRooms.projectType, "funding")));
+
+      const [maResult] = await db.select({
+        count: sql<number>`count(*)::int`,
+      }).from(projectRooms).where(and(eq(projectRooms.userId, userId), eq(projectRooms.projectType, "ma")));
+
+      const targetUser = await storage.getUserById(userId);
+
+      res.json({
+        documentsCount: docsResult.count,
+        totalFileSize: Number(docsResult.totalSize),
+        foldersCount: foldersResult.count,
+        fundingRoomsCount: fundingResult.count,
+        maRoomsCount: maResult.count,
+        lastLogin: targetUser?.updatedAt || targetUser?.createdAt || null,
+        createdAt: targetUser?.createdAt || null,
+      });
+    } catch (error) {
+      console.error("Error fetching user stats:", error);
+      res.status(500).json({ error: "Failed to fetch user stats" });
+    }
+  });
+
   app.delete("/api/admin/users/:id", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
       if (req.params.id === req.user.id) {
