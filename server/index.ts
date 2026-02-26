@@ -3,6 +3,38 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 
+process.on("uncaughtException", (err) => {
+  console.error("UNCAUGHT EXCEPTION:", err.message, err.stack);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("UNHANDLED REJECTION:", reason);
+});
+
+for (const sig of ["SIGTERM", "SIGINT", "SIGHUP", "SIGQUIT"] as const) {
+  process.on(sig, () => {
+    console.error(`Received signal: ${sig} — ignoring to stay alive`);
+  });
+}
+
+process.on("beforeExit", (code) => {
+  console.error(`beforeExit with code: ${code}`);
+});
+
+process.on("exit", (code) => {
+  console.error(`EXIT with code: ${code}`);
+});
+
+const originalExit = process.exit;
+process.exit = ((code?: number) => {
+  console.error(`process.exit(${code}) intercepted`);
+  console.trace("Exit call stack:");
+  if (code !== 0) {
+    return undefined as never;
+  }
+  return originalExit(code);
+}) as typeof process.exit;
+
 const app = express();
 const httpServer = createServer(app);
 
