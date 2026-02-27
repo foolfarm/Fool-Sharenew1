@@ -525,7 +525,7 @@ export default function MaMarketplacePage() {
       <footer className="border-t py-8 px-6">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 flex-wrap text-sm text-muted-foreground">
           <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
-          <p>&copy; {new Date().getFullYear()} FoolShare by Fragmentalis Technology</p>
+          <p>&copy; {new Date().getFullYear()} FoolShare</p>
         </div>
       </footer>
     </div>

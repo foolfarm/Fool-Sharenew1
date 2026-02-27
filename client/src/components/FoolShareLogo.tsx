@@ -41,12 +41,10 @@ interface FoolShareLogoProps {
 
 export function FoolShareLogo({
   size = "md",
-  showTagline = true,
   linkTo,
   className = "",
 }: FoolShareLogoProps) {
   const textSize = size === "lg" ? "text-xl" : size === "md" ? "text-lg" : "text-base";
-  const taglineSize = size === "lg" ? "text-[10px]" : "text-[9px]";
 
   const content = (
     <div className={`flex items-center gap-2 ${className}`} data-testid="logo-foolshare">
@@ -55,11 +53,6 @@ export function FoolShareLogo({
         <span className={`${textSize} font-semibold tracking-tight leading-tight`}>
           fool<span className="text-primary">share</span>
         </span>
-        {showTagline && (
-          <span className={`${taglineSize} text-muted-foreground leading-tight tracking-wide`}>
-            by Fragmentalis Technology
-          </span>
-        )}
       </div>
     </div>
   );
