@@ -519,6 +519,20 @@ export default function DashboardPage() {
     setFileDragOverFolderId(null);
   }, []);
 
+  const getDescendantFolderIds = useCallback((folderId: string): Set<string> => {
+    const descendants = new Set<string>();
+    const findChildren = (parentId: string) => {
+      folders?.forEach(f => {
+        if (f.parentFolderId === parentId && !descendants.has(f.id)) {
+          descendants.add(f.id);
+          findChildren(f.id);
+        }
+      });
+    };
+    findChildren(folderId);
+    return descendants;
+  }, [folders]);
+
   const handleFolderDragStart = useCallback((e: React.DragEvent, folderId: string) => {
     e.stopPropagation();
     e.dataTransfer.setData("application/folder-id", folderId);
@@ -608,20 +622,6 @@ export default function DashboardPage() {
     }
     setFileDragOverRoot(false);
   }, [currentFolderId]);
-
-  const getDescendantFolderIds = useCallback((folderId: string): Set<string> => {
-    const descendants = new Set<string>();
-    const findChildren = (parentId: string) => {
-      folders?.forEach(f => {
-        if (f.parentFolderId === parentId && !descendants.has(f.id)) {
-          descendants.add(f.id);
-          findChildren(f.id);
-        }
-      });
-    };
-    findChildren(folderId);
-    return descendants;
-  }, [folders]);
 
   const handleDelete = (id: string) => {
     setDeleteConfirm({ open: true, ids: [id] });
