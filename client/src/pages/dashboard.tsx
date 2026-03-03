@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadModal, ReplaceFileModal } from "@/components/UploadModal";
 import { ShareDropdown } from "@/components/ShareDropdown";
@@ -201,6 +201,7 @@ export default function DashboardPage() {
     localStorage.setItem("foolshare-folder-view", view);
   };
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
+  const [draggedFolderId, setDraggedFolderId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
   const [fileDropUploading, setFileDropUploading] = useState<{ folderId: string | null; fileName: string; progress: number } | null>(null);
@@ -360,6 +361,35 @@ export default function DashboardPage() {
     },
   });
 
+  const moveFolderMutation = useMutation({
+    mutationFn: async ({ folderId, parentFolderId }: { folderId: string; parentFolderId: string | null }) => {
+      await apiRequest("PATCH", `/api/folders/${folderId}`, { parentFolderId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/folders"] });
+      toast({ title: "Cartella spostata" });
+    },
+    onError: (error: any) => {
+      const msg = error?.message || "Impossibile spostare la cartella";
+      toast({ title: "Errore", description: msg, variant: "destructive" });
+    },
+  });
+
+  const bulkUpdateMutation = useMutation({
+    mutationFn: async ({ ids, update }: { ids: string[]; update: Record<string, any> }) => {
+      const res = await apiRequest("PATCH", "/api/documents/bulk", { ids, update });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      setSelectedIds(new Set());
+      toast({ title: `${data.updated} documenti aggiornati` });
+    },
+    onError: () => {
+      toast({ title: "Errore", description: "Impossibile aggiornare i documenti", variant: "destructive" });
+    },
+  });
+
   const handleDragStart = useCallback((e: React.DragEvent, docId: string) => {
     const target = e.target as HTMLElement;
     if (target.closest('button, input, label, [role="checkbox"], a')) {
@@ -489,21 +519,44 @@ export default function DashboardPage() {
     setFileDragOverFolderId(null);
   }, []);
 
+  const handleFolderDragStart = useCallback((e: React.DragEvent, folderId: string) => {
+    e.stopPropagation();
+    e.dataTransfer.setData("application/folder-id", folderId);
+    e.dataTransfer.effectAllowed = "move";
+    setDraggedFolderId(folderId);
+  }, []);
+
+  const handleFolderDragEnd = useCallback(() => {
+    setDraggedFolderId(null);
+    setDragOverFolderId(null);
+  }, []);
+
   const handleFolderDrop = useCallback((e: React.DragEvent, folderId: string) => {
     e.preventDefault();
     e.stopPropagation();
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       fileDropUploadRef.current?.(e.dataTransfer.files, folderId);
     } else {
-      const docId = e.dataTransfer.getData("text/plain");
-      if (docId) {
-        moveToFolderMutation.mutate({ docId, folderId });
+      const droppedFolderId = e.dataTransfer.getData("application/folder-id");
+      if (droppedFolderId && droppedFolderId !== folderId) {
+        const descendants = getDescendantFolderIds(droppedFolderId);
+        if (descendants.has(folderId)) {
+          toast({ title: "Errore", description: "Non puoi spostare una cartella dentro una sua sottocartella", variant: "destructive" });
+        } else {
+          moveFolderMutation.mutate({ folderId: droppedFolderId, parentFolderId: folderId });
+        }
+      } else {
+        const docId = e.dataTransfer.getData("text/plain");
+        if (docId) {
+          moveToFolderMutation.mutate({ docId, folderId });
+        }
       }
     }
     setDragOverFolderId(null);
     setFileDragOverFolderId(null);
     setDraggedDocId(null);
-  }, [moveToFolderMutation]);
+    setDraggedFolderId(null);
+  }, [moveToFolderMutation, moveFolderMutation, getDescendantFolderIds, toast]);
 
   const handleInternalRootDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -517,13 +570,19 @@ export default function DashboardPage() {
 
   const handleInternalRootDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
-    const docId = e.dataTransfer.getData("text/plain");
-    if (docId) {
-      moveToFolderMutation.mutate({ docId, folderId: null });
+    const droppedFolderId = e.dataTransfer.getData("application/folder-id");
+    if (droppedFolderId) {
+      moveFolderMutation.mutate({ folderId: droppedFolderId, parentFolderId: null });
+    } else {
+      const docId = e.dataTransfer.getData("text/plain");
+      if (docId) {
+        moveToFolderMutation.mutate({ docId, folderId: null });
+      }
     }
     setDragOverRoot(false);
     setDraggedDocId(null);
-  }, [moveToFolderMutation]);
+    setDraggedFolderId(null);
+  }, [moveToFolderMutation, moveFolderMutation]);
 
   const handleMainDragOver = useCallback((e: React.DragEvent) => {
     if (e.dataTransfer.types.includes("Files")) {
@@ -549,6 +608,20 @@ export default function DashboardPage() {
     }
     setFileDragOverRoot(false);
   }, [currentFolderId]);
+
+  const getDescendantFolderIds = useCallback((folderId: string): Set<string> => {
+    const descendants = new Set<string>();
+    const findChildren = (parentId: string) => {
+      folders?.forEach(f => {
+        if (f.parentFolderId === parentId && !descendants.has(f.id)) {
+          descendants.add(f.id);
+          findChildren(f.id);
+        }
+      });
+    };
+    findChildren(folderId);
+    return descendants;
+  }, [folders]);
 
   const handleDelete = (id: string) => {
     setDeleteConfirm({ open: true, ids: [id] });
@@ -1283,9 +1356,12 @@ export default function DashboardPage() {
                       return (
                       <div
                         key={folder.id}
-                        className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""} ${fileDragOverFolderId === folder.id ? "ring-2 ring-dashed ring-primary bg-primary/5" : ""}`}
+                        className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""} ${fileDragOverFolderId === folder.id ? "ring-2 ring-dashed ring-primary bg-primary/5" : ""} ${draggedFolderId === folder.id ? "opacity-50" : ""}`}
                         style={{ backgroundColor: `${folder.color || '#6366f1'}12`, borderLeft: `3px solid ${folder.color || '#6366f1'}` }}
                         onClick={() => setCurrentFolderId(folder.id)}
+                        draggable
+                        onDragStart={(e) => handleFolderDragStart(e, folder.id)}
+                        onDragEnd={handleFolderDragEnd}
                         onDragOver={(e) => handleFolderDragOver(e, folder.id)}
                         onDragLeave={handleFolderDragLeave}
                         onDrop={(e) => handleFolderDrop(e, folder.id)}
@@ -1349,6 +1425,46 @@ export default function DashboardPage() {
                             >
                               <Pencil className="w-3 h-3" />
                             </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={(e) => e.stopPropagation()}
+                                  data-testid={`button-folder-move-${folder.id}`}
+                                >
+                                  <FolderInput className="w-3 h-3" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                {folder.parentFolderId && (
+                                  <>
+                                    <DropdownMenuItem
+                                      onClick={() => moveFolderMutation.mutate({ folderId: folder.id, parentFolderId: null })}
+                                      data-testid={`move-folder-to-root-${folder.id}`}
+                                    >
+                                      <FolderOpen className="h-4 w-4 mr-2" />
+                                      Root (fuori dalle cartelle)
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                  </>
+                                )}
+                                {(() => {
+                                  const descendants = getDescendantFolderIds(folder.id);
+                                  return folders?.filter(f => f.id !== folder.id && f.id !== folder.parentFolderId && !descendants.has(f.id)).map(f => (
+                                    <DropdownMenuItem
+                                      key={f.id}
+                                      onClick={() => moveFolderMutation.mutate({ folderId: folder.id, parentFolderId: f.id })}
+                                      data-testid={`move-folder-to-${f.id}-${folder.id}`}
+                                    >
+                                      <Folder className="h-4 w-4 mr-2" />
+                                      {f.name}
+                                    </DropdownMenuItem>
+                                  ));
+                                })()}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </div>
                         <div className="mt-2">
@@ -1377,8 +1493,11 @@ export default function DashboardPage() {
                           return (
                             <TableRow
                               key={folder.id}
-                              className={`cursor-pointer group ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""} ${fileDragOverFolderId === folder.id ? "ring-2 ring-dashed ring-primary bg-primary/5" : ""}`}
+                              className={`cursor-pointer group ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""} ${fileDragOverFolderId === folder.id ? "ring-2 ring-dashed ring-primary bg-primary/5" : ""} ${draggedFolderId === folder.id ? "opacity-50" : ""}`}
                               onClick={() => setCurrentFolderId(folder.id)}
+                              draggable
+                              onDragStart={(e) => handleFolderDragStart(e, folder.id)}
+                              onDragEnd={handleFolderDragEnd}
                               onDragOver={(e) => handleFolderDragOver(e, folder.id)}
                               onDragLeave={handleFolderDragLeave}
                               onDrop={(e) => handleFolderDrop(e, folder.id)}
@@ -1453,6 +1572,44 @@ export default function DashboardPage() {
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </Button>
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={(e) => e.stopPropagation()}
+                                        data-testid={`button-folder-move-list-${folder.id}`}
+                                      >
+                                        <FolderInput className="w-3.5 h-3.5" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                      {folder.parentFolderId && (
+                                        <>
+                                          <DropdownMenuItem
+                                            onClick={() => moveFolderMutation.mutate({ folderId: folder.id, parentFolderId: null })}
+                                          >
+                                            <FolderOpen className="h-4 w-4 mr-2" />
+                                            Root (fuori dalle cartelle)
+                                          </DropdownMenuItem>
+                                          <DropdownMenuSeparator />
+                                        </>
+                                      )}
+                                      {(() => {
+                                        const descendants = getDescendantFolderIds(folder.id);
+                                        return folders?.filter(f => f.id !== folder.id && f.id !== folder.parentFolderId && !descendants.has(f.id)).map(f => (
+                                          <DropdownMenuItem
+                                            key={f.id}
+                                            onClick={() => moveFolderMutation.mutate({ folderId: folder.id, parentFolderId: f.id })}
+                                          >
+                                            <Folder className="h-4 w-4 mr-2" />
+                                            {f.name}
+                                          </DropdownMenuItem>
+                                        ));
+                                      })()}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
                                 </div>
                               </TableCell>
                             </TableRow>
@@ -1505,7 +1662,7 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {currentFolder && draggedDocId && (
+            {currentFolder && (draggedDocId || draggedFolderId) && (
               <div className="mb-4 flex flex-wrap gap-3">
                 <div
                   className={`flex-1 min-w-[140px] p-4 border-2 border-dashed rounded-lg text-center transition-colors ${dragOverRoot ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 text-muted-foreground"}`}
@@ -1534,10 +1691,75 @@ export default function DashboardPage() {
             )}
 
             {selectedIds.size > 0 && (
-              <div className="flex items-center gap-3 p-3 bg-muted/50 border rounded-lg mb-3">
-                <span className="text-sm font-medium" data-testid="text-selected-count">
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-muted/50 border rounded-lg mb-3">
+                <span className="text-sm font-medium mr-1" data-testid="text-selected-count">
                   {selectedIds.size} {selectedIds.size === 1 ? "documento selezionato" : "documenti selezionati"}
                 </span>
+                {folders && folders.length > 0 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" data-testid="button-bulk-move">
+                        <FolderInput className="h-3.5 w-3.5 mr-1" />
+                        Sposta in...
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem
+                        onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { folderId: null } })}
+                        data-testid="bulk-move-to-root"
+                      >
+                        <FolderOpen className="h-4 w-4 mr-2" />
+                        Root (fuori dalle cartelle)
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      {folders.map(f => (
+                        <DropdownMenuItem
+                          key={f.id}
+                          onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { folderId: f.id } })}
+                          data-testid={`bulk-move-to-${f.id}`}
+                        >
+                          <Folder className="h-4 w-4 mr-2" />
+                          {f.name}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" data-testid="button-bulk-visibility">
+                      <Eye className="h-3.5 w-3.5 mr-1" />
+                      Visibilità
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { visibility: "public" } })} data-testid="bulk-visibility-public">
+                      Public
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { visibility: "standard" } })} data-testid="bulk-visibility-standard">
+                      Standard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { visibility: "private" } })} data-testid="bulk-visibility-private">
+                      Private
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" data-testid="button-bulk-nda">
+                      <Shield className="h-3.5 w-3.5 mr-1" />
+                      NDA
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { requiresNda: true } })} data-testid="bulk-nda-enable">
+                      Abilita NDA
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { requiresNda: false } })} data-testid="bulk-nda-disable">
+                      Disabilita NDA
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button
                   size="sm"
                   variant="destructive"
@@ -1545,7 +1767,7 @@ export default function DashboardPage() {
                   data-testid="button-bulk-delete"
                 >
                   <Trash2 className="h-3.5 w-3.5 mr-1" />
-                  Elimina selezionati
+                  Elimina
                 </Button>
                 <Button
                   size="sm"

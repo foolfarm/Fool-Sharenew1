@@ -357,6 +357,64 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/documents/bulk", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+
+      const bulkSchema = z.object({
+        ids: z.array(z.string()).min(1).max(100),
+        update: z.object({
+          folderId: z.string().nullable().optional(),
+          visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+          requiresNda: z.boolean().optional(),
+          ndaText: z.string().nullable().optional(),
+        }),
+      });
+
+      const parsed = bulkSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      const { ids, update } = parsed.data;
+
+      const user = await storage.getUserById(userId);
+      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+
+      const sanitizedUpdate: any = { ...update };
+      if (!isPro) {
+        delete sanitizedUpdate.visibility;
+        delete sanitizedUpdate.requiresNda;
+        delete sanitizedUpdate.ndaText;
+      }
+
+      if (Object.keys(sanitizedUpdate).length === 0) {
+        return res.status(403).json({ error: "Piano Free: queste modifiche sono disponibili solo con Premium." });
+      }
+
+      if (sanitizedUpdate.folderId !== undefined && sanitizedUpdate.folderId !== null) {
+        const folder = await storage.getFolderById(sanitizedUpdate.folderId);
+        if (!folder || folder.userId !== userId) {
+          return res.status(403).json({ error: "Cartella non trovata o non autorizzata" });
+        }
+      }
+
+      const results = [];
+      for (const id of ids) {
+        const doc = await storage.getDocumentById(id);
+        if (!doc || doc.userId !== userId) continue;
+        const updated = await storage.updateDocument(id, sanitizedUpdate);
+        if (updated) results.push(updated);
+      }
+
+      res.json({ updated: results.length });
+    } catch (error) {
+      console.error("Error bulk updating documents:", error);
+      res.status(500).json({ error: "Failed to bulk update documents" });
+    }
+  });
+
   app.patch("/api/documents/:id", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
@@ -769,11 +827,34 @@ export async function registerRoutes(
         ndaDocumentPath: z.string().nullable().optional(),
         signatureFields: z.string().nullable().optional(),
         color: z.string().optional(),
+        parentFolderId: z.string().nullable().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
+      }
+
+      if (parsed.data.parentFolderId !== undefined) {
+        if (parsed.data.parentFolderId === req.params.id) {
+          return res.status(400).json({ error: "Una cartella non può essere spostata dentro se stessa" });
+        }
+        if (parsed.data.parentFolderId !== null) {
+          const targetFolder = await storage.getFolderById(parsed.data.parentFolderId);
+          if (!targetFolder) {
+            return res.status(404).json({ error: "Cartella di destinazione non trovata" });
+          }
+          if (targetFolder.userId !== userId) {
+            return res.status(403).json({ error: "Non hai i permessi per spostare in questa cartella" });
+          }
+          let current: any = targetFolder;
+          while (current?.parentFolderId) {
+            if (current.parentFolderId === req.params.id) {
+              return res.status(400).json({ error: "Non puoi spostare una cartella dentro una sua sottocartella" });
+            }
+            current = await storage.getFolderById(current.parentFolderId);
+          }
+        }
       }
 
       const updated = await storage.updateFolder(req.params.id, parsed.data);
