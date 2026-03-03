@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UploadModal, ReplaceFileModal } from "@/components/UploadModal";
 import { ShareDropdown } from "@/components/ShareDropdown";
@@ -93,6 +94,7 @@ import {
   Users,
   Loader2,
   Handshake,
+  FolderInput,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -1335,17 +1337,31 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {/* Drop zone to move documents back to root when inside a folder */}
             {currentFolder && draggedDocId && (
-              <div
-                className={`mb-4 p-4 border-2 border-dashed rounded-lg text-center transition-colors ${dragOverRoot ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 text-muted-foreground"}`}
-                onDragOver={handleRootDragOver}
-                onDragLeave={handleRootDragLeave}
-                onDrop={handleRootDrop}
-                data-testid="drop-zone-root"
-              >
-                <FolderOpen className="w-5 h-5 mx-auto mb-1" />
-                <p className="text-sm font-medium">Sposta fuori dalla cartella</p>
+              <div className="mb-4 flex flex-wrap gap-3">
+                <div
+                  className={`flex-1 min-w-[140px] p-4 border-2 border-dashed rounded-lg text-center transition-colors ${dragOverRoot ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 text-muted-foreground"}`}
+                  onDragOver={handleRootDragOver}
+                  onDragLeave={handleRootDragLeave}
+                  onDrop={handleRootDrop}
+                  data-testid="drop-zone-root"
+                >
+                  <FolderOpen className="w-5 h-5 mx-auto mb-1" />
+                  <p className="text-sm font-medium">Root</p>
+                </div>
+                {folders?.filter(f => f.id !== currentFolderId).map(f => (
+                  <div
+                    key={f.id}
+                    className={`flex-1 min-w-[140px] p-4 border-2 border-dashed rounded-lg text-center transition-colors ${dragOverFolderId === f.id ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 text-muted-foreground"}`}
+                    onDragOver={(e) => handleFolderDragOver(e, f.id)}
+                    onDragLeave={handleFolderDragLeave}
+                    onDrop={(e) => handleFolderDrop(e, f.id)}
+                    data-testid={`drop-zone-folder-${f.id}`}
+                  >
+                    <Folder className="w-5 h-5 mx-auto mb-1" />
+                    <p className="text-sm font-medium truncate">{f.name}</p>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -1575,6 +1591,47 @@ export default function DashboardPage() {
                               >
                                 <RefreshCw className="h-4 w-4" />
                               </Button>
+                              {folders && folders.length > 0 && (
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      title="Sposta in..."
+                                      data-testid={`button-move-${doc.id}`}
+                                    >
+                                      <FolderInput className="h-4 w-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    {doc.folderId && (
+                                      <>
+                                        <DropdownMenuItem
+                                          onClick={() => moveToFolderMutation.mutate({ docId: doc.id, folderId: null })}
+                                          data-testid={`move-to-root-${doc.id}`}
+                                        >
+                                          <FolderOpen className="h-4 w-4 mr-2" />
+                                          Root (fuori dalle cartelle)
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                      </>
+                                    )}
+                                    {folders
+                                      .filter(f => f.id !== doc.folderId)
+                                      .map(f => (
+                                        <DropdownMenuItem
+                                          key={f.id}
+                                          onClick={() => moveToFolderMutation.mutate({ docId: doc.id, folderId: f.id })}
+                                          data-testid={`move-to-folder-${f.id}-${doc.id}`}
+                                        >
+                                          <Folder className="h-4 w-4 mr-2" />
+                                          {f.name}
+                                        </DropdownMenuItem>
+                                      ))
+                                    }
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              )}
                               <Button
                                 size="icon"
                                 variant="ghost"
