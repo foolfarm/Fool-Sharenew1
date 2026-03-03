@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
@@ -95,6 +95,7 @@ import {
   Loader2,
   Handshake,
   FolderInput,
+  Upload,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -202,6 +203,9 @@ export default function DashboardPage() {
   const [draggedDocId, setDraggedDocId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dragOverRoot, setDragOverRoot] = useState(false);
+  const [fileDropUploading, setFileDropUploading] = useState<{ folderId: string | null; fileName: string; progress: number } | null>(null);
+  const [fileDragOverFolderId, setFileDragOverFolderId] = useState<string | null>(null);
+  const [fileDragOverRoot, setFileDragOverRoot] = useState(false);
   const [replaceDoc, setReplaceDoc] = useState<{id: string, title: string} | null>(null);
   const [settingsRoom, setSettingsRoom] = useState<ProjectRoom | null>(null);
   const [settingsVisibility, setSettingsVisibility] = useState("standard");
@@ -379,37 +383,139 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const acceptedMimeTypes = [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword",
+  ];
+  const acceptedExtensions = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
+  const isAcceptedFile = (file: File) => {
+    if (acceptedMimeTypes.includes(file.type)) return true;
+    const ext = file.name.toLowerCase().match(/\.[^/.]+$/)?.[0];
+    return ext ? acceptedExtensions.includes(ext) : false;
+  };
+
+  const fileDropUploadRef = useRef<(files: FileList, targetFolderId: string | null) => Promise<void>>();
+  fileDropUploadRef.current = async (files: FileList, targetFolderId: string | null) => {
+    const validFiles = Array.from(files).filter(isAcceptedFile);
+    if (validFiles.length === 0) {
+      toast({
+        title: "Formato non supportato",
+        description: "Formati accettati: PDF, PowerPoint, Excel, Word.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    for (const file of validFiles) {
+      const title = file.name.replace(/\.[^/.]+$/, "");
+      try {
+        setFileDropUploading({ folderId: targetFolderId, fileName: file.name, progress: 10 });
+
+        const urlResponse = await fetch("/api/uploads/request-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+        });
+        if (!urlResponse.ok) throw new Error("Impossibile ottenere URL di upload");
+        const { uploadURL, objectPath } = await urlResponse.json();
+
+        setFileDropUploading(prev => prev ? { ...prev, progress: 40 } : null);
+
+        const putResponse = await fetch(uploadURL, {
+          method: "PUT",
+          body: file,
+          headers: { "Content-Type": file.type },
+        });
+        if (!putResponse.ok) throw new Error("Errore durante il caricamento del file");
+
+        setFileDropUploading(prev => prev ? { ...prev, progress: 70 } : null);
+
+        const saveResponse = await fetch("/api/documents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            title,
+            originalFilename: file.name,
+            objectPath,
+            fileSize: file.size,
+            mimeType: file.type,
+            folderId: targetFolderId || null,
+          }),
+        });
+
+        if (!saveResponse.ok) {
+          const errData = await saveResponse.json().catch(() => ({}));
+          throw new Error(errData.error || "Impossibile salvare il documento");
+        }
+
+        setFileDropUploading(prev => prev ? { ...prev, progress: 100 } : null);
+        toast({ title: `"${title}" caricato` });
+      } catch (error) {
+        toast({
+          title: "Errore",
+          description: error instanceof Error ? error.message : "Errore durante il caricamento",
+          variant: "destructive",
+        });
+      }
+    }
+
+    setFileDropUploading(null);
+    setFileDragOverFolderId(null);
+    setFileDragOverRoot(false);
+    queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+  };
+
   const handleFolderDragOver = useCallback((e: React.DragEvent, folderId: string) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    setDragOverFolderId(folderId);
+    e.stopPropagation();
+    if (e.dataTransfer.types.includes("Files")) {
+      e.dataTransfer.dropEffect = "copy";
+      setFileDragOverFolderId(folderId);
+      setFileDragOverRoot(false);
+    } else {
+      e.dataTransfer.dropEffect = "move";
+      setDragOverFolderId(folderId);
+    }
   }, []);
 
   const handleFolderDragLeave = useCallback(() => {
     setDragOverFolderId(null);
+    setFileDragOverFolderId(null);
   }, []);
 
   const handleFolderDrop = useCallback((e: React.DragEvent, folderId: string) => {
     e.preventDefault();
-    const docId = e.dataTransfer.getData("text/plain");
-    if (docId) {
-      moveToFolderMutation.mutate({ docId, folderId });
+    e.stopPropagation();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      fileDropUploadRef.current?.(e.dataTransfer.files, folderId);
+    } else {
+      const docId = e.dataTransfer.getData("text/plain");
+      if (docId) {
+        moveToFolderMutation.mutate({ docId, folderId });
+      }
     }
     setDragOverFolderId(null);
+    setFileDragOverFolderId(null);
     setDraggedDocId(null);
   }, [moveToFolderMutation]);
 
-  const handleRootDragOver = useCallback((e: React.DragEvent) => {
+  const handleInternalRootDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
     setDragOverRoot(true);
   }, []);
 
-  const handleRootDragLeave = useCallback(() => {
+  const handleInternalRootDragLeave = useCallback(() => {
     setDragOverRoot(false);
   }, []);
 
-  const handleRootDrop = useCallback((e: React.DragEvent) => {
+  const handleInternalRootDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     const docId = e.dataTransfer.getData("text/plain");
     if (docId) {
@@ -418,6 +524,31 @@ export default function DashboardPage() {
     setDragOverRoot(false);
     setDraggedDocId(null);
   }, [moveToFolderMutation]);
+
+  const handleMainDragOver = useCallback((e: React.DragEvent) => {
+    if (e.dataTransfer.types.includes("Files")) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      setFileDragOverRoot(true);
+    }
+  }, []);
+
+  const handleMainDragLeave = useCallback((e: React.DragEvent) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX;
+    const y = e.clientY;
+    if (x <= rect.left || x >= rect.right || y <= rect.top || y >= rect.bottom) {
+      setFileDragOverRoot(false);
+    }
+  }, []);
+
+  const handleMainDrop = useCallback((e: React.DragEvent) => {
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      e.preventDefault();
+      fileDropUploadRef.current?.(e.dataTransfer.files, currentFolderId);
+    }
+    setFileDragOverRoot(false);
+  }, [currentFolderId]);
 
   const handleDelete = (id: string) => {
     setDeleteConfirm({ open: true, ids: [id] });
@@ -669,7 +800,32 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-8">
+      <main
+        className="max-w-7xl mx-auto px-3 sm:px-6 py-8 relative"
+        onDragOver={handleMainDragOver}
+        onDragLeave={handleMainDragLeave}
+        onDrop={handleMainDrop}
+      >
+        {fileDragOverRoot && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 border-2 border-dashed border-primary rounded-lg pointer-events-none">
+            <div className="text-center">
+              <Upload className="w-12 h-12 mx-auto mb-2 text-primary" />
+              <p className="text-lg font-semibold text-primary">Rilascia i file per caricarli</p>
+              <p className="text-sm text-muted-foreground">PDF, PowerPoint, Excel, Word</p>
+            </div>
+          </div>
+        )}
+        {fileDropUploading && (
+          <div className="fixed bottom-6 right-6 z-50 bg-card border rounded-lg shadow-lg p-4 min-w-[280px]" data-testid="file-drop-progress">
+            <p className="text-sm font-medium mb-2 truncate">Caricamento: {fileDropUploading.fileName}</p>
+            <div className="w-full bg-muted rounded-full h-2">
+              <div
+                className="bg-primary h-2 rounded-full transition-all duration-300"
+                style={{ width: `${fileDropUploading.progress}%` }}
+              />
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <div className="flex items-center gap-2">
             {currentFolder && (
@@ -1127,7 +1283,7 @@ export default function DashboardPage() {
                       return (
                       <div
                         key={folder.id}
-                        className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""}`}
+                        className={`rounded-xl p-5 hover-elevate cursor-pointer group transition-colors ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""} ${fileDragOverFolderId === folder.id ? "ring-2 ring-dashed ring-primary bg-primary/5" : ""}`}
                         style={{ backgroundColor: `${folder.color || '#6366f1'}12`, borderLeft: `3px solid ${folder.color || '#6366f1'}` }}
                         onClick={() => setCurrentFolderId(folder.id)}
                         onDragOver={(e) => handleFolderDragOver(e, folder.id)}
@@ -1221,7 +1377,7 @@ export default function DashboardPage() {
                           return (
                             <TableRow
                               key={folder.id}
-                              className={`cursor-pointer group ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""}`}
+                              className={`cursor-pointer group ${dragOverFolderId === folder.id ? "ring-2 ring-primary" : ""} ${fileDragOverFolderId === folder.id ? "ring-2 ring-dashed ring-primary bg-primary/5" : ""}`}
                               onClick={() => setCurrentFolderId(folder.id)}
                               onDragOver={(e) => handleFolderDragOver(e, folder.id)}
                               onDragLeave={handleFolderDragLeave}
@@ -1353,9 +1509,9 @@ export default function DashboardPage() {
               <div className="mb-4 flex flex-wrap gap-3">
                 <div
                   className={`flex-1 min-w-[140px] p-4 border-2 border-dashed rounded-lg text-center transition-colors ${dragOverRoot ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 text-muted-foreground"}`}
-                  onDragOver={handleRootDragOver}
-                  onDragLeave={handleRootDragLeave}
-                  onDrop={handleRootDrop}
+                  onDragOver={handleInternalRootDragOver}
+                  onDragLeave={handleInternalRootDragLeave}
+                  onDrop={handleInternalRootDrop}
                   data-testid="drop-zone-root"
                 >
                   <FolderOpen className="w-5 h-5 mx-auto mb-1" />
