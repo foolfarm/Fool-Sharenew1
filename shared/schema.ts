@@ -9,6 +9,7 @@ export * from "./models/auth";
 export const folders = pgTable("folders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
+  parentFolderId: varchar("parent_folder_id"),
   name: text("name").notNull(),
   shareId: varchar("share_id").notNull().unique(),
   visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited

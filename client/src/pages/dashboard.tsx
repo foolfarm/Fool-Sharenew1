@@ -543,10 +543,11 @@ export default function DashboardPage() {
     }
   };
 
-  const filteredFolders = !currentFolderId ? folders?.filter((f) => {
+  const filteredFolders = folders?.filter((f) => {
+    const matchesParent = currentFolderId ? f.parentFolderId === currentFolderId : !f.parentFolderId;
     const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesFavorite = !favoritesOnly || f.isFavorite;
-    return matchesSearch && matchesFavorite;
+    return matchesParent && matchesSearch && matchesFavorite;
   })?.sort((a, b) => {
     if (a.isFavorite && !b.isFavorite) return -1;
     if (!a.isFavorite && b.isFavorite) return 1;
@@ -565,7 +566,7 @@ export default function DashboardPage() {
         comparison = a.name.localeCompare(b.name);
     }
     return folderSortDirection === "asc" ? comparison : -comparison;
-  }) : [];
+  });
 
   const userInitials = user
     ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || user.email?.[0]?.toUpperCase() || "U"
@@ -676,11 +677,22 @@ export default function DashboardPage() {
                 <Button
                   size="icon"
                   variant="ghost"
-                  onClick={() => setCurrentFolderId(null)}
-                  data-testid="button-back-to-root"
+                  onClick={() => setCurrentFolderId(currentFolder.parentFolderId || null)}
+                  data-testid="button-back-to-parent"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
+                {currentFolder.parentFolderId && (
+                  <Button
+                    size="sm"
+                    variant="link"
+                    className="text-muted-foreground px-1"
+                    onClick={() => setCurrentFolderId(null)}
+                    data-testid="button-back-to-root"
+                  >
+                    Root
+                  </Button>
+                )}
                 <Folder className="w-5 h-5" style={{ color: currentFolder.color || '#6366f1' }} />
                 <h1 className="text-lg font-medium">{currentFolder.name}</h1>
                 <VisibilityBadge visibility={currentFolder.visibility} />
@@ -700,10 +712,10 @@ export default function DashboardPage() {
                 </Button>
               </>
             )}
-            {!currentFolderId && isPro && (
+            {isPro && (
               <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
                 <FolderPlus className="w-4 h-4 mr-1" />
-                Crea Sharing Folder
+                {currentFolderId ? "Crea Sottocartella" : "Crea Sharing Folder"}
               </Button>
             )}
             <Button 
@@ -1083,8 +1095,8 @@ export default function DashboardPage() {
           </div>
         ) : (
           <>
-            {/* Folders Section (only at root) */}
-            {!currentFolderId && filteredFolders && filteredFolders.length > 0 && (
+            {/* Folders Section */}
+            {filteredFolders && filteredFolders.length > 0 && (
               <div className="mb-6">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <h2 className="text-base font-semibold text-muted-foreground">Cartelle</h2>
@@ -1708,6 +1720,7 @@ export default function DashboardPage() {
       <CreateFolderModal
         open={createFolderOpen}
         onOpenChange={setCreateFolderOpen}
+        parentFolderId={currentFolderId}
       />
 
       <EditDocumentModal

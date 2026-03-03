@@ -28,9 +28,10 @@ const FOLDER_COLORS = [
 interface CreateFolderModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  parentFolderId?: string | null;
 }
 
-export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps) {
+export function CreateFolderModal({ open, onOpenChange, parentFolderId }: CreateFolderModalProps) {
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [color, setColor] = useState("#6366f1");
@@ -52,6 +53,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
       await apiRequest("POST", "/api/folders", {
         name,
         color,
+        parentFolderId: parentFolderId || null,
         visibility,
         accessPassword: visibility === "private" ? accessPassword : null,
         allowedEmails: visibility === "limited" ? allowedEmails : null,
@@ -111,7 +113,7 @@ export function CreateFolderModal({ open, onOpenChange }: CreateFolderModalProps
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderPlus className="w-5 h-5" />
-            Nuova cartella
+            {parentFolderId ? "Nuova sottocartella" : "Nuova cartella"}
           </DialogTitle>
           <DialogDescription>
             I documenti in questa cartella erediteranno le impostazioni di condivisione

@@ -681,6 +681,7 @@ export async function registerRoutes(
 
       const folderSchema = z.object({
         name: z.string().min(1),
+        parentFolderId: z.string().nullable().optional(),
         visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
