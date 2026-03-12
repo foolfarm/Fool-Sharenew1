@@ -71,8 +71,18 @@ export const documentViews = pgTable("document_views", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   documentId: varchar("document_id").notNull().references(() => documents.id),
   viewerIp: text("viewer_ip").notNull(),
+  viewerEmail: text("viewer_email"),
   country: text("country"),
   pageViewed: integer("page_viewed"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const documentDownloads = pgTable("document_downloads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  documentId: varchar("document_id").notNull().references(() => documents.id),
+  viewerIp: text("viewer_ip").notNull(),
+  viewerEmail: text("viewer_email"),
+  country: text("country"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -146,6 +156,13 @@ export type DocumentDB = typeof documents.$inferSelect;
 export type Document = Omit<DocumentDB, 'allowEmbedding'> & { allowEmbedding: boolean };
 export type InsertDocumentView = z.infer<typeof insertDocumentViewSchema>;
 export type DocumentView = typeof documentViews.$inferSelect;
+
+export const insertDocumentDownloadSchema = createInsertSchema(documentDownloads).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertDocumentDownload = z.infer<typeof insertDocumentDownloadSchema>;
+export type DocumentDownload = typeof documentDownloads.$inferSelect;
 
 export const insertFolderViewSchema = createInsertSchema(folderViews).omit({ id: true, createdAt: true });
 export type InsertFolderView = z.infer<typeof insertFolderViewSchema>;

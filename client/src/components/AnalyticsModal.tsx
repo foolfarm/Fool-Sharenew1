@@ -36,6 +36,8 @@ interface AnalyticsData {
   dailyViews: { date: string; views: number }[];
   pageViews: { page: number; views: number }[];
   countries: { country: string; views: number }[];
+  recentViews: { email: string | null; date: string; type: string }[];
+  recentDownloads: { email: string | null; date: string }[];
 }
 
 interface NdaAcceptanceRecord {
@@ -299,6 +301,58 @@ export function AnalyticsModal({
                 </div>
               )}
             </div>
+
+            {analytics.recentViews && analytics.recentViews.length > 0 && (
+              <div>
+                <h3 className="text-sm font-medium mb-3">Attivit&agrave; Recenti - Visualizzazioni</h3>
+                <div className="border rounded-lg overflow-hidden max-h-64 overflow-y-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Utente</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {analytics.recentViews.map((item, idx) => (
+                        <TableRow key={`view-${idx}`} data-testid={`row-recent-view-${idx}`}>
+                          <TableCell className="text-xs">
+                            {item.date ? format(parseISO(item.date), "dd/MM/yyyy HH:mm") : "-"}
+                          </TableCell>
+                          <TableCell>{item.email || "Anonimo"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
+            {analytics.recentDownloads && analytics.recentDownloads.length > 0 && (
+              <div>
+                <h3 className="text-sm font-medium mb-3">Attivit&agrave; Recenti - Download</h3>
+                <div className="border rounded-lg overflow-hidden max-h-64 overflow-y-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Utente</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {analytics.recentDownloads.map((item, idx) => (
+                        <TableRow key={`dl-${idx}`} data-testid={`row-recent-download-${idx}`}>
+                          <TableCell className="text-xs">
+                            {item.date ? format(parseISO(item.date), "dd/MM/yyyy HH:mm") : "-"}
+                          </TableCell>
+                          <TableCell>{item.email || "Anonimo"}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
 
             {ndaAcceptances && ndaAcceptances.length > 0 && (
               <div>

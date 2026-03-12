@@ -1482,9 +1482,6 @@ export async function registerRoutes(
       });
 
       const token = await generateNdaToken(req.params.shareId);
-      
-      // Increment view count when NDA is accepted
-      await storage.incrementViewCount(req.params.shareId);
 
       res.json({ token });
     } catch (error) {
@@ -1604,6 +1601,7 @@ export async function registerRoutes(
           }
         }
 
+        let verifiedSignerEmail: string | null = null;
         if (effectiveSettings.requiresSignature) {
           const signerEmail = req.query.signerEmail as string;
           if (!signerEmail) {
@@ -1613,15 +1611,18 @@ export async function registerRoutes(
           if (!signatureRecord || signatureRecord.status !== "completed") {
             return res.status(403).json({ error: "Signature required to view this document" });
           }
-          await storage.incrementViewCount(req.params.shareId);
+          verifiedSignerEmail = signerEmail;
         } else if (effectiveSettings.requiresNda) {
           const token = req.query.token as string | undefined;
           if (!(await verifyNdaToken(token, req.params.shareId))) {
             return res.status(403).json({ error: "NDA acceptance required" });
           }
-        } else {
-          await storage.incrementViewCount(req.params.shareId);
         }
+
+        const viewerIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+        const viewerEmail = sessionUser?.email || verifiedSignerEmail || null;
+        await storage.incrementViewCount(req.params.shareId);
+        storage.recordView(doc.id, viewerIp, undefined, undefined, viewerEmail).catch(err => console.error("Error recording view:", err));
       }
 
       if (!effectiveSettings.allowIndexing) {
@@ -1655,6 +1656,7 @@ export async function registerRoutes(
 
       const sessionUser = (req as any).user;
       const isOwner = sessionUser && sessionUser.id === doc.userId;
+      let verifiedSignerEmailDl: string | null = null;
 
       if (!isOwner) {
         if (!effectiveSettings.allowDownload) {
@@ -1686,6 +1688,7 @@ export async function registerRoutes(
           if (!signatureRecord || signatureRecord.status !== "completed") {
             return res.status(403).json({ error: "Signature required to download this document" });
           }
+          verifiedSignerEmailDl = signerEmail;
         } else if (effectiveSettings.requiresNda) {
           const token = req.query.token as string | undefined;
           if (!(await verifyNdaToken(token, req.params.shareId))) {
@@ -1694,7 +1697,10 @@ export async function registerRoutes(
         }
       }
 
+      const viewerIpDl = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+      const viewerEmailDl = sessionUser?.email || verifiedSignerEmailDl || null;
       await storage.incrementDownloadCount(req.params.shareId);
+      storage.recordDownload(doc.id, viewerIpDl, undefined, viewerEmailDl).catch(err => console.error("Error recording download:", err));
 
       const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
       res.redirect(signedUrl);

@@ -1,4 +1,4 @@
-import { documents, documentViews, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator, maOffers, type MaOffer, type InsertMaOffer, projectRoomViews, type ProjectRoomView, type InsertProjectRoomView } from "@shared/schema";
+import { documents, documentViews, documentDownloads, type DocumentDB, type InsertDocument, type DocumentView, type InsertDocumentView, type DocumentDownload, type InsertDocumentDownload, users, type User, folders, type Folder, type InsertFolder, folderViews, type FolderView, type InsertFolderView, signatureRecords, type SignatureRecord, type InsertSignatureRecord, tags, documentTags, type Tag, type InsertTag, type DocumentTag, documentFields, fieldSubmissions, type DocumentField, type InsertDocumentField, type FieldSubmission, type InsertFieldSubmission, ndaAcceptances, type NdaAcceptance, type InsertNdaAcceptance, projectRooms, projectCommitments, type ProjectRoom, type InsertProjectRoom, type ProjectCommitment, type InsertProjectCommitment, teamMembersTable, type TeamMember, type InsertTeamMember, projectBrokers, type ProjectBroker, type InsertProjectBroker, referrals, type Referral, projectCollaborators, type ProjectCollaborator, type InsertProjectCollaborator, maOffers, type MaOffer, type InsertMaOffer, projectRoomViews, type ProjectRoomView, type InsertProjectRoomView } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql, isNull, inArray } from "drizzle-orm";
 import { randomBytes, createHash } from "crypto";
@@ -12,7 +12,8 @@ export interface IStorage {
   deleteDocument(id: string): Promise<boolean>;
   incrementViewCount(shareId: string): Promise<void>;
   incrementDownloadCount(shareId: string): Promise<void>;
-  recordView(documentId: string, viewerIp: string, country?: string, pageViewed?: number): Promise<void>;
+  recordView(documentId: string, viewerIp: string, country?: string, pageViewed?: number, viewerEmail?: string): Promise<void>;
+  recordDownload(documentId: string, viewerIp: string, country?: string, viewerEmail?: string): Promise<void>;
   getDocumentAnalytics(documentId: string, startDate?: Date, endDate?: Date): Promise<{
     totalViews: number;
     uniqueViews: number;
@@ -20,6 +21,8 @@ export interface IStorage {
     dailyViews: { date: string; views: number }[];
     pageViews: { page: number; views: number }[];
     countries: { country: string; views: number }[];
+    recentViews: { email: string | null; date: string; type: string }[];
+    recentDownloads: { email: string | null; date: string }[];
   }>;
   // User management
   getAllUsers(): Promise<User[]>;
@@ -195,12 +198,13 @@ class DatabaseStorage implements IStorage {
     }
   }
 
-  async recordView(documentId: string, viewerIp: string, country?: string, pageViewed?: number): Promise<void> {
+  async recordView(documentId: string, viewerIp: string, country?: string, pageViewed?: number, viewerEmail?: string): Promise<void> {
     const hashedIp = createHash('sha256').update(viewerIp).digest('hex').substring(0, 16);
     
     await db.insert(documentViews).values({
       documentId,
       viewerIp: hashedIp,
+      viewerEmail: viewerEmail || null,
       country: country || null,
       pageViewed: pageViewed || null,
     });
@@ -225,6 +229,17 @@ class DatabaseStorage implements IStorage {
     }
   }
 
+  async recordDownload(documentId: string, viewerIp: string, country?: string, viewerEmail?: string): Promise<void> {
+    const hashedIp = createHash('sha256').update(viewerIp).digest('hex').substring(0, 16);
+    
+    await db.insert(documentDownloads).values({
+      documentId,
+      viewerIp: hashedIp,
+      viewerEmail: viewerEmail || null,
+      country: country || null,
+    });
+  }
+
   async getDocumentAnalytics(documentId: string, startDate?: Date, endDate?: Date): Promise<{
     totalViews: number;
     uniqueViews: number;
@@ -232,10 +247,12 @@ class DatabaseStorage implements IStorage {
     dailyViews: { date: string; views: number }[];
     pageViews: { page: number; views: number }[];
     countries: { country: string; views: number }[];
+    recentViews: { email: string | null; date: string; type: string }[];
+    recentDownloads: { email: string | null; date: string }[];
   }> {
     const doc = await this.getDocumentById(documentId);
     if (!doc) {
-      return { totalViews: 0, uniqueViews: 0, downloads: 0, dailyViews: [], pageViews: [], countries: [] };
+      return { totalViews: 0, uniqueViews: 0, downloads: 0, dailyViews: [], pageViews: [], countries: [], recentViews: [], recentDownloads: [] };
     }
 
     const start = startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -247,6 +264,14 @@ class DatabaseStorage implements IStorage {
       .where(and(
         eq(documentViews.documentId, documentId),
         gte(documentViews.createdAt, start)
+      ));
+
+    const downloads = await db
+      .select()
+      .from(documentDownloads)
+      .where(and(
+        eq(documentDownloads.documentId, documentId),
+        gte(documentDownloads.createdAt, start)
       ));
 
     const dailyMap = new Map<string, number>();
@@ -269,6 +294,23 @@ class DatabaseStorage implements IStorage {
       }
     });
 
+    const recentViews = views
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
+      .slice(0, 50)
+      .map(v => ({
+        email: v.viewerEmail,
+        date: v.createdAt?.toISOString() || '',
+        type: 'view' as const,
+      }));
+
+    const recentDownloads = downloads
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
+      .slice(0, 50)
+      .map(d => ({
+        email: d.viewerEmail,
+        date: d.createdAt?.toISOString() || '',
+      }));
+
     return {
       totalViews: doc.viewCount,
       uniqueViews: doc.uniqueViewCount,
@@ -276,6 +318,8 @@ class DatabaseStorage implements IStorage {
       dailyViews: Array.from(dailyMap.entries()).map(([date, views]) => ({ date, views })).sort((a, b) => a.date.localeCompare(b.date)),
       pageViews: Array.from(pageMap.entries()).map(([page, views]) => ({ page, views })).sort((a, b) => a.page - b.page),
       countries: Array.from(countryMap.entries()).map(([country, views]) => ({ country, views })).sort((a, b) => b.views - a.views),
+      recentViews,
+      recentDownloads,
     };
   }
 
