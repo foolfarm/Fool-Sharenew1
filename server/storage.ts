@@ -263,7 +263,8 @@ class DatabaseStorage implements IStorage {
       .from(documentViews)
       .where(and(
         eq(documentViews.documentId, documentId),
-        gte(documentViews.createdAt, start)
+        gte(documentViews.createdAt, start),
+        lte(documentViews.createdAt, end)
       ));
 
     const downloads = await db
@@ -271,7 +272,8 @@ class DatabaseStorage implements IStorage {
       .from(documentDownloads)
       .where(and(
         eq(documentDownloads.documentId, documentId),
-        gte(documentDownloads.createdAt, start)
+        gte(documentDownloads.createdAt, start),
+        lte(documentDownloads.createdAt, end)
       ));
 
     const dailyMap = new Map<string, number>();
