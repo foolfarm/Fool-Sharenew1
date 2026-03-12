@@ -1329,8 +1329,8 @@ export default function DocumentViewPage() {
     );
   }
 
-  // Show NDA acceptance screen if required and not yet accepted
-  if (document.requiresNda && !ndaToken && !isOwner) {
+  // Show NDA acceptance screen if required and not yet accepted (only when signature is not required)
+  if (document.requiresNda && !document.requiresSignature && !ndaToken && !isOwner) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-background/95 backdrop-blur-sm">
