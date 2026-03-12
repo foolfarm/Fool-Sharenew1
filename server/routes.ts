@@ -136,9 +136,9 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
       docSettings.visibility = folder.visibility;
       docSettings.accessPassword = folder.accessPassword;
       docSettings.allowedEmails = folder.allowedEmails;
-      if (folder.requiresNda) docSettings.requiresNda = true;
-      if (folder.requiresSignature) docSettings.requiresSignature = true;
-      // Use folder's NDA text/document/signatureFields as fallback when document enables NDA but has no custom text
+      // Document's own requiresNda/requiresSignature take priority.
+      // Only use folder NDA text/document/signatureFields as fallback content
+      // when the document has NDA or signature enabled but lacks its own content.
       if (docSettings.requiresNda && !docSettings.ndaText && folder.ndaText) {
         docSettings.ndaText = folder.ndaText;
       }
@@ -1604,15 +1604,6 @@ export async function registerRoutes(
           }
         }
 
-        if (effectiveSettings.requiresNda) {
-          const token = req.query.token as string | undefined;
-          if (!(await verifyNdaToken(token, req.params.shareId))) {
-            return res.status(403).json({ error: "NDA acceptance required" });
-          }
-        } else {
-          await storage.incrementViewCount(req.params.shareId);
-        }
-
         if (effectiveSettings.requiresSignature) {
           const signerEmail = req.query.signerEmail as string;
           if (!signerEmail) {
@@ -1622,6 +1613,14 @@ export async function registerRoutes(
           if (!signatureRecord || signatureRecord.status !== "completed") {
             return res.status(403).json({ error: "Signature required to view this document" });
           }
+          await storage.incrementViewCount(req.params.shareId);
+        } else if (effectiveSettings.requiresNda) {
+          const token = req.query.token as string | undefined;
+          if (!(await verifyNdaToken(token, req.params.shareId))) {
+            return res.status(403).json({ error: "NDA acceptance required" });
+          }
+        } else {
+          await storage.incrementViewCount(req.params.shareId);
         }
       }
 
@@ -1678,13 +1677,6 @@ export async function registerRoutes(
           }
         }
 
-        if (effectiveSettings.requiresNda) {
-          const token = req.query.token as string | undefined;
-          if (!(await verifyNdaToken(token, req.params.shareId))) {
-            return res.status(403).json({ error: "NDA acceptance required" });
-          }
-        }
-
         if (effectiveSettings.requiresSignature) {
           const signerEmail = req.query.signerEmail as string;
           if (!signerEmail) {
@@ -1693,6 +1685,11 @@ export async function registerRoutes(
           const signatureRecord = await storage.getSignatureRecord(req.params.shareId, signerEmail);
           if (!signatureRecord || signatureRecord.status !== "completed") {
             return res.status(403).json({ error: "Signature required to download this document" });
+          }
+        } else if (effectiveSettings.requiresNda) {
+          const token = req.query.token as string | undefined;
+          if (!(await verifyNdaToken(token, req.params.shareId))) {
+            return res.status(403).json({ error: "NDA acceptance required" });
           }
         }
       }
