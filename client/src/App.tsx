@@ -69,8 +69,8 @@ function Router() {
       <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route path="/streamsafer" component={StreamSaferPage} />
       <Route path="/contattaci" component={ContattaciPage} />
-      <Route path="/progetti" component={ProgettiPage} />
-      <Route path="/ma-marketplace" component={MaMarketplacePage} />
+      <ProtectedRoute path="/progetti" component={ProgettiPage} />
+      <ProtectedRoute path="/ma-marketplace" component={MaMarketplacePage} />
       <Route path="/faq" component={FaqPage} />
       <Route component={NotFound} />
     </Switch>

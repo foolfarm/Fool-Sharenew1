@@ -96,6 +96,8 @@ import {
   Handshake,
   FolderInput,
   Upload,
+  Store,
+  ChevronDown,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -814,6 +816,27 @@ export default function DashboardPage() {
             )}
 
             <div className="flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    data-testid="button-marketplace"
+                  >
+                    <Store className="w-4 h-4 sm:mr-1.5" />
+                    <span className="hidden sm:inline">Marketplace</span>
+                    <ChevronDown className="w-3 h-3 ml-1 hidden sm:inline" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => navigate("/progetti")} data-testid="dropdown-progetti-funding">
+                    Progetti in Funding
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/ma-marketplace")} data-testid="dropdown-progetti-vendita">
+                    Progetti in Vendita
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <ThemeToggle />
               <Avatar className="w-8 h-8">
                 <AvatarImage src={user?.profileImageUrl || undefined} />
