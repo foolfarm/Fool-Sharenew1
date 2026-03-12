@@ -301,7 +301,7 @@ export async function registerRoutes(
         mimeType: finalMimeType,
         userId,
         shareId: "",
-        visibility: "public",
+        visibility: "standard",
         folderId: parsed.data.folderId || null,
       };
 

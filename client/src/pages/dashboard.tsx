@@ -305,6 +305,7 @@ export default function DashboardPage() {
         ndaText: data.ndaText,
         ndaDocumentPath: data.ndaDocumentPath,
         signatureFields: data.signatureFields,
+        ndaTemplateFields: data.ndaTemplateFields,
         allowDownload: data.allowDownload,
         allowPrint: data.allowPrint,
         allowIndexing: data.allowIndexing,
