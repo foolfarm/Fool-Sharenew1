@@ -24,6 +24,14 @@ import { documents, folders, projectRooms } from "@shared/schema";
 
 const objectStorageService = new ObjectStorageService();
 
+function getCountryFromRequest(req: any): string | null {
+  return (req.headers["cf-ipcountry"] as string) ||
+    (req.headers["x-vercel-ip-country"] as string) ||
+    (req.headers["x-country"] as string) ||
+    (req.headers["x-appengine-country"] as string) ||
+    null;
+}
+
 const stripe = process.env.STRIPE_SECRET_KEY 
   ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
@@ -1621,8 +1629,9 @@ export async function registerRoutes(
 
         const viewerIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
         const viewerEmail = sessionUser?.email || verifiedSignerEmail || null;
+        const viewerCountry = getCountryFromRequest(req);
         await storage.incrementViewCount(req.params.shareId);
-        storage.recordView(doc.id, viewerIp, undefined, undefined, viewerEmail).catch(err => console.error("Error recording view:", err));
+        storage.recordView(doc.id, viewerIp, viewerCountry || undefined, undefined, viewerEmail).catch(err => console.error("Error recording view:", err));
       }
 
       if (!effectiveSettings.allowIndexing) {
@@ -1699,8 +1708,9 @@ export async function registerRoutes(
 
       const viewerIpDl = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
       const viewerEmailDl = sessionUser?.email || verifiedSignerEmailDl || null;
+      const dlCountry = getCountryFromRequest(req);
       await storage.incrementDownloadCount(req.params.shareId);
-      storage.recordDownload(doc.id, viewerIpDl, undefined, viewerEmailDl).catch(err => console.error("Error recording download:", err));
+      storage.recordDownload(doc.id, viewerIpDl, dlCountry || undefined, viewerEmailDl).catch(err => console.error("Error recording download:", err));
 
       const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
       res.redirect(signedUrl);
