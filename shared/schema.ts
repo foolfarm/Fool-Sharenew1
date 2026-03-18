@@ -352,6 +352,7 @@ export const projectCommitments = pgTable("project_commitments", {
   projectRoomId: varchar("project_room_id").notNull().references(() => projectRooms.id, { onDelete: "cascade" }),
   investorName: text("investor_name").notNull(),
   investorEmail: text("investor_email").notNull(),
+  userId: varchar("user_id"),
   amount: integer("amount").notNull(), // in cents
   note: text("note"),
   status: text("status").notNull().default("interested"), // interested, soft_committed, confirmed, cancelled

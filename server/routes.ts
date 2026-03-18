@@ -3575,20 +3575,27 @@ export async function registerRoutes(
       
       const isOwner = !!(req.user && (req.user as any).id === room.userId);
       const viewerEmail = req.user ? (req.user as any).email : null;
+      const viewerUserId = req.user ? (req.user as any).id : null;
       let visibleCommitments: any[] = [];
       if (room.showCommitments) {
         visibleCommitments = allCommitments
           .filter(c => c.displayPreference !== "founder_only" && c.status !== "cancelled")
-          .map(c => ({
-            id: c.id,
-            investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
-            amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
-            status: c.status,
-            cancellationReason: isOwner ? c.cancellationReason : undefined,
-            isOwnCommitment: !!(viewerEmail && c.investorEmail.toLowerCase() === viewerEmail.toLowerCase()),
-            cancellationToken: (viewerEmail && c.investorEmail.toLowerCase() === viewerEmail.toLowerCase()) ? c.cancellationToken : undefined,
-            createdAt: c.createdAt,
-          }));
+          .map(c => {
+            const isOwn = !!(
+              (viewerUserId && c.userId && c.userId === viewerUserId) ||
+              (viewerEmail && c.investorEmail.toLowerCase() === viewerEmail.toLowerCase())
+            );
+            return {
+              id: c.id,
+              investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
+              amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
+              status: c.status,
+              cancellationReason: isOwner ? c.cancellationReason : undefined,
+              isOwnCommitment: isOwn,
+              cancellationToken: isOwn ? c.cancellationToken : undefined,
+              createdAt: c.createdAt,
+            };
+          });
       }
 
       const dbTeamMembers = await storage.getTeamMembersByProjectId(room.id);
@@ -4063,6 +4070,10 @@ export async function registerRoutes(
       }
 
       const commitment = await storage.createCommitment(data);
+
+      if (req.user) {
+        await db.update(projectCommitments).set({ userId: (req.user as any).id }).where(eq(projectCommitments.id, commitment.id));
+      }
 
       if (matchedBroker) {
         await db.update(projectCommitments).set({ brokerId: matchedBroker.id, brokerCode: refCode }).where(eq(projectCommitments.id, commitment.id));
