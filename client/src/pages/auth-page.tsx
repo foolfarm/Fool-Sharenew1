@@ -460,7 +460,11 @@ export default function AuthPage() {
                             data-testid="checkbox-accept-disclaimer"
                           />
                           <label htmlFor="accept-disclaimer" className="text-xs leading-relaxed cursor-pointer">
-                            Ho letto e accetto i termini di utilizzo, il disclaimer e l'informativa sul trattamento dei dati personali di FoolShare.
+                            Ho letto e accetto i{" "}
+                            <a href="/termini" target="_blank" className="underline hover:text-foreground">Termini di Servizio</a>,
+                            il disclaimer e l'{" "}
+                            <a href="/privacy" target="_blank" className="underline hover:text-foreground">Informativa sulla Privacy</a>{" "}
+                            di FoolShare.
                           </label>
                         </div>
                       </div>

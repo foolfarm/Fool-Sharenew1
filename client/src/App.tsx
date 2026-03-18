@@ -25,8 +25,11 @@ import ContattaciPage from "@/pages/contattaci";
 import ProgettiPage from "@/pages/progetti";
 import MaMarketplacePage from "@/pages/ma-marketplace";
 import FaqPage from "@/pages/faq";
+import PrivacyPage from "@/pages/privacy";
+import TerminiPage from "@/pages/termini";
 import UtentiPage from "@/pages/utenti";
 import NotFound from "@/pages/not-found";
+import CookieConsent from "@/components/cookie-consent";
 import { AiChatWidget } from "@/components/AiChatWidget";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
@@ -72,6 +75,8 @@ function Router() {
       <ProtectedRoute path="/progetti" component={ProgettiPage} />
       <ProtectedRoute path="/ma-marketplace" component={MaMarketplacePage} />
       <Route path="/faq" component={FaqPage} />
+      <Route path="/privacy" component={PrivacyPage} />
+      <Route path="/termini" component={TerminiPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -86,6 +91,7 @@ function App() {
           <WelcomeWrapper />
           <Router />
           <AiChatWrapper />
+          <CookieConsent />
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>

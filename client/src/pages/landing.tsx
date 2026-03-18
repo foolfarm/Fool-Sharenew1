@@ -1977,10 +1977,10 @@ export default function LandingPage() {
               <h4 className="font-semibold text-sm mb-3">Legale</h4>
               <ul className="space-y-2">
                 <li>
-                  <span className="text-sm text-muted-foreground">Privacy</span>
+                  <Link href="/privacy" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-privacy">Privacy</Link>
                 </li>
                 <li>
-                  <span className="text-sm text-muted-foreground">Termini</span>
+                  <Link href="/termini" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-termini">Termini</Link>
                 </li>
               </ul>
             </div>
