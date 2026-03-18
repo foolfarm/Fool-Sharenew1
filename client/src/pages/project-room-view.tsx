@@ -590,7 +590,7 @@ export default function ProjectRoomViewPage() {
       setCancelSuccess(true);
       setCancelReason("");
       queryClient.invalidateQueries({ queryKey: ["/api/project-rooms/share", shareId] });
-      toast({ title: "Commitment cancellato", description: "Il tuo soft commitment è stato cancellato con successo." });
+      toast({ title: "Commitment cancellato", description: "Il tuo commitment è stato cancellato con successo." });
     },
     onError: (error: any) => {
       toast({ title: "Errore", description: error.message || "Impossibile cancellare il commitment", variant: "destructive" });
@@ -614,7 +614,7 @@ export default function ProjectRoomViewPage() {
     onSuccess: () => {
       setModifySuccess(true);
       queryClient.invalidateQueries({ queryKey: ["/api/project-rooms/share", shareId] });
-      toast({ title: "Commitment aggiornato", description: "L'importo del tuo soft commitment è stato aggiornato." });
+      toast({ title: "Commitment aggiornato", description: "L'importo del tuo commitment è stato aggiornato." });
     },
     onError: (error: any) => {
       toast({ title: "Errore", description: error.message || "Impossibile modificare il commitment", variant: "destructive" });
@@ -653,7 +653,7 @@ export default function ProjectRoomViewPage() {
 
   const handleSubmitCommitment = () => {
     if (isDeadlineExpired) {
-      toast({ title: "Deadline scaduta", description: "Il termine per i soft commitment è scaduto.", variant: "destructive" });
+      toast({ title: "Deadline scaduta", description: "Il termine per i commitment è scaduto.", variant: "destructive" });
       return;
     }
     if (!authUser) {
@@ -1115,9 +1115,9 @@ export default function ProjectRoomViewPage() {
     <AlertDialog open={confirmCommitOpen} onOpenChange={setConfirmCommitOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle data-testid="text-confirm-commit-title">Conferma Soft Commitment</AlertDialogTitle>
+          <AlertDialogTitle data-testid="text-confirm-commit-title">Conferma Commitment</AlertDialogTitle>
           <AlertDialogDescription data-testid="text-confirm-commit-description">
-            Confermi che vuoi effettuare un soft commitment per questo progetto?
+            Confermi il tuo commitment per questo progetto?
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -1145,8 +1145,8 @@ export default function ProjectRoomViewPage() {
           <DialogTitle>{cancelSuccess ? "Commitment cancellato" : "Cancella il tuo commitment"}</DialogTitle>
           <DialogDescription>
             {cancelSuccess
-              ? "Il tuo soft commitment è stato cancellato con successo."
-              : "Stai per cancellare il tuo soft commitment. Per favore, indica il motivo della cancellazione."}
+              ? "Il tuo commitment è stato cancellato con successo."
+              : "Stai per cancellare il tuo commitment. Per favore, indica il motivo della cancellazione."}
           </DialogDescription>
         </DialogHeader>
         {!cancelSuccess ? (
@@ -1211,8 +1211,8 @@ export default function ProjectRoomViewPage() {
           <DialogTitle>{modifySuccess ? "Commitment aggiornato" : "Modifica il tuo commitment"}</DialogTitle>
           <DialogDescription>
             {modifySuccess
-              ? "L'importo del tuo soft commitment è stato aggiornato con successo."
-              : "Inserisci il nuovo importo per il tuo soft commitment."}
+              ? "L'importo del tuo commitment è stato aggiornato con successo."
+              : "Inserisci il nuovo importo per il tuo commitment."}
           </DialogDescription>
         </DialogHeader>
         {!modifySuccess ? (
@@ -1925,13 +1925,13 @@ export default function ProjectRoomViewPage() {
                             {timeLeft.expired ? (
                               <div className="flex items-center gap-2 text-destructive">
                                 <Clock className="w-4 h-4" />
-                                <span className="text-sm font-medium">Soft commitment chiusi</span>
+                                <span className="text-sm font-medium">Commitment chiusi</span>
                               </div>
                             ) : (
                               <div>
                                 <div className="flex items-center gap-2 text-muted-foreground mb-2">
                                   <Clock className="w-4 h-4" />
-                                  <span className="text-sm font-medium">Scadenza soft commitment</span>
+                                  <span className="text-sm font-medium">Scadenza commitment</span>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
                                   {[
