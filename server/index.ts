@@ -68,7 +68,7 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
-        connectSrc: ["'self'", "https://api.stripe.com", "https://appleid.apple.com", "wss:", "ws:"],
+        connectSrc: ["'self'", "https://api.stripe.com", "https://appleid.apple.com", "https://storage.googleapis.com", "https://*.storage.googleapis.com", "wss:", "ws:"],
         frameSrc: ["'self'", "https://js.stripe.com", "https://appleid.apple.com", "https://www.youtube.com", "https://youtube.com", "https://www.youtube-nocookie.com", "https://player.vimeo.com"],
         objectSrc: ["'none'"],
         ...(process.env.NODE_ENV === "production" ? { upgradeInsecureRequests: [] } : {}),

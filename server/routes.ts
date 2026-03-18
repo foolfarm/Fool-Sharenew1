@@ -1733,7 +1733,16 @@ export async function registerRoutes(
         ).limit(1);
         if (rooms.length > 0) {
           const signedUrl = await objectStorageService.getSignedReadUrl(doc.objectPath, 3600);
-          return res.redirect(signedUrl);
+          try {
+            const pdfResp = await fetch(signedUrl);
+            if (!pdfResp.ok) return res.redirect(signedUrl);
+            res.setHeader("Content-Type", pdfResp.headers.get("content-type") || "application/pdf");
+            res.setHeader("Cache-Control", "private, max-age=3600");
+            const arrayBuf = await pdfResp.arrayBuffer();
+            return res.send(Buffer.from(arrayBuf));
+          } catch {
+            return res.redirect(signedUrl);
+          }
         }
       }
 
