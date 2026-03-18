@@ -3588,7 +3588,7 @@ export async function registerRoutes(
             );
             return {
               id: c.id,
-              investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
+              investorName: (c.displayPreference === "full_name" || isOwner) ? c.investorName : "Anonymous Investor",
               amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
               status: c.status,
               cancellationReason: isOwner ? c.cancellationReason : undefined,
@@ -4070,7 +4070,7 @@ export async function registerRoutes(
       if (req.user && (req.user as any).email) {
         bodyData.investorEmail = (req.user as any).email;
       }
-      if (!room.allowDisplayPreference) {
+      if (!room.allowDisplayPreference || !bodyData.displayPreference) {
         bodyData.displayPreference = "full_name";
       }
       const data = insertProjectCommitmentSchema.parse(bodyData);

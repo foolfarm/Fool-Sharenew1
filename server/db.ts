@@ -25,6 +25,7 @@ export async function runStartupMigrations() {
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS color_theme text NOT NULL DEFAULT 'default'",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS funding_objective_title text",
       "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone varchar",
+      "UPDATE project_commitments SET display_preference = 'full_name' WHERE display_preference = 'anonymous'",
     ];
     for (const sql of migrations) {
       await client.query(sql);
