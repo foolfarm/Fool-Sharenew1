@@ -339,6 +339,7 @@ export const projectRooms = pgTable("project_rooms", {
   commitmentVisibility: text("commitment_visibility").notNull().default("amount_only"), // full, amount_only, hidden
   allowDisplayPreference: boolean("allow_display_preference").notNull().default(true),
   allowCommitmentSelfManage: boolean("allow_commitment_self_manage").notNull().default(true),
+  colorTheme: text("color_theme").notNull().default("default"),
   requiresNda: boolean("requires_nda").notNull().default(false),
   requiresSignature: boolean("requires_signature").notNull().default(false),
   ndaText: text("nda_text"),

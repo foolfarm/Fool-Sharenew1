@@ -3637,6 +3637,7 @@ export async function registerRoutes(
         commitmentVisibility: room.commitmentVisibility,
         allowDisplayPreference: room.allowDisplayPreference,
         allowCommitmentSelfManage: room.allowCommitmentSelfManage,
+        colorTheme: room.colorTheme || "default",
         requiresNda: room.requiresNda,
         requiresSignature: room.requiresSignature,
         ndaText: room.ndaText,
@@ -3828,17 +3829,24 @@ export async function registerRoutes(
         "targetRaise", "instrument", "valuationType", "valuation", 
         "capDiscount", "minTicket", "maxTicket", "useOfFunds",
         "visibility", "accessPassword", "allowedEmails", "folderId",
-        "showCommitments", "commitmentVisibility", "status",
+        "showCommitments", "commitmentVisibility", "allowDisplayPreference", "allowCommitmentSelfManage",
+        "colorTheme", "status",
         "requiresNda", "requiresSignature", "ndaText",
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
         "pitchDeckId", "youtubeUrl", "videoLinks", "commitmentDeadline"
       ];
+      
       const updateData: Record<string, any> = {};
       for (const key of allowedFields) {
         if (key in req.body) {
           updateData[key] = req.body[key];
         }
+      }
+      
+      const validThemes = ["default", "midnight", "ocean", "forest", "sunset", "lavender", "rose", "slate", "gold", "teal"];
+      if (updateData.colorTheme && !validThemes.includes(updateData.colorTheme)) {
+        updateData.colorTheme = "default";
       }
 
       if (updateData.videoLinks) {

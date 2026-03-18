@@ -277,6 +277,94 @@ function PitchDeckViewer({ pdfUrl }: { pdfUrl: string }) {
   );
 }
 
+const PROJECT_THEMES: Record<string, {
+  bg: string;
+  heroBg: string;
+  heroGradient: string;
+  cardBg: string;
+  cardBorder: string;
+  text: string;
+  textMuted: string;
+  accent: string;
+  accentText: string;
+  badgeBg: string;
+  badgeText: string;
+  progressBg: string;
+  progressFill: string;
+  inputBg: string;
+  inputBorder: string;
+  borderColor: string;
+}> = {
+  default: {
+    bg: "", heroBg: "", heroGradient: "", cardBg: "", cardBorder: "", text: "", textMuted: "",
+    accent: "", accentText: "", badgeBg: "", badgeText: "", progressBg: "", progressFill: "",
+    inputBg: "", inputBorder: "", borderColor: "",
+  },
+  midnight: {
+    bg: "bg-zinc-950", heroBg: "bg-zinc-900", heroGradient: "from-blue-500/10 via-zinc-900 to-zinc-950",
+    cardBg: "bg-zinc-900", cardBorder: "border-zinc-800", text: "text-zinc-100", textMuted: "text-zinc-400",
+    accent: "bg-blue-600 hover:bg-blue-700", accentText: "text-white", badgeBg: "bg-zinc-800", badgeText: "text-zinc-300",
+    progressBg: "bg-zinc-800", progressFill: "[&>div]:bg-blue-500", inputBg: "bg-zinc-800", inputBorder: "border-zinc-700",
+    borderColor: "border-zinc-800",
+  },
+  ocean: {
+    bg: "bg-blue-50", heroBg: "bg-blue-100/50", heroGradient: "from-blue-200/40 via-blue-50 to-blue-50",
+    cardBg: "bg-white", cardBorder: "border-blue-200", text: "text-blue-950", textMuted: "text-blue-600",
+    accent: "bg-blue-600 hover:bg-blue-700", accentText: "text-white", badgeBg: "bg-blue-100", badgeText: "text-blue-700",
+    progressBg: "bg-blue-100", progressFill: "[&>div]:bg-blue-600", inputBg: "bg-white", inputBorder: "border-blue-200",
+    borderColor: "border-blue-200",
+  },
+  forest: {
+    bg: "bg-emerald-50", heroBg: "bg-emerald-100/50", heroGradient: "from-emerald-200/40 via-emerald-50 to-emerald-50",
+    cardBg: "bg-white", cardBorder: "border-emerald-200", text: "text-emerald-950", textMuted: "text-emerald-600",
+    accent: "bg-emerald-600 hover:bg-emerald-700", accentText: "text-white", badgeBg: "bg-emerald-100", badgeText: "text-emerald-700",
+    progressBg: "bg-emerald-100", progressFill: "[&>div]:bg-emerald-600", inputBg: "bg-white", inputBorder: "border-emerald-200",
+    borderColor: "border-emerald-200",
+  },
+  sunset: {
+    bg: "bg-orange-50", heroBg: "bg-orange-100/50", heroGradient: "from-orange-200/40 via-orange-50 to-orange-50",
+    cardBg: "bg-white", cardBorder: "border-orange-200", text: "text-orange-950", textMuted: "text-orange-600",
+    accent: "bg-orange-500 hover:bg-orange-600", accentText: "text-white", badgeBg: "bg-orange-100", badgeText: "text-orange-700",
+    progressBg: "bg-orange-100", progressFill: "[&>div]:bg-orange-500", inputBg: "bg-white", inputBorder: "border-orange-200",
+    borderColor: "border-orange-200",
+  },
+  lavender: {
+    bg: "bg-purple-50", heroBg: "bg-purple-100/50", heroGradient: "from-purple-200/40 via-purple-50 to-purple-50",
+    cardBg: "bg-white", cardBorder: "border-purple-200", text: "text-purple-950", textMuted: "text-purple-600",
+    accent: "bg-purple-600 hover:bg-purple-700", accentText: "text-white", badgeBg: "bg-purple-100", badgeText: "text-purple-700",
+    progressBg: "bg-purple-100", progressFill: "[&>div]:bg-purple-600", inputBg: "bg-white", inputBorder: "border-purple-200",
+    borderColor: "border-purple-200",
+  },
+  rose: {
+    bg: "bg-rose-50", heroBg: "bg-rose-100/50", heroGradient: "from-rose-200/40 via-rose-50 to-rose-50",
+    cardBg: "bg-white", cardBorder: "border-rose-200", text: "text-rose-950", textMuted: "text-rose-600",
+    accent: "bg-rose-500 hover:bg-rose-600", accentText: "text-white", badgeBg: "bg-rose-100", badgeText: "text-rose-700",
+    progressBg: "bg-rose-100", progressFill: "[&>div]:bg-rose-500", inputBg: "bg-white", inputBorder: "border-rose-200",
+    borderColor: "border-rose-200",
+  },
+  slate: {
+    bg: "bg-slate-100", heroBg: "bg-slate-200/50", heroGradient: "from-slate-300/40 via-slate-100 to-slate-100",
+    cardBg: "bg-white", cardBorder: "border-slate-300", text: "text-slate-900", textMuted: "text-slate-500",
+    accent: "bg-slate-700 hover:bg-slate-800", accentText: "text-white", badgeBg: "bg-slate-200", badgeText: "text-slate-700",
+    progressBg: "bg-slate-200", progressFill: "[&>div]:bg-slate-700", inputBg: "bg-white", inputBorder: "border-slate-300",
+    borderColor: "border-slate-300",
+  },
+  gold: {
+    bg: "bg-amber-50", heroBg: "bg-amber-100/50", heroGradient: "from-amber-200/40 via-amber-50 to-amber-50",
+    cardBg: "bg-white", cardBorder: "border-amber-200", text: "text-amber-950", textMuted: "text-amber-600",
+    accent: "bg-amber-600 hover:bg-amber-700", accentText: "text-white", badgeBg: "bg-amber-100", badgeText: "text-amber-700",
+    progressBg: "bg-amber-100", progressFill: "[&>div]:bg-amber-600", inputBg: "bg-white", inputBorder: "border-amber-200",
+    borderColor: "border-amber-200",
+  },
+  teal: {
+    bg: "bg-teal-50", heroBg: "bg-teal-100/50", heroGradient: "from-teal-200/40 via-teal-50 to-teal-50",
+    cardBg: "bg-white", cardBorder: "border-teal-200", text: "text-teal-950", textMuted: "text-teal-600",
+    accent: "bg-teal-600 hover:bg-teal-700", accentText: "text-white", badgeBg: "bg-teal-100", badgeText: "text-teal-700",
+    progressBg: "bg-teal-100", progressFill: "[&>div]:bg-teal-600", inputBg: "bg-white", inputBorder: "border-teal-200",
+    borderColor: "border-teal-200",
+  },
+};
+
 interface PublicProjectRoom {
   id: string;
   name: string;
@@ -310,6 +398,7 @@ interface PublicProjectRoom {
   commitmentVisibility: string;
   allowDisplayPreference: boolean;
   allowCommitmentSelfManage: boolean;
+  colorTheme: string;
   status: string;
   ownerName: string;
   folder: { id: string; name: string; requiresNda: boolean; requiresSignature: boolean; shareId: string } | null;
@@ -885,6 +974,9 @@ export default function ProjectRoomViewPage() {
     acquihire: "Acqui-hire",
   };
 
+  const theme = PROJECT_THEMES[room.colorTheme] || PROJECT_THEMES.default;
+  const isThemed = !!(room.colorTheme && room.colorTheme !== "default");
+
   const parsedAssets = (() => {
     if (!room.assets) return null;
     try {
@@ -913,7 +1005,7 @@ export default function ProjectRoomViewPage() {
     <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
       {authUser && (
         <DialogTrigger asChild>
-          <Button size="sm" data-testid="button-interested" disabled={isDeadlineExpired}>
+          <Button size="sm" className={isThemed ? `${theme.accent} ${theme.accentText}` : ""} data-testid="button-interested" disabled={isDeadlineExpired}>
             <DollarSign className="w-4 h-4 mr-1" />
             I'm Interested
           </Button>
@@ -1152,12 +1244,12 @@ export default function ProjectRoomViewPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={`min-h-screen ${isThemed ? theme.bg + " " + theme.text : "bg-background"}`}>
       {cancelDialog}
       {modifyDialog}
 
-      <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-b from-primary/[0.04] via-background to-background">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.08] via-transparent to-transparent pointer-events-none" />
+      <div className={`relative overflow-hidden border-b ${isThemed ? theme.borderColor : "border-border/40"} ${isThemed ? `bg-gradient-to-b ${theme.heroGradient}` : "bg-gradient-to-b from-primary/[0.04] via-background to-background"}`}>
+        {!isThemed && <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.08] via-transparent to-transparent pointer-events-none" />}
         <div className="max-w-6xl mx-auto px-6 pt-12 pb-10 relative z-10">
           <div className="absolute top-4 right-4 z-20">
             <DropdownMenu>
@@ -1803,7 +1895,7 @@ export default function ProjectRoomViewPage() {
                           </p>
                           <span className="text-sm font-semibold" data-testid="text-progress-pct">{progressPct}%</span>
                         </div>
-                        <Progress value={progressPct} className="h-2" data-testid="progress-funding" />
+                        <Progress value={progressPct} className={`h-2 ${isThemed ? `${theme.progressBg} ${theme.progressFill}` : ""}`} data-testid="progress-funding" />
                         {room.commitmentDeadline && timeLeft && (
                           <div className="mt-4" data-testid="section-deadline-countdown">
                             {timeLeft.expired ? (
@@ -2221,9 +2313,9 @@ export default function ProjectRoomViewPage() {
 
           <aside className="w-[300px] shrink-0 hidden lg:block" data-testid="sidebar">
             <div className="sticky top-6 z-50 space-y-4">
-              <Card data-testid="sidebar-company-card">
+              <Card className={isThemed ? `${theme.cardBg} ${theme.cardBorder}` : ""} data-testid="sidebar-company-card">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                  <CardTitle className={`text-sm font-semibold flex items-center gap-1.5 ${isThemed ? theme.text : ""}`}>
                     <Building2 className="w-4 h-4" />
                     Company
                   </CardTitle>

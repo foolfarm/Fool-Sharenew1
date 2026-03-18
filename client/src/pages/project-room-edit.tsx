@@ -1186,6 +1186,7 @@ export default function ProjectRoomEditPage() {
   const [showCommitments, setShowCommitments] = useState(true);
   const [allowDisplayPreference, setAllowDisplayPreference] = useState(true);
   const [allowCommitmentSelfManage, setAllowCommitmentSelfManage] = useState(true);
+  const [colorTheme, setColorTheme] = useState("default");
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
   const [projectType, setProjectType] = useState(typeFromUrl === "ma" ? "ma" : "funding");
@@ -1282,6 +1283,7 @@ export default function ProjectRoomEditPage() {
       setShowCommitments(room.showCommitments ?? true);
       setAllowDisplayPreference(room.allowDisplayPreference ?? true);
       setAllowCommitmentSelfManage(room.allowCommitmentSelfManage ?? true);
+      setColorTheme(room.colorTheme || "default");
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
       setProblem(room.problem || "");
@@ -1386,6 +1388,7 @@ export default function ProjectRoomEditPage() {
         commitmentVisibility,
         allowDisplayPreference,
         allowCommitmentSelfManage,
+        colorTheme,
         requiresNda,
         requiresSignature,
         ndaText: ndaText || null,
@@ -3069,6 +3072,47 @@ export default function ProjectRoomEditPage() {
                       />
                     </div>
                   )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tema Colore</CardTitle>
+                  <CardDescription>Scegli il tema cromatico della pagina pubblica del progetto.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-5 gap-3">
+                    {[
+                      { id: "default", label: "Default", bg: "bg-white dark:bg-zinc-900", accent: "bg-zinc-900 dark:bg-white", border: "border-zinc-300 dark:border-zinc-600" },
+                      { id: "midnight", label: "Midnight", bg: "bg-zinc-950", accent: "bg-white", border: "border-zinc-700" },
+                      { id: "ocean", label: "Oceano", bg: "bg-blue-50", accent: "bg-blue-600", border: "border-blue-200" },
+                      { id: "forest", label: "Foresta", bg: "bg-emerald-50", accent: "bg-emerald-600", border: "border-emerald-200" },
+                      { id: "sunset", label: "Tramonto", bg: "bg-orange-50", accent: "bg-orange-500", border: "border-orange-200" },
+                      { id: "lavender", label: "Lavanda", bg: "bg-purple-50", accent: "bg-purple-600", border: "border-purple-200" },
+                      { id: "rose", label: "Rosa", bg: "bg-rose-50", accent: "bg-rose-500", border: "border-rose-200" },
+                      { id: "slate", label: "Ardesia", bg: "bg-slate-100", accent: "bg-slate-700", border: "border-slate-300" },
+                      { id: "gold", label: "Oro", bg: "bg-amber-50", accent: "bg-amber-600", border: "border-amber-200" },
+                      { id: "teal", label: "Petrolio", bg: "bg-teal-50", accent: "bg-teal-600", border: "border-teal-200" },
+                    ].map((theme) => (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setColorTheme(theme.id)}
+                        className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
+                          colorTheme === theme.id
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "border-transparent hover:border-muted-foreground/20"
+                        }`}
+                        data-testid={`button-theme-${theme.id}`}
+                      >
+                        <div className={`w-full aspect-[4/3] rounded-md ${theme.bg} ${theme.border} border relative overflow-hidden`}>
+                          <div className={`absolute bottom-0 left-0 right-0 h-1.5 ${theme.accent}`} />
+                          <div className={`absolute top-2 left-2 w-3 h-3 rounded-full ${theme.accent}`} />
+                        </div>
+                        <span className="text-xs font-medium">{theme.label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
 
