@@ -4044,9 +4044,9 @@ export async function registerRoutes(
     }
   });
 
-  // Submit a commitment (public, no auth required)
   app.post("/api/project-rooms/:shareId/commit", async (req, res) => {
     try {
+      if (!req.user) return res.status(401).json({ error: "Devi essere autenticato per esprimere interesse" });
       const room = await storage.getProjectRoomByShareId(req.params.shareId);
       if (!room) return res.status(404).json({ error: "Project room not found" });
       if (room.status !== "active") return res.status(400).json({ error: "Project room is not accepting commitments" });

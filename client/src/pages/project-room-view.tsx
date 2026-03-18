@@ -346,7 +346,6 @@ export default function ProjectRoomViewPage() {
   const [commitDialogOpen, setCommitDialogOpen] = useState(false);
   const [investorName, setInvestorName] = useState("");
   const { user: authUser } = useAuth();
-  const [investorEmail, setInvestorEmail] = useState(authUser?.email || "");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [displayPreference, setDisplayPreference] = useState("anonymous");
@@ -445,12 +444,6 @@ export default function ProjectRoomViewPage() {
   }, [room?.commitmentDeadline]);
 
   useEffect(() => {
-    if (authUser?.email && !investorEmail) {
-      setInvestorEmail(authUser.email);
-    }
-  }, [authUser?.email]);
-
-  useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get("cancel");
     if (token) {
@@ -519,7 +512,7 @@ export default function ProjectRoomViewPage() {
       const amountCents = Math.round(parseFloat(amount) * 100);
       await apiRequest("POST", `/api/project-rooms/${shareId}/commit`, {
         investorName,
-        investorEmail,
+        investorEmail: authUser?.email || "",
         amount: amountCents,
         note: note || undefined,
         displayPreference,
@@ -530,7 +523,6 @@ export default function ProjectRoomViewPage() {
       toast({ title: "Commitment submitted", description: "Thank you for your interest!" });
       setCommitDialogOpen(false);
       setInvestorName("");
-      setInvestorEmail("");
       setAmount("");
       setNote("");
       setDisplayPreference("anonymous");
@@ -548,13 +540,12 @@ export default function ProjectRoomViewPage() {
       toast({ title: "Deadline scaduta", description: "Il termine per i soft commitment è scaduto.", variant: "destructive" });
       return;
     }
-    if (!investorName.trim() || !investorEmail.trim() || !amount.trim()) {
-      toast({ title: "Missing fields", description: "Please fill in all required fields.", variant: "destructive" });
+    if (!authUser) {
+      toast({ title: "Accesso richiesto", description: "Devi essere loggato per esprimere interesse.", variant: "destructive" });
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(investorEmail)) {
-      toast({ title: "Invalid email", description: "Please enter a valid email address.", variant: "destructive" });
+    if (!investorName.trim() || !amount.trim()) {
+      toast({ title: "Campi obbligatori", description: "Compila tutti i campi obbligatori.", variant: "destructive" });
       return;
     }
     const numAmount = parseFloat(amount);
@@ -910,13 +901,21 @@ export default function ProjectRoomViewPage() {
 
   const commitDialog = (
     <>
+    {!authUser && (
+      <Button size="sm" data-testid="button-interested-login" variant="outline" onClick={() => { window.location.href = "/auth"; }}>
+        <DollarSign className="w-4 h-4 mr-1" />
+        Accedi per esprimere interesse
+      </Button>
+    )}
     <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" data-testid="button-interested" disabled={isDeadlineExpired}>
-          <DollarSign className="w-4 h-4 mr-1" />
-          I'm Interested
-        </Button>
-      </DialogTrigger>
+      {authUser && (
+        <DialogTrigger asChild>
+          <Button size="sm" data-testid="button-interested" disabled={isDeadlineExpired}>
+            <DollarSign className="w-4 h-4 mr-1" />
+            I'm Interested
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Express Interest</DialogTitle>
@@ -935,22 +934,7 @@ export default function ProjectRoomViewPage() {
               data-testid="input-investor-name"
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="investorEmail">Email *</Label>
-            <Input
-              id="investorEmail"
-              type="email"
-              value={investorEmail}
-              onChange={(e) => !authUser && setInvestorEmail(e.target.value)}
-              placeholder="you@example.com"
-              readOnly={!!authUser}
-              className={authUser ? "bg-muted cursor-not-allowed" : ""}
-              data-testid="input-investor-email"
-            />
-            {authUser && (
-              <p className="text-xs text-muted-foreground">Email associata al tuo account</p>
-            )}
-          </div>
+          
           <div className="space-y-1.5">
             <Label htmlFor="amount">Amount ({curr}) *</Label>
             <Input
