@@ -344,6 +344,7 @@ export default function ProjectRoomViewPage() {
   const shareId = params?.shareId;
   const { toast } = useToast();
   const [commitDialogOpen, setCommitDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
   const [investorName, setInvestorName] = useState("");
   const { user: authUser } = useAuth();
   const [amount, setAmount] = useState("");
@@ -1364,6 +1365,58 @@ export default function ProjectRoomViewPage() {
               </CardContent>
             </Card>
           )}
+
+          {isFunding && room.commitments && room.commitments.length > 0 && (
+            <Card className="max-w-3xl mx-auto mt-4 border-border/50" data-testid="section-recent-commitments">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5">
+                    <HandCoins className="w-4 h-4" />
+                    Ultimi interessi
+                  </h3>
+                  <span className="text-xs text-muted-foreground">{room.commitments.length} totali</span>
+                </div>
+                <div className="space-y-2">
+                  {room.commitments
+                    .slice()
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                    .slice(0, 5)
+                    .map((c) => (
+                      <div key={c.id} className="flex items-center justify-between gap-2 rounded-md border p-2.5" data-testid={`recent-commitment-${c.id}`}>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0">
+                            <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">
+                              {c.investorName}
+                              {c.isOwnCommitment && <span className="text-xs text-primary ml-1">(tu)</span>}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {c.amount != null && (
+                            <span className="text-sm font-semibold text-foreground">{fmt(c.amount)}</span>
+                          )}
+                          {getCommitmentStatusBadge(c.status)}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+                {room.commitments.length > 5 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full mt-3 text-primary"
+                    onClick={() => setActiveTab("funding")}
+                    data-testid="button-view-all-commitments"
+                  >
+                    Vedi tutti i {room.commitments.length} interessi →
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 
@@ -1407,7 +1460,7 @@ export default function ProjectRoomViewPage() {
 
         <div className="flex gap-6 items-start">
           <div className="flex-1 min-w-0">
-            <Tabs defaultValue="overview" data-testid="tabs-navigation">
+            <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="tabs-navigation">
               <TabsList className="mb-4" data-testid="tabs-list">
                 <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
                 <TabsTrigger value="details" data-testid="tab-details">Details</TabsTrigger>
