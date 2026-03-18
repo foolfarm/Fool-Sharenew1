@@ -4070,7 +4070,7 @@ export async function registerRoutes(
         bodyData.investorEmail = (req.user as any).email;
       }
       if (!room.allowDisplayPreference) {
-        bodyData.displayPreference = "anonymous";
+        bodyData.displayPreference = "full_name";
       }
       const data = insertProjectCommitmentSchema.parse(bodyData);
 

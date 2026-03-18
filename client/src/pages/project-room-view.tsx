@@ -464,7 +464,7 @@ export default function ProjectRoomViewPage() {
   const { user: authUser } = useAuth();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [displayPreference, setDisplayPreference] = useState("anonymous");
+  const [displayPreference, setDisplayPreference] = useState("full_name");
   const [accessGate, setAccessGate] = useState<"none" | "password" | "email" | "auth" | "nda">("none");
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [gateRoomName, setGateRoomName] = useState("");
@@ -2054,7 +2054,7 @@ export default function ProjectRoomViewPage() {
                     <CardHeader className="flex flex-row items-center justify-between gap-2">
                       <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                         <HandCoins className="w-4 h-4" />
-                        Funding Interests
+                        Investimenti
                         {room.totalCommitments != null && room.totalCommitments > 0 && (
                           <Badge variant="secondary" className="text-xs ml-1">{room.totalCommitments}</Badge>
                         )}
