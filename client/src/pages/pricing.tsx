@@ -91,7 +91,7 @@ export default function PricingPage() {
             Inizia gratis, scegli il piano adatto a te.
           </p>
           <p className="font-semibold" data-testid="text-trial-info">
-            Provalo Subito — 3 GG Gratis
+            Provalo Subito — 7 GG Gratis
           </p>
         </div>
 
@@ -115,7 +115,7 @@ export default function PricingPage() {
                 ))}
               </ul>
               <Button variant="outline" className="w-full" onClick={() => navigate("/dashboard")} data-testid="button-plan-free">
-                {user ? "Vai alla Dashboard" : "Inizia gratis"}
+                {user ? "Vai alla Dashboard" : "Registrati"}
               </Button>
             </CardContent>
           </Card>

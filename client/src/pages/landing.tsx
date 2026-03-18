@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
@@ -12,18 +11,14 @@ import {
   Lock,
   BarChart3,
   LayoutDashboard,
-  PenTool,
   Shield,
   Globe,
   Clock,
   Rocket,
   Send,
-  Eye,
   Zap,
   Menu,
   X,
-  ChevronDown,
-  ExternalLink,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -31,411 +26,11 @@ import { useAuth } from "@/hooks/use-auth";
 
 import heroDashboardImg from "../assets/images/hero-dashboard.png";
 
-function useScrollReveal({
-  threshold = 0.15,
-  delay = 0,
-  direction = "up" as "up" | "left" | "right",
-} = {}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(node);
-        }
-      },
-      { threshold }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [threshold]);
-
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-  const translateMap = {
-    up: isMobile ? "translateY(20px)" : "translateY(40px)",
-    left: isMobile ? "translateY(20px)" : "translateX(-40px)",
-    right: isMobile ? "translateY(20px)" : "translateX(40px)",
-  };
-
-  const style: React.CSSProperties = {
-    opacity: isVisible ? 1 : 0,
-    transform: isVisible ? "translate(0,0)" : translateMap[direction],
-    transition: `opacity 0.7s cubic-bezier(0.16,1,0.3,1) ${delay}ms, transform 0.7s cubic-bezier(0.16,1,0.3,1) ${delay}ms`,
-  };
-
-  return { ref, style, isVisible };
-}
-
-function ScrollReveal({
-  children,
-  delay = 0,
-  direction = "up" as "up" | "left" | "right",
-  threshold = 0.15,
-  className = "",
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  direction?: "up" | "left" | "right";
-  threshold?: number;
-  className?: string;
-}) {
-  const { ref, style } = useScrollReveal({ delay, direction, threshold });
-  return (
-    <div ref={ref} style={style} className={className}>
-      {children}
-    </div>
-  );
-}
-
 function scrollToSection(id: string) {
   const el = document.getElementById(id);
   if (el) {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-}
-
-function AnimatedWord() {
-  const entries = [
-    { prefix: "Condividi i tuoi", word: "documenti" },
-    { prefix: "Condividi i tuoi", word: "pitch deck" },
-    { prefix: "Crea", word: "Data Room" },
-    { prefix: "Raccogli", word: "Capitali" },
-    { prefix: "Condividi i tuoi", word: "contratti" },
-  ];
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-
-  useEffect(() => {
-    let timeout: ReturnType<typeof setTimeout>;
-    const interval = setInterval(() => {
-      setIsAnimating(true);
-      timeout = setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % entries.length);
-        setIsAnimating(false);
-      }, 400);
-    }, 2800);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timeout);
-    };
-  }, []);
-
-  const animationStyle = {
-    transform: isAnimating ? "translateY(-100%)" : "translateY(0)",
-    opacity: isAnimating ? 0 : 1,
-  };
-
-  return (
-    <>
-      <span className="inline-block relative overflow-hidden">
-        <span
-          className="inline-block transition-all duration-400"
-          style={animationStyle}
-        >
-          {entries[currentIndex].prefix}
-        </span>
-      </span>
-      {" "}
-      <br />
-      <span className="inline-block relative overflow-hidden" style={{ minWidth: "200px" }}>
-        <span
-          className="inline-block transition-all duration-400"
-          style={{
-            ...animationStyle,
-            color: "hsl(var(--primary))",
-          }}
-        >
-          {entries[currentIndex].word}
-        </span>
-      </span>
-    </>
-  );
-}
-
-function AnimatedCounter({ target, suffix = "", duration = 2000 }: { target: number; suffix?: string; duration?: number }) {
-  const [count, setCount] = useState(0);
-  const [hasAnimated, setHasAnimated] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !hasAnimated) {
-          setHasAnimated(true);
-          const startTime = Date.now();
-          const animate = () => {
-            const elapsed = Date.now() - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            setCount(Math.floor(eased * target));
-            if (progress < 1) requestAnimationFrame(animate);
-          };
-          requestAnimationFrame(animate);
-        }
-      },
-      { threshold: 0.5 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [target, duration, hasAnimated]);
-
-  return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
-}
-
-function HeroSection({ user, scrollToSection }: { user: any; scrollToSection: (id: string) => void }) {
-  const [heroVisible, setHeroVisible] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setHeroVisible(true), 100);
-    return () => clearTimeout(t);
-  }, []);
-
-  return (
-    <>
-      <section className="relative pt-32 pb-8 px-6 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div
-            className="absolute w-[600px] h-[600px] rounded-full"
-            style={{
-              top: "-200px",
-              right: "-100px",
-              background: "radial-gradient(circle, hsl(var(--primary) / 0.08), transparent 70%)",
-              animation: "heroOrb 20s ease-in-out infinite",
-            }}
-          />
-          <div
-            className="absolute w-[500px] h-[500px] rounded-full"
-            style={{
-              bottom: "-100px",
-              left: "-150px",
-              background: "radial-gradient(circle, hsl(var(--primary) / 0.05), transparent 70%)",
-              animation: "heroOrb 25s ease-in-out 5s infinite reverse",
-            }}
-          />
-          <div
-            className="absolute w-[300px] h-[300px] rounded-full"
-            style={{
-              top: "40%",
-              left: "50%",
-              background: "radial-gradient(circle, hsl(var(--primary) / 0.03), transparent 70%)",
-              animation: "heroOrb 15s ease-in-out 2s infinite",
-            }}
-          />
-        </div>
-
-        <div
-          className="relative max-w-4xl mx-auto text-center"
-          style={{
-            opacity: heroVisible ? 1 : 0,
-            transform: heroVisible ? "translateY(0)" : "translateY(30px)",
-            transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
-          }}
-        >
-          <div
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full border bg-muted/50 text-xs font-medium mb-10"
-            style={{
-              opacity: heroVisible ? 1 : 0,
-              transform: heroVisible ? "translateY(0)" : "translateY(20px)",
-              transition: "all 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s",
-            }}
-          >
-            <Zap className="w-3.5 h-3.5" style={{ color: "hsl(var(--primary))" }} />
-            Provalo gratis per 3 giorni, nessuna carta richiesta
-          </div>
-
-          <h1
-            className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-8"
-            style={{
-              letterSpacing: "-0.04em",
-              opacity: heroVisible ? 1 : 0,
-              transform: heroVisible ? "translateY(0)" : "translateY(20px)",
-              transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s",
-            }}
-          >
-            <AnimatedWord />
-            <br />
-            in modo sicuro
-          </h1>
-
-          <p
-            className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed"
-            style={{
-              opacity: heroVisible ? 1 : 0,
-              transform: heroVisible ? "translateY(0)" : "translateY(20px)",
-              transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s",
-            }}
-          >
-            La piattaforma italiana per data room sicure, NDA digitali e fundraising.
-            Proteggi i tuoi documenti, traccia ogni visualizzazione e gestisci il tuo round di investimento.
-          </p>
-
-          <div
-            className="flex items-center justify-center gap-4 flex-wrap mb-12"
-            style={{
-              opacity: heroVisible ? 1 : 0,
-              transform: heroVisible ? "translateY(0)" : "translateY(20px)",
-              transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s",
-            }}
-          >
-            <Link href={user ? "/dashboard" : "/auth"}>
-              <Button size="lg" className="h-14 px-10 text-base font-semibold rounded-full shadow-lg" data-testid="button-cta-hero">
-                Inizia gratis
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-14 px-10 text-base rounded-full"
-              onClick={() => scrollToSection("funzionalita")}
-              data-testid="button-scopri"
-            >
-              Scopri come funziona
-            </Button>
-          </div>
-
-          <div
-            className="flex items-center justify-center gap-8 flex-wrap text-sm text-muted-foreground"
-            style={{
-              opacity: heroVisible ? 1 : 0,
-              transition: "opacity 0.8s ease 0.8s",
-            }}
-          >
-            <span className="flex items-center gap-1.5" data-testid="text-trust-1">
-              <Shield className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-              Crittografia 256-bit
-            </span>
-            <span className="flex items-center gap-1.5" data-testid="text-trust-2">
-              <Globe className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-              GDPR compliant
-            </span>
-            <span className="flex items-center gap-1.5" data-testid="text-trust-3">
-              <Zap className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-              Setup in 30 secondi
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <section className="relative px-6 pb-20 pt-8">
-        <div className="max-w-5xl mx-auto">
-          <div
-            className="relative"
-            style={{
-              opacity: heroVisible ? 1 : 0,
-              transform: heroVisible ? "translateY(0) scale(1)" : "translateY(40px) scale(0.95)",
-              transition: "all 1s cubic-bezier(0.16, 1, 0.3, 1) 0.7s",
-            }}
-          >
-            <div className="rounded-md border bg-card p-2 sm:p-3 shadow-2xl" style={{ boxShadow: "0 25px 80px -12px hsl(var(--primary) / 0.15), 0 0 0 1px hsl(var(--border))" }}>
-              <img
-                src={heroDashboardImg}
-                alt="FoolShare Dashboard - Condivisione documenti professionale"
-                className="w-full rounded-md"
-                data-testid="img-hero-dashboard"
-              />
-            </div>
-
-            <div
-              className="absolute -top-5 -left-5 px-4 py-3 rounded-md border bg-card shadow-lg hidden lg:flex items-center gap-3"
-              style={{ animation: "heroFloat 6s ease-in-out infinite" }}
-            >
-              <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
-                <Lock className="w-4 h-4" style={{ color: "hsl(var(--primary))" }} />
-              </div>
-              <div>
-                <p className="text-xs font-semibold">NDA Firmato</p>
-                <p className="text-[10px] text-muted-foreground">Accesso autorizzato</p>
-              </div>
-              <div className="w-2 h-2 rounded-full ml-1" style={{ background: "hsl(142 76% 36%)" }} />
-            </div>
-
-            <div
-              className="absolute -bottom-4 -right-4 px-4 py-3 rounded-md border bg-card shadow-lg hidden lg:flex items-center gap-3"
-              style={{ animation: "heroFloat 6s ease-in-out 2s infinite" }}
-            >
-              <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "hsl(142 76% 36% / 0.1)" }}>
-                <BarChart3 className="w-4 h-4" style={{ color: "hsl(142 76% 36%)" }} />
-              </div>
-              <div>
-                <p className="text-xs font-semibold">324 visualizzazioni</p>
-                <p className="text-[10px] text-muted-foreground">+47% questa settimana</p>
-              </div>
-            </div>
-
-            <div
-              className="absolute top-1/2 -right-6 -translate-y-1/2 px-4 py-3 rounded-md border bg-card shadow-lg hidden xl:flex items-center gap-3"
-              style={{ animation: "heroFloat 6s ease-in-out 4s infinite" }}
-            >
-              <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "hsl(38 92% 50% / 0.1)" }}>
-                <Eye className="w-4 h-4" style={{ color: "hsl(38 92% 50%)" }} />
-              </div>
-              <div>
-                <p className="text-xs font-semibold">Nuovo viewer</p>
-                <p className="text-[10px] text-muted-foreground">Milano, Italia</p>
-              </div>
-            </div>
-
-            <div
-              className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-[80%] h-24 rounded-full pointer-events-none"
-              style={{
-                background: "radial-gradient(ellipse, hsl(var(--primary) / 0.12), transparent 70%)",
-                filter: "blur(30px)",
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="py-12 px-6 border-y bg-muted/30">
-        <div className="max-w-5xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div>
-              <p className="text-3xl sm:text-4xl font-bold" style={{ letterSpacing: "-0.03em" }}>
-                <AnimatedCounter target={2500} suffix="+" />
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">Documenti condivisi</p>
-            </div>
-            <div>
-              <p className="text-3xl sm:text-4xl font-bold" style={{ letterSpacing: "-0.03em" }}>
-                <AnimatedCounter target={850} suffix="+" />
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">NDA firmati</p>
-            </div>
-            <div>
-              <p className="text-3xl sm:text-4xl font-bold" style={{ letterSpacing: "-0.03em" }}>
-                <AnimatedCounter target={99} suffix="%" />
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">Uptime garantito</p>
-            </div>
-            <div>
-              <p className="text-3xl sm:text-4xl font-bold" style={{ letterSpacing: "-0.03em" }}>
-                <AnimatedCounter target={50} suffix="+" />
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">Startup attive</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <style>{`
-        @keyframes heroFloat {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-10px); }
-        }
-        @keyframes heroOrb {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          33% { transform: translate(30px, -20px) scale(1.05); }
-          66% { transform: translate(-20px, 15px) scale(0.95); }
-        }
-      `}</style>
-    </>
-  );
 }
 
 export default function LandingPage() {
@@ -448,9 +43,15 @@ export default function LandingPage() {
   const [contactSending, setContactSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(false);
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const { user } = useAuth();
+
+  useEffect(() => {
+    const t = setTimeout(() => setHeroVisible(true), 100);
+    return () => clearTimeout(t);
+  }, []);
 
   const freeFeatures = [
     "Upload 1 documento",
@@ -471,72 +72,28 @@ export default function LandingPage() {
     "Add-on storage disponibili",
   ];
 
-  const trustPoints = [
-    { icon: Shield, title: "256-bit Encryption", description: "Crittografia di livello bancario per tutti i dati e i file." },
-    { icon: Globe, title: "GDPR Compliant", description: "Piena conformita alle normative europee sulla privacy." },
-    { icon: PenTool, title: "Firma Legalmente Vincolante", description: "NDA con valore legale riconosciuto." },
-    { icon: Clock, title: "99.9% Uptime", description: "Infrastruttura affidabile, scalabile e sempre disponibile." },
-  ];
-
   return (
     <div className="min-h-screen bg-background">
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6">
-          <div className="flex items-center justify-between h-16 gap-4">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between h-14">
             <FoolShareLogo size="md" linkTo="/" />
 
-            <div className="hidden md:flex items-center gap-5">
+            <div className="hidden md:flex items-center gap-6">
               <button
-                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                onClick={() => scrollToSection("funzionalita")}
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                data-testid="nav-home"
+                data-testid="nav-funzionalita"
               >
-                Home
+                Funzionalità
               </button>
-              <div className="relative group" data-testid="nav-scopri">
-                <button className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Scopri
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-                <div className="absolute top-full left-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                  <div className="bg-popover border rounded-lg shadow-lg py-2 min-w-[200px]">
-                    <button
-                      onClick={() => scrollToSection("funzionalita")}
-                      className="w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-funzionalita"
-                    >
-                      Funzionalita
-                    </button>
-                    <button
-                      onClick={() => scrollToSection("sicurezza")}
-                      className="w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-sicurezza"
-                    >
-                      Sicurezza
-                    </button>
-                    <button
-                      onClick={() => scrollToSection("prezzi")}
-                      className="w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-prezzi"
-                    >
-                      Prezzi
-                    </button>
-                    <a
-                      href="https://foolfarm.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-foolfarm"
-                    >
-                      Scopri FoolFarm
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <Link href="/utenti" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-community">
-                Community
-              </Link>
+              <button
+                onClick={() => scrollToSection("prezzi")}
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                data-testid="nav-prezzi"
+              >
+                Prezzi
+              </button>
               <Link href="/faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-faq">
                 FAQ
               </Link>
@@ -572,8 +129,7 @@ export default function LandingPage() {
                   </Link>
                   <Link href="/auth">
                     <Button size="sm" data-testid="button-signup">
-                      Inizia gratis
-                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                      Registrati
                     </Button>
                   </Link>
                 </>
@@ -583,50 +139,21 @@ export default function LandingPage() {
         </div>
         {mobileMenuOpen && (
           <div className="md:hidden border-t bg-background/95 backdrop-blur-md">
-            <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col gap-1">
-              <button
-                onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2"
-                data-testid="mobile-nav-home"
-              >
-                Home
-              </button>
-              <p className="text-xs font-semibold text-foreground pt-3 pb-1">Scopri</p>
+            <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-1">
               <button
                 onClick={() => { scrollToSection("funzionalita"); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2 pl-3"
+                className="text-sm text-muted-foreground text-left py-2"
                 data-testid="mobile-nav-funzionalita"
               >
-                Funzionalita
-              </button>
-              <button
-                onClick={() => { scrollToSection("sicurezza"); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2 pl-3"
-                data-testid="mobile-nav-sicurezza"
-              >
-                Sicurezza
+                Funzionalità
               </button>
               <button
                 onClick={() => { scrollToSection("prezzi"); setMobileMenuOpen(false); }}
-                className="text-sm text-muted-foreground text-left py-2 pl-3"
+                className="text-sm text-muted-foreground text-left py-2"
                 data-testid="mobile-nav-prezzi"
               >
                 Prezzi
               </button>
-              <a
-                href="https://foolfarm.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 text-sm text-muted-foreground py-2 pl-3"
-                data-testid="mobile-nav-foolfarm"
-              >
-                Scopri FoolFarm
-                <ExternalLink className="w-3 h-3" />
-              </a>
-              <Link href="/utenti" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-community">
-                Community
-              </Link>
               <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2" data-testid="mobile-nav-faq">
                 FAQ
               </Link>
@@ -639,297 +166,244 @@ export default function LandingPage() {
       </nav>
 
       <main>
-        <HeroSection user={user} scrollToSection={scrollToSection} />
+        <section className="pt-28 pb-6 px-6">
+          <div
+            className="max-w-3xl mx-auto text-center"
+            style={{
+              opacity: heroVisible ? 1 : 0,
+              transform: heroVisible ? "translateY(0)" : "translateY(24px)",
+              transition: "all 0.7s cubic-bezier(0.16, 1, 0.3, 1)",
+            }}
+          >
+            <p className="text-sm text-muted-foreground mb-6" data-testid="text-hero-trial">
+              Prova gratis 7 giorni · Nessuna carta richiesta
+            </p>
 
-        <section id="funzionalita" className="py-24 px-6">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-14">
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Tutto cio di cui hai bisogno
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Condividi documenti in modo sicuro, monitora chi li visualizza e gestisci il tuo fundraising.
-              </p>
+            <h1
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] mb-6"
+              style={{ letterSpacing: "-0.03em" }}
+            >
+              Condividi documenti{" "}
+              <span style={{ color: "hsl(var(--primary))" }}>in modo sicuro</span>
+            </h1>
+
+            <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-8 leading-relaxed">
+              Data room sicure, NDA digitali, analytics e fundraising. La piattaforma professionale per la condivisione documentale.
+            </p>
+
+            <div className="flex items-center justify-center gap-3 mb-4">
+              <Link href={user ? "/dashboard" : "/auth"}>
+                <Button size="lg" className="h-12 px-8 text-base font-medium rounded-lg" data-testid="button-cta-hero">
+                  {user ? "Vai alla Dashboard" : "Inizia gratis"}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
-              <ScrollReveal delay={0}>
-              <Card className="h-full">
-                <CardContent className="p-6">
-                  <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center mb-4">
-                    <Lock className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">Condivisione Sicura</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Link protetti, NDA digitali con firma elettronica, accesso per email e blocco download.
-                  </p>
-                  <ul className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Password e accesso per email
-                    </li>
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Firma NDA certificata IT/EN
-                    </li>
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Blocco download e copia
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-              </ScrollReveal>
-
-              <ScrollReveal delay={150}>
-              <Card className="h-full">
-                <CardContent className="p-6">
-                  <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center mb-4">
-                    <BarChart3 className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">Analytics & Data Room</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Monitora visualizzazioni in tempo reale. Organizza documenti in cartelle con permessi granulari.
-                  </p>
-                  <ul className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Grafici e geolocalizzazione
-                    </li>
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Cartelle con permessi dedicati
-                    </li>
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      AI Agent per ricerca documenti
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-              </ScrollReveal>
-
-              <ScrollReveal delay={300}>
-              <Card className="h-full">
-                <CardContent className="p-6">
-                  <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center mb-4">
-                    <Rocket className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">Fundraising & M&A</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Project Room dedicata con data room integrata, soft commitment tracking e pagina pubblica.
-                  </p>
-                  <ul className="space-y-1.5">
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Raccolta soft commitment
-                    </li>
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      Tracking provvigioni advisor
-                    </li>
-                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                      M&A per vendere la tua startup
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-              </ScrollReveal>
+            <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground mt-6">
+              <span className="flex items-center gap-1.5" data-testid="text-trust-1">
+                <Shield className="w-3.5 h-3.5 shrink-0" />
+                Crittografia 256-bit
+              </span>
+              <span className="flex items-center gap-1.5" data-testid="text-trust-2">
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                GDPR compliant
+              </span>
+              <span className="flex items-center gap-1.5" data-testid="text-trust-3">
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                99.9% uptime
+              </span>
             </div>
           </div>
         </section>
 
-        <section id="sicurezza" className="py-28 px-6">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-16">
-              <Badge variant="secondary" className="mb-4">
-                Sicurezza
-              </Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Progettato per professionisti
-                <br />
-                <span className="text-muted-foreground">e aziende</span>
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Sicurezza di livello enterprise per la protezione dei tuoi documenti piu sensibili.
-              </p>
+        <section className="px-6 pb-16 pt-8">
+          <div
+            className="max-w-4xl mx-auto"
+            style={{
+              opacity: heroVisible ? 1 : 0,
+              transform: heroVisible ? "translateY(0) scale(1)" : "translateY(30px) scale(0.97)",
+              transition: "all 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s",
+            }}
+          >
+            <div className="rounded-lg border bg-card p-2 shadow-xl">
+              <img
+                src={heroDashboardImg}
+                alt="FoolShare Dashboard"
+                className="w-full rounded-md"
+                data-testid="img-hero-dashboard"
+              />
             </div>
+          </div>
+        </section>
+
+        <section id="funzionalita" className="py-20 px-6 border-t">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="text-2xl sm:text-3xl font-bold text-center mb-12" style={{ letterSpacing: "-0.02em" }}>
+              Tutto ciò di cui hai bisogno
+            </h2>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {trustPoints.map((point, index) => {
-                const Icon = point.icon;
-                return (
-                  <ScrollReveal key={index} delay={index * 100}>
-                  <Card className="rounded-md text-center transition-all duration-300 md:hover:scale-[1.03] md:hover:shadow-lg">
-                    <CardContent className="p-6">
-                      <div className="w-11 h-11 rounded-md bg-muted flex items-center justify-center mx-auto mb-4">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-semibold text-sm mb-1.5">{point.title}</h3>
-                      <p className="text-xs text-muted-foreground leading-relaxed">{point.description}</p>
-                    </CardContent>
-                  </Card>
-                  </ScrollReveal>
-                );
-              })}
-            </div>
+              <div className="text-center" data-testid="feature-block-sharing">
+                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center mx-auto mb-3">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <h3 className="font-semibold text-sm mb-1">Condivisione Sicura</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Link protetti, password, accesso per email e blocco download.
+                </p>
+              </div>
 
+              <div className="text-center" data-testid="feature-block-nda">
+                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center mx-auto mb-3">
+                  <Shield className="w-5 h-5" />
+                </div>
+                <h3 className="font-semibold text-sm mb-1">NDA Digitale</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Firma elettronica certificata. Template IT/EN o NDA personalizzato.
+                </p>
+              </div>
+
+              <div className="text-center" data-testid="feature-block-analytics">
+                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center mx-auto mb-3">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <h3 className="font-semibold text-sm mb-1">Analytics</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Chi ha visto i tuoi documenti, quando e da dove. In tempo reale.
+                </p>
+              </div>
+
+              <div className="text-center" data-testid="feature-block-fundraising">
+                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center mx-auto mb-3">
+                  <Rocket className="w-5 h-5" />
+                </div>
+                <h3 className="font-semibold text-sm mb-1">Fundraising OS</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Project Room, data room, soft commitment e M&A integrati.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section id="prezzi" className="py-28 px-6 bg-muted/20">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-16">
-              <Badge variant="secondary" className="mb-4">
-                Prezzi
-              </Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Inizia gratis, scala quando vuoi
+        <section id="prezzi" className="py-20 px-6 bg-muted/30 border-t">
+          <div className="max-w-3xl mx-auto">
+            <div className="text-center mb-10">
+              <h2 className="text-2xl sm:text-3xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
+                Prezzi semplici e trasparenti
               </h2>
-              <p className="text-lg text-muted-foreground max-w-lg mx-auto">
-                Prova tutte le funzionalità per 3 giorni, senza carta di credito. Poi scegli il piano più adatto a te.
+              <p className="text-sm text-muted-foreground">
+                Prova gratis 7 giorni, nessuna carta di credito richiesta.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto items-start">
-              <ScrollReveal delay={0}>
-              <Card className="rounded-md transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
-                <CardContent className="p-7">
-                  <div className="mb-6">
-                    <h3 className="font-semibold text-lg">Free</h3>
-                    <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-bold">€0</span>
-                      <span className="text-muted-foreground">/mese</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-2">Perfetto per iniziare</p>
+            <div className="grid sm:grid-cols-2 gap-6 items-start">
+              <Card className="rounded-lg" data-testid="card-plan-free">
+                <CardContent className="p-6">
+                  <h3 className="font-semibold text-base mb-1">Free</h3>
+                  <div className="flex items-baseline gap-1 mb-1">
+                    <span className="text-3xl font-bold">€0</span>
+                    <span className="text-muted-foreground text-sm">/mese</span>
                   </div>
-                  <div className="rounded-md p-3 mb-6" style={{ background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.12)" }}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Rocket className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-                      <span className="text-sm font-semibold">3 giorni di prova completa</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      Accedi a tutte le funzionalità Premium per 3 giorni, senza carta di credito.
-                    </p>
-                  </div>
-                  <ul className="space-y-3 mb-7">
+                  <p className="text-xs text-muted-foreground mb-5">Perfetto per iniziare</p>
+
+                  <ul className="space-y-2.5 mb-6">
                     {freeFeatures.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <li key={i} className="flex items-center gap-2 text-sm">
+                        <Check className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                         <span>{feature}</span>
                       </li>
                     ))}
                   </ul>
                   <Link href={user ? "/dashboard" : "/auth"} className="block">
                     <Button variant="outline" className="w-full" data-testid="button-plan-free">
-                      {user ? "Vai alla Dashboard" : "Inizia gratis"}
+                      {user ? "Vai alla Dashboard" : "Registrati"}
                     </Button>
                   </Link>
                 </CardContent>
               </Card>
-              </ScrollReveal>
 
-              <ScrollReveal delay={150}>
-              <Card className="rounded-md ring-2 ring-foreground relative transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge variant="default">Consigliato</Badge>
+              <Card className="rounded-lg ring-2 ring-foreground relative" data-testid="card-plan-premium">
+                <div className="absolute -top-2.5 left-1/2 -translate-x-1/2">
+                  <span className="bg-foreground text-background text-[10px] font-semibold px-3 py-1 rounded-full">
+                    Consigliato
+                  </span>
                 </div>
-                <CardContent className="p-7">
-                  <div className="mb-6">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-lg">Premium</h3>
-                      <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">3 GG gratis</Badge>
-                    </div>
-                    <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-bold">€49</span>
-                      <span className="text-muted-foreground">/mese</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-2">Tutto incluso per professionisti e startup</p>
-                    <p className="text-xs font-medium mt-1" style={{ color: "hsl(var(--primary))" }}>Data Room + Fundraising OS</p>
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="font-semibold text-base">Premium</h3>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted">7 GG gratis</span>
                   </div>
-                  <ul className="space-y-3 mb-7">
+                  <div className="flex items-baseline gap-1 mb-1">
+                    <span className="text-3xl font-bold">€49</span>
+                    <span className="text-muted-foreground text-sm">/mese</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-5">Tutto incluso per professionisti</p>
+
+                  <ul className="space-y-2.5 mb-6">
                     {premiumFeatures.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
+                      <li key={i} className="flex items-center gap-2 text-sm">
+                        <Check className="w-3.5 h-3.5 shrink-0" style={{ color: "hsl(var(--primary))" }} />
                         <span>{feature}</span>
                       </li>
                     ))}
                   </ul>
                   <Link href={user ? "/settings" : "/auth"} className="block">
                     <Button className="w-full" data-testid="button-plan-premium">
-                      {user ? "Gestisci Piano" : "Prova gratis 3 giorni"}
+                      {user ? "Gestisci Piano" : "Prova gratis 7 giorni"}
                       <ArrowRight className="w-4 h-4 ml-1" />
                     </Button>
                   </Link>
                 </CardContent>
               </Card>
-              </ScrollReveal>
             </div>
 
-            <div className="mt-8 text-center">
-              <p className="text-sm text-muted-foreground">
-                Hai bisogno di più storage? <Link href={user ? "/add-ons" : "/auth"}><span className="text-primary font-medium hover:underline cursor-pointer">Scopri gli add-on storage</span></Link> a partire da €99/mese.
-              </p>
-            </div>
+            <p className="text-xs text-muted-foreground text-center mt-6">
+              Hai bisogno di più storage? <Link href={user ? "/add-ons" : "/auth"}><span className="text-primary font-medium hover:underline cursor-pointer">Scopri gli add-on storage</span></Link> a partire da €99/mese.
+            </p>
           </div>
         </section>
 
-        <section className="relative py-32 px-6 overflow-hidden">
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: "radial-gradient(ellipse 60% 50% at 50% 50%, hsl(var(--primary) / 0.04), transparent 70%)",
-            }}
-          />
-          <ScrollReveal>
-          <div className="relative max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-              Pronto a condividere
-              <br />
-              <span className="text-muted-foreground">in modo professionale?</span>
+        <section className="py-16 px-6 border-t">
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
+              Pronto a iniziare?
             </h2>
-            <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
-              Inizia subito, e gratuito. Nessuna carta di credito richiesta.
+            <p className="text-sm text-muted-foreground mb-6">
+              Registrati gratis in 30 secondi. Nessuna carta di credito.
             </p>
             <Link href={user ? "/dashboard" : "/auth"}>
-              <Button size="lg" data-testid="button-cta-bottom">
-                {user ? "Vai alla Dashboard" : "Inizia gratis"}
+              <Button size="lg" className="h-12 px-8 rounded-lg" data-testid="button-cta-bottom">
+                {user ? "Vai alla Dashboard" : "Registrati gratis"}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
           </div>
-          </ScrollReveal>
         </section>
 
-        <section id="contatti" className="py-28 px-6 bg-muted/20">
-          <ScrollReveal>
-          <div className="max-w-3xl mx-auto">
-            <div className="text-center mb-12">
-              <Badge variant="secondary" className="mb-4">Contatti</Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Sei interessato alla tecnologia FoolShare?
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Compila il form e il nostro team ti ricontatterà per una consulenza personalizzata.
+        <section id="contatti" className="py-16 px-6 bg-muted/30 border-t">
+          <div className="max-w-lg mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-xl font-bold mb-2">Hai domande?</h2>
+              <p className="text-sm text-muted-foreground">
+                Compila il form e ti ricontatteremo.
               </p>
             </div>
 
             {contactSent ? (
-              <Card className="rounded-md max-w-lg mx-auto">
-                <CardContent className="p-10 text-center">
-                  <div className="w-14 h-14 rounded-full mx-auto mb-5 flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
-                    <Check className="w-7 h-7" style={{ color: "hsl(var(--primary))" }} />
+              <Card className="rounded-lg">
+                <CardContent className="p-8 text-center">
+                  <div className="w-12 h-12 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: "hsl(var(--primary) / 0.1)" }}>
+                    <Check className="w-6 h-6" style={{ color: "hsl(var(--primary))" }} />
                   </div>
-                  <h3 className="text-xl font-semibold mb-2">Messaggio inviato</h3>
-                  <p className="text-muted-foreground text-sm">
-                    Grazie per il tuo interesse. Ti ricontatteremo al più presto.
-                  </p>
+                  <h3 className="text-lg font-semibold mb-1">Messaggio inviato</h3>
+                  <p className="text-muted-foreground text-sm">Ti ricontatteremo al più presto.</p>
                 </CardContent>
               </Card>
             ) : (
-              <Card className="rounded-md max-w-lg mx-auto">
-                <CardContent className="p-7 sm:p-8">
+              <Card className="rounded-lg">
+                <CardContent className="p-6">
                   <form
                     data-testid="form-contact-foolshare"
                     onSubmit={async (e) => {
@@ -953,11 +427,11 @@ export default function LandingPage() {
                         setContactSending(false);
                       }
                     }}
-                    className="space-y-4"
+                    className="space-y-3"
                   >
-                    <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="grid sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-sm font-medium mb-1.5 block">Nome e Cognome *</label>
+                        <label className="text-xs font-medium mb-1 block">Nome e Cognome *</label>
                         <input
                           type="text"
                           required
@@ -968,7 +442,7 @@ export default function LandingPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-sm font-medium mb-1.5 block">Azienda *</label>
+                        <label className="text-xs font-medium mb-1 block">Azienda *</label>
                         <input
                           type="text"
                           required
@@ -979,9 +453,9 @@ export default function LandingPage() {
                         />
                       </div>
                     </div>
-                    <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="grid sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-sm font-medium mb-1.5 block">Email *</label>
+                        <label className="text-xs font-medium mb-1 block">Email *</label>
                         <input
                           type="email"
                           required
@@ -992,7 +466,7 @@ export default function LandingPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-sm font-medium mb-1.5 block">Telefono</label>
+                        <label className="text-xs font-medium mb-1 block">Telefono</label>
                         <input
                           type="tel"
                           value={contactForm.phone}
@@ -1003,10 +477,10 @@ export default function LandingPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-sm font-medium mb-1.5 block">Messaggio *</label>
+                      <label className="text-xs font-medium mb-1 block">Messaggio *</label>
                       <textarea
                         required
-                        rows={4}
+                        rows={3}
                         value={contactForm.message}
                         onChange={(e) => setContactForm(p => ({ ...p, message: e.target.value }))}
                         className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
@@ -1019,15 +493,15 @@ export default function LandingPage() {
                         id="contact-privacy"
                         checked={contactPrivacy}
                         onChange={(e) => setContactPrivacy(e.target.checked)}
-                        className="mt-1 shrink-0"
+                        className="mt-0.5 shrink-0"
                         data-testid="checkbox-contact-privacy"
                       />
-                      <label htmlFor="contact-privacy" className="text-xs text-muted-foreground leading-relaxed">
-                        Acconsento al trattamento dei miei dati personali ai sensi del GDPR per essere ricontattato in merito alla mia richiesta.
+                      <label htmlFor="contact-privacy" className="text-[11px] text-muted-foreground leading-relaxed">
+                        Acconsento al trattamento dei dati personali ai sensi del GDPR.
                       </label>
                     </div>
                     <Button type="submit" className="w-full" disabled={contactSending} data-testid="button-contact-submit">
-                      {contactSending ? "Invio in corso..." : "Invia messaggio"}
+                      {contactSending ? "Invio..." : "Invia messaggio"}
                       {!contactSending && <Send className="w-4 h-4 ml-2" />}
                     </Button>
                   </form>
@@ -1035,96 +509,28 @@ export default function LandingPage() {
               </Card>
             )}
           </div>
-          </ScrollReveal>
         </section>
       </main>
 
-      <ScrollReveal threshold={0.05}>
-      <footer className="border-t py-16 px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
-            <div className="col-span-2 md:col-span-1">
-              <div className="mb-4">
-                <FoolShareLogo size="sm" />
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                La piattaforma professionale per la condivisione sicura di documenti.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-sm mb-3">Prodotto</h4>
-              <ul className="space-y-2">
-                <li>
-                  <button
-                    onClick={() => scrollToSection("funzionalita")}
-                    className="text-sm text-muted-foreground transition-colors"
-                    data-testid="footer-link-funzionalita"
-                  >
-                    Funzionalita
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => scrollToSection("prezzi")}
-                    className="text-sm text-muted-foreground transition-colors"
-                    data-testid="footer-link-prezzi"
-                  >
-                    Prezzi
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => scrollToSection("sicurezza")}
-                    className="text-sm text-muted-foreground transition-colors"
-                    data-testid="footer-link-sicurezza"
-                  >
-                    Sicurezza
-                  </button>
-                </li>
-                <li>
-                  <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-community">
-                    Community
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-sm mb-3">Legale</h4>
-              <ul className="space-y-2">
-                <li>
-                  <Link href="/privacy" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-privacy">Privacy</Link>
-                </li>
-                <li>
-                  <Link href="/termini" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-termini">Termini</Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-sm mb-3">Supporto</h4>
-              <ul className="space-y-2">
-                <li>
-                  <Link href="/contattaci" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-contattaci">Contattaci</Link>
-                </li>
-                <li>
-                  <Link href="/faq" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-faq">FAQ</Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <Separator className="mb-8" />
-
+      <footer className="border-t py-8 px-6">
+        <div className="max-w-5xl mx-auto">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} FoolShare. Tutti i diritti riservati.
+            <div className="flex items-center gap-4">
+              <FoolShareLogo size="sm" />
+              <Separator orientation="vertical" className="h-4 hidden sm:block" />
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <Link href="/privacy" className="hover:text-foreground transition-colors" data-testid="footer-link-privacy">Privacy</Link>
+                <Link href="/termini" className="hover:text-foreground transition-colors" data-testid="footer-link-termini">Termini</Link>
+                <Link href="/faq" className="hover:text-foreground transition-colors" data-testid="footer-link-faq">FAQ</Link>
+                <Link href="/contattaci" className="hover:text-foreground transition-colors" data-testid="footer-link-contattaci">Contattaci</Link>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              © {new Date().getFullYear()} FoolShare
             </p>
           </div>
         </div>
       </footer>
-      </ScrollReveal>
     </div>
   );
 }

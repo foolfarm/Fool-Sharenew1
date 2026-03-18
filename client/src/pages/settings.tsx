@@ -515,7 +515,7 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
               data-testid="button-upgrade-premium"
             >
               {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Prova Premium - 3 giorni gratis
+              Prova Premium - 7 giorni gratis
             </Button>
             <Button
               onClick={() => upgradeMutation.mutate("project_room")}
@@ -523,7 +523,7 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
               data-testid="button-upgrade-project-room"
             >
               {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Prova Project Room - 3 giorni gratis
+              Prova Project Room - 7 giorni gratis
             </Button>
           </div>
         )}

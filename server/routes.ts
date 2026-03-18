@@ -2431,7 +2431,7 @@ export async function registerRoutes(
         metadata: { userId: user.id, plan },
       };
       if (!isStorageAddon) {
-        sessionParams.subscription_data = { trial_period_days: 3 };
+        sessionParams.subscription_data = { trial_period_days: 7 };
       }
 
       const session = await stripe.checkout.sessions.create(sessionParams);
