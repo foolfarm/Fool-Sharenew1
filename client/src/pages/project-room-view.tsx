@@ -543,16 +543,12 @@ export default function ProjectRoomViewPage() {
         setAccessGate("email");
         setGateRoomName(data.name || "Project Room");
       } else if (data.requiresNdaAcceptance) {
-        if (ndaPassed && ndaToken) {
-          setAccessGate("none");
-        } else {
-          try { localStorage.removeItem(`nda_token_${shareId}`); } catch {}
-          setNdaPassed(false);
-          setNdaToken(null);
-          setAccessGate("nda");
-          setGateRoomName(data.name || "Project Room");
-          setNdaText(data.ndaText || "");
-        }
+        try { localStorage.removeItem(`nda_token_${shareId}`); } catch {}
+        setNdaPassed(false);
+        setNdaToken(null);
+        setAccessGate("nda");
+        setGateRoomName(data.name || "Project Room");
+        setNdaText(data.ndaText || "");
       } else {
         setAccessGate("none");
       }

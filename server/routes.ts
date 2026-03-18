@@ -3813,7 +3813,10 @@ export async function registerRoutes(
         }
       }
 
-      if (room.requiresNda) {
+      const owner = await storage.getUserById(room.userId);
+      const isOwnerUser = !!(req.user && (req.user as any).id === room.userId);
+
+      if (room.requiresNda && !isOwnerUser) {
         const ndaToken = req.query.ndaToken as string;
         if (!ndaToken) {
           return res.json({ ...minimalRoom, requiresNdaAcceptance: true, ndaText: room.ndaText });
@@ -3845,8 +3848,6 @@ export async function registerRoutes(
         country: null,
         accessType,
       }).catch(err => console.error("Error recording project room view:", err));
-
-      const owner = await storage.getUserById(room.userId);
       
       let documents: any[] = [];
       let folder: any = null;
@@ -3892,7 +3893,7 @@ export async function registerRoutes(
       const allCommitments = await storage.getCommitmentsByProjectId(room.id);
       const analytics = await storage.getProjectRoomAnalytics(room.id);
       
-      const isOwner = !!(req.user && (req.user as any).id === room.userId);
+      const isOwner = isOwnerUser;
       const viewerEmail = req.user ? (req.user as any).email : null;
       const viewerUserId = req.user ? (req.user as any).id : null;
       let visibleCommitments: any[] = [];
