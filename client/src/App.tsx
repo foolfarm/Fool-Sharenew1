@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, Component, type ErrorInfo, type ReactNode } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -7,6 +7,35 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { WelcomePopup } from "@/components/WelcomePopup";
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("App error boundary caught:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", fontFamily: "sans-serif" }}>
+          <div style={{ textAlign: "center" }}>
+            <h2 style={{ marginBottom: 8 }}>Si è verificato un errore</h2>
+            <p style={{ color: "#666", marginBottom: 16 }}>Ricarica la pagina per riprovare.</p>
+            <button onClick={() => window.location.reload()} style={{ padding: "8px 24px", cursor: "pointer", borderRadius: 6, border: "1px solid #ccc" }}>
+              Ricarica
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import LandingPage from "@/pages/landing";
 import AuthPage from "@/pages/auth-page";
 import DashboardPage from "@/pages/dashboard";
@@ -29,7 +58,7 @@ import PrivacyPage from "@/pages/privacy";
 import TerminiPage from "@/pages/termini";
 import UtentiPage from "@/pages/utenti";
 import VotingRoomsPage from "@/pages/voting-rooms";
-import VotingRoomViewPage_ from "@/pages/voting-room-view";
+import VotingRoomPublicPage from "@/pages/voting-room-view";
 import NotFound from "@/pages/not-found";
 import CookieConsent from "@/components/cookie-consent";
 import { AiChatWidget } from "@/components/AiChatWidget";
@@ -80,7 +109,7 @@ function Router() {
       <Route path="/privacy" component={PrivacyPage} />
       <Route path="/termini" component={TerminiPage} />
       <ProtectedRoute path="/voting-rooms" component={VotingRoomsPage} />
-      <Route path="/v/:shareId" component={VotingRoomViewPage_} />
+      <Route path="/v/:shareId" component={VotingRoomPublicPage} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -88,17 +117,19 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <AuthProvider>
-          <Toaster />
-          <WelcomeWrapper />
-          <Router />
-          <AiChatWrapper />
-          <CookieConsent />
-        </AuthProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <AuthProvider>
+            <Toaster />
+            <WelcomeWrapper />
+            <Router />
+            <AiChatWrapper />
+            <CookieConsent />
+          </AuthProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 
