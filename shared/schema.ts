@@ -298,6 +298,7 @@ export const projectRooms = pgTable("project_rooms", {
   website: text("website"),
   registrationDate: text("registration_date"),
   currency: text("currency").notNull().default("EUR"),
+  primaryContacts: text("primary_contacts"), // JSON string: [{firstName, lastName, email, phone}]
   teamMembers: text("team_members"), // JSON string: [{name, role, linkedIn?}]
   kpis: text("kpis"), // JSON string: [{label, value}]
   

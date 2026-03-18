@@ -3603,6 +3603,7 @@ export async function registerRoutes(
         sector: room.sector,
         website: room.website,
         registrationDate: room.registrationDate,
+        primaryContacts: room.primaryContacts,
         currency: room.currency,
         projectType: room.projectType,
         teamMembers: room.teamMembers,
@@ -3789,7 +3790,7 @@ export async function registerRoutes(
       if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
 
       const allowedFields = [
-        "name", "oneLiner", "description", "fundingObjective", "teamMembers", "kpis",
+        "name", "oneLiner", "description", "fundingObjective", "primaryContacts", "teamMembers", "kpis",
         "targetRaise", "instrument", "valuationType", "valuation", 
         "capDiscount", "minTicket", "maxTicket", "useOfFunds",
         "visibility", "accessPassword", "allowedEmails", "folderId",

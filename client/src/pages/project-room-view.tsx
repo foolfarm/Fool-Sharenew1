@@ -278,6 +278,7 @@ interface PublicProjectRoom {
   sector: string | null;
   website: string | null;
   registrationDate: string | null;
+  primaryContacts: string | null;
   currency: string;
   projectType: string;
   teamMembers: string | null;
@@ -1364,7 +1365,15 @@ export default function ProjectRoomViewPage() {
                             <Calendar className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
                             <div>
                               <p className="text-xs text-muted-foreground">Registration Date</p>
-                              <p className="text-sm font-medium">{room.registrationDate}</p>
+                              <p className="text-sm font-medium">{(() => {
+                                try {
+                                  const d = new Date(room.registrationDate!);
+                                  if (!isNaN(d.getTime())) {
+                                    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+                                  }
+                                } catch {}
+                                return room.registrationDate;
+                              })()}</p>
                             </div>
                           </div>
                         )}
@@ -1413,6 +1422,45 @@ export default function ProjectRoomViewPage() {
                     </CardContent>
                   </Card>
                 )}
+
+                {room.primaryContacts && (() => {
+                  let contacts: { firstName?: string; lastName?: string; email?: string; phone?: string }[] = [];
+                  try { contacts = JSON.parse(room.primaryContacts); } catch {}
+                  if (!Array.isArray(contacts) || contacts.length === 0) return null;
+                  return (
+                    <Card data-testid="card-primary-contacts">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+                          <Phone className="w-4 h-4" />
+                          Primary Contact
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {contacts.map((c, i) => (
+                            <div key={i} className="rounded-md border p-3 space-y-1.5" data-testid={`card-contact-${i}`}>
+                              <p className="text-sm font-medium" data-testid={`text-contact-name-${i}`}>
+                                {[c.firstName, c.lastName].filter(Boolean).join(" ")}
+                              </p>
+                              {c.email && (
+                                <a href={`mailto:${c.email}`} className="flex items-center gap-1.5 text-sm text-primary hover:underline" data-testid={`link-contact-email-${i}`}>
+                                  <Mail className="w-3.5 h-3.5" />
+                                  {c.email}
+                                </a>
+                              )}
+                              {c.phone && (
+                                <a href={`tel:${c.phone}`} className="flex items-center gap-1.5 text-sm text-primary hover:underline" data-testid={`link-contact-phone-${i}`}>
+                                  <Phone className="w-3.5 h-3.5" />
+                                  {c.phone}
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
 
                 {kpis.length > 0 && (
                   <Card data-testid="card-key-metrics">

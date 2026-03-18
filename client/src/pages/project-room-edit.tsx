@@ -41,6 +41,7 @@ import {
   Check,
   MoreHorizontal,
   UserPlus,
+  Phone,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -948,6 +949,7 @@ export default function ProjectRoomEditPage() {
   const [sector, setSector] = useState("");
   const [website, setWebsite] = useState("");
   const [registrationDate, setRegistrationDate] = useState("");
+  const [primaryContacts, setPrimaryContacts] = useState<{ firstName: string; lastName: string; email: string; phone: string }[]>([]);
   const [currency, setCurrency] = useState("EUR");
 
   const [folderId, setFolderId] = useState<string | null>(null);
@@ -1059,7 +1061,26 @@ export default function ProjectRoomEditPage() {
       setStage(room.stage || "");
       setSector(room.sector || "");
       setWebsite(room.website || "");
-      setRegistrationDate(room.registrationDate || "");
+      if (room.registrationDate) {
+        try {
+          const d = new Date(room.registrationDate);
+          if (!isNaN(d.getTime())) {
+            setRegistrationDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+          } else {
+            setRegistrationDate(room.registrationDate);
+          }
+        } catch {
+          setRegistrationDate(room.registrationDate);
+        }
+      } else {
+        setRegistrationDate("");
+      }
+      try {
+        const parsed = room.primaryContacts ? JSON.parse(room.primaryContacts) : [];
+        setPrimaryContacts(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        setPrimaryContacts([]);
+      }
       setCurrency(room.currency || "EUR");
       setProjectType(room.projectType || "funding");
       setPitchDeckId(room.pitchDeckId || "");
@@ -1139,6 +1160,7 @@ export default function ProjectRoomEditPage() {
         sector: sector || null,
         website: website || null,
         registrationDate: registrationDate || null,
+        primaryContacts: primaryContacts.length > 0 ? JSON.stringify(primaryContacts) : null,
         currency,
         projectType,
         pitchDeckId: pitchDeckId || null,
@@ -1593,9 +1615,9 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="registrationDate">Registration Date</Label>
                       <Input
                         id="registrationDate"
+                        type="date"
                         value={registrationDate}
                         onChange={(e) => setRegistrationDate(e.target.value)}
-                        placeholder="e.g. Jan 2017"
                         data-testid="input-registration-date"
                       />
                     </div>
@@ -1614,6 +1636,113 @@ export default function ProjectRoomEditPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <CardTitle>Primary Contact</CardTitle>
+                      <CardDescription>Add up to 3 contact references for inquiries.</CardDescription>
+                    </div>
+                    {primaryContacts.length < 3 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPrimaryContacts([...primaryContacts, { firstName: "", lastName: "", email: "", phone: "" }])}
+                        data-testid="button-add-contact"
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Add Contact
+                      </Button>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {primaryContacts.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No contacts added yet. Click "Add Contact" to add a reference.</p>
+                  )}
+                  {primaryContacts.map((contact, idx) => (
+                    <div key={idx} className="rounded-md border p-4 space-y-3" data-testid={`card-edit-contact-${idx}`}>
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium">Contact {idx + 1}</p>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7"
+                          onClick={() => setPrimaryContacts(primaryContacts.filter((_, i) => i !== idx))}
+                          data-testid={`button-remove-contact-${idx}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label>First Name</Label>
+                          <Input
+                            value={contact.firstName}
+                            onChange={(e) => {
+                              const updated = [...primaryContacts];
+                              updated[idx] = { ...updated[idx], firstName: e.target.value };
+                              setPrimaryContacts(updated);
+                            }}
+                            placeholder="First name"
+                            data-testid={`input-contact-firstname-${idx}`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>Last Name</Label>
+                          <Input
+                            value={contact.lastName}
+                            onChange={(e) => {
+                              const updated = [...primaryContacts];
+                              updated[idx] = { ...updated[idx], lastName: e.target.value };
+                              setPrimaryContacts(updated);
+                            }}
+                            placeholder="Last name"
+                            data-testid={`input-contact-lastname-${idx}`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>Email</Label>
+                          <div className="relative">
+                            <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              type="email"
+                              className="pl-8"
+                              value={contact.email}
+                              onChange={(e) => {
+                                const updated = [...primaryContacts];
+                                updated[idx] = { ...updated[idx], email: e.target.value };
+                                setPrimaryContacts(updated);
+                              }}
+                              placeholder="email@example.com"
+                              data-testid={`input-contact-email-${idx}`}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label>Phone</Label>
+                          <div className="relative">
+                            <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              type="tel"
+                              className="pl-8"
+                              value={contact.phone}
+                              onChange={(e) => {
+                                const updated = [...primaryContacts];
+                                updated[idx] = { ...updated[idx], phone: e.target.value };
+                                setPrimaryContacts(updated);
+                              }}
+                              placeholder="+39 123 456 7890"
+                              data-testid={`input-contact-phone-${idx}`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
 
