@@ -477,8 +477,12 @@ export default function ProjectRoomViewPage() {
   const [ndaEmail, setNdaEmail] = useState(() => authUser?.email || "");
   const [ndaPhone, setNdaPhone] = useState(() => (authUser as any)?.phone || "");
   const [ndaCheckbox, setNdaCheckbox] = useState(false);
-  const [ndaToken, setNdaToken] = useState<string | null>(null);
-  const [ndaPassed, setNdaPassed] = useState(false);
+  const [ndaToken, setNdaToken] = useState<string | null>(() => {
+    try { return localStorage.getItem(`nda_token_${params?.shareId}`) || null; } catch { return null; }
+  });
+  const [ndaPassed, setNdaPassed] = useState(() => {
+    try { return !!localStorage.getItem(`nda_token_${params?.shareId}`); } catch { return false; }
+  });
   const [ndaText, setNdaText] = useState("");
   const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; expired: boolean } | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
@@ -531,10 +535,17 @@ export default function ProjectRoomViewPage() {
       } else if (data.requiresEmail) {
         setAccessGate("email");
         setGateRoomName(data.name || "Project Room");
-      } else if (data.requiresNdaAcceptance && !ndaPassed) {
-        setAccessGate("nda");
-        setGateRoomName(data.name || "Project Room");
-        setNdaText(data.ndaText || "");
+      } else if (data.requiresNdaAcceptance) {
+        if (ndaPassed && ndaToken) {
+          setAccessGate("none");
+        } else {
+          try { localStorage.removeItem(`nda_token_${shareId}`); } catch {}
+          setNdaPassed(false);
+          setNdaToken(null);
+          setAccessGate("nda");
+          setGateRoomName(data.name || "Project Room");
+          setNdaText(data.ndaText || "");
+        }
       } else {
         setAccessGate("none");
       }
@@ -778,6 +789,7 @@ export default function ProjectRoomViewPage() {
       setNdaToken(data.token);
       setNdaPassed(true);
       setAccessGate("none");
+      try { localStorage.setItem(`nda_token_${shareId}`, data.token); } catch {}
     } catch {
       setGateError("Errore di connessione");
     } finally {
