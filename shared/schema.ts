@@ -546,3 +546,28 @@ export const projectBookmarks = pgTable("project_bookmarks", {
 });
 
 export type ProjectBookmark = typeof projectBookmarks.$inferSelect;
+
+export const votingRooms = pgTable("voting_rooms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  voteType: varchar("vote_type", { length: 50 }).notNull().default("yes_no"),
+  options: text("options"),
+  shareId: varchar("share_id").notNull().unique(),
+  status: varchar("status", { length: 20 }).notNull().default("active"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type VotingRoom = typeof votingRooms.$inferSelect;
+
+export const votes = pgTable("votes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  votingRoomId: varchar("voting_room_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  userName: text("user_name").notNull(),
+  choice: text("choice").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type Vote = typeof votes.$inferSelect;

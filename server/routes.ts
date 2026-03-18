@@ -20,7 +20,7 @@ import { objectStorageClient } from "./replit_integrations/object_storage/object
 import { db } from "./db";
 import { eq, and, gt, desc, isNull, isNotNull, inArray, sql } from "drizzle-orm";
 import { users } from "@shared/models/auth";
-import { documents, folders, projectRooms, projectBookmarks } from "@shared/schema";
+import { documents, folders, projectRooms, projectBookmarks, votingRooms, votes } from "@shared/schema";
 import rateLimit from "express-rate-limit";
 
 const passwordVerifyRateLimit = rateLimit({
@@ -4895,6 +4895,126 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error seeding demo projects:", error);
       res.status(500).json({ error: "Failed to seed demo projects" });
+    }
+  });
+
+  app.get("/api/voting-rooms", isAuthenticated, async (req: any, res) => {
+    try {
+      const rooms = await db.select().from(votingRooms).where(eq(votingRooms.userId, req.user.id)).orderBy(desc(votingRooms.createdAt));
+      res.json(rooms);
+    } catch (error) {
+      console.error("Error fetching voting rooms:", error);
+      res.status(500).json({ error: "Failed to fetch voting rooms" });
+    }
+  });
+
+  app.post("/api/voting-rooms", isAuthenticated, async (req: any, res) => {
+    try {
+      const { title, description, voteType, options } = req.body;
+      if (!title || typeof title !== "string" || !title.trim()) return res.status(400).json({ error: "Title is required" });
+      const allowedTypes = ["yes_no", "custom"];
+      const type = allowedTypes.includes(voteType) ? voteType : "yes_no";
+      if (type === "custom") {
+        if (!Array.isArray(options) || options.length < 2 || !options.every((o: any) => typeof o === "string" && o.trim())) {
+          return res.status(400).json({ error: "Custom vote type requires at least 2 non-empty options" });
+        }
+      }
+      const shareId = crypto.randomUUID().slice(0, 8);
+      const [room] = await db.insert(votingRooms).values({
+        userId: req.user.id,
+        title: title.trim(),
+        description: description?.trim() || null,
+        voteType: type,
+        options: type === "custom" ? JSON.stringify(options.map((o: string) => o.trim())) : null,
+        shareId,
+      }).returning();
+      res.json(room);
+    } catch (error) {
+      console.error("Error creating voting room:", error);
+      res.status(500).json({ error: "Failed to create voting room" });
+    }
+  });
+
+  app.get("/api/voting-rooms/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const [room] = await db.select().from(votingRooms).where(eq(votingRooms.id, req.params.id));
+      if (!room) return res.status(404).json({ error: "Voting room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+      const roomVotes = await db.select().from(votes).where(eq(votes.votingRoomId, room.id)).orderBy(desc(votes.createdAt));
+      res.json({ ...room, votes: roomVotes });
+    } catch (error) {
+      console.error("Error fetching voting room:", error);
+      res.status(500).json({ error: "Failed to fetch voting room" });
+    }
+  });
+
+  app.patch("/api/voting-rooms/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const [room] = await db.select().from(votingRooms).where(eq(votingRooms.id, req.params.id));
+      if (!room) return res.status(404).json({ error: "Voting room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+      const { status } = req.body;
+      const allowedStatuses = ["active", "closed"];
+      if (!allowedStatuses.includes(status)) return res.status(400).json({ error: "Invalid status" });
+      const [updated] = await db.update(votingRooms).set({ status }).where(eq(votingRooms.id, req.params.id)).returning();
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating voting room:", error);
+      res.status(500).json({ error: "Failed to update voting room" });
+    }
+  });
+
+  app.delete("/api/voting-rooms/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const [room] = await db.select().from(votingRooms).where(eq(votingRooms.id, req.params.id));
+      if (!room) return res.status(404).json({ error: "Voting room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+      await db.delete(votes).where(eq(votes.votingRoomId, room.id));
+      await db.delete(votingRooms).where(eq(votingRooms.id, req.params.id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting voting room:", error);
+      res.status(500).json({ error: "Failed to delete voting room" });
+    }
+  });
+
+  app.get("/api/v/:shareId", async (req, res) => {
+    try {
+      const [room] = await db.select().from(votingRooms).where(eq(votingRooms.shareId, req.params.shareId));
+      if (!room) return res.status(404).json({ error: "Voting room not found" });
+      const roomVotes = await db.select().from(votes).where(eq(votes.votingRoomId, room.id)).orderBy(desc(votes.createdAt));
+      const ownerResult = await db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, room.userId));
+      const ownerName = ownerResult[0] ? `${ownerResult[0].firstName || ""} ${ownerResult[0].lastName || ""}`.trim() : "Utente";
+      res.json({ ...room, votes: roomVotes, ownerName });
+    } catch (error) {
+      console.error("Error fetching public voting room:", error);
+      res.status(500).json({ error: "Failed to fetch voting room" });
+    }
+  });
+
+  app.post("/api/v/:shareId/vote", isAuthenticated, async (req: any, res) => {
+    try {
+      const [room] = await db.select().from(votingRooms).where(eq(votingRooms.shareId, req.params.shareId));
+      if (!room) return res.status(404).json({ error: "Voting room not found" });
+      if (room.status !== "active") return res.status(400).json({ error: "Voting is closed" });
+      const { choice } = req.body;
+      if (!choice) return res.status(400).json({ error: "Choice is required" });
+      const userName = `${req.user.firstName || ""} ${req.user.lastName || ""}`.trim() || req.user.username || "Utente";
+      const existing = await db.select().from(votes).where(and(eq(votes.votingRoomId, room.id), eq(votes.userId, req.user.id)));
+      if (existing.length > 0) {
+        const [updated] = await db.update(votes).set({ choice, userName }).where(eq(votes.id, existing[0].id)).returning();
+        return res.json(updated);
+      }
+      const [vote] = await db.insert(votes).values({
+        votingRoomId: room.id,
+        userId: req.user.id,
+        userName,
+        choice,
+      }).returning();
+      res.json(vote);
+    } catch (error) {
+      console.error("Error casting vote:", error);
+      res.status(500).json({ error: "Failed to cast vote" });
     }
   });
 

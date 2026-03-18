@@ -95,6 +95,7 @@ import {
   Users,
   Loader2,
   Handshake,
+  Vote,
   FolderInput,
   Upload,
   Store,
@@ -972,6 +973,10 @@ export default function DashboardPage() {
                 </Button>
               </>
             )}
+            <Button size="sm" variant="outline" onClick={() => navigate("/voting-rooms")} data-testid="button-voting-rooms">
+              <Vote className="w-4 h-4 mr-1" />
+              Voting Room
+            </Button>
             {isPro && (
               <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
                 <FolderPlus className="w-4 h-4 mr-1" />
