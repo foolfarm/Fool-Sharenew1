@@ -4067,8 +4067,12 @@ export async function registerRoutes(
       }
 
       const bodyData = { ...req.body, projectRoomId: room.id, ipAddress: req.ip || req.headers["x-forwarded-for"] || "unknown" };
-      if (req.user && (req.user as any).email) {
-        bodyData.investorEmail = (req.user as any).email;
+      if (req.user) {
+        const u = req.user as any;
+        if (u.email) bodyData.investorEmail = u.email;
+        if (!bodyData.investorName || !bodyData.investorName.trim()) {
+          bodyData.investorName = `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.email || "Investitore";
+        }
       }
       if (!room.allowDisplayPreference || !bodyData.displayPreference) {
         bodyData.displayPreference = "full_name";

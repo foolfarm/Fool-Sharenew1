@@ -460,10 +460,8 @@ export default function ProjectRoomViewPage() {
   const { toast } = useToast();
   const [commitDialogOpen, setCommitDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
-  const [investorName, setInvestorName] = useState("");
   const { user: authUser } = useAuth();
   const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
   const [displayPreference, setDisplayPreference] = useState("full_name");
   const [accessGate, setAccessGate] = useState<"none" | "password" | "email" | "auth" | "nda">("none");
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -638,22 +636,20 @@ export default function ProjectRoomViewPage() {
   const commitMutation = useMutation({
     mutationFn: async () => {
       const amountCents = Math.round(parseEurToNumber(amount) * 100);
+      const autoName = authUser ? `${authUser.firstName || ""} ${authUser.lastName || ""}`.trim() || authUser.email || "" : "";
       await apiRequest("POST", `/api/project-rooms/${shareId}/commit`, {
-        investorName,
+        investorName: autoName,
         investorEmail: authUser?.email || "",
         amount: amountCents,
-        note: note || undefined,
         displayPreference,
         brokerCode: brokerRef || undefined,
       });
     },
     onSuccess: () => {
-      toast({ title: "Commitment submitted", description: "Thank you for your interest!" });
+      toast({ title: "Interesse registrato", description: "Grazie per il tuo interesse!" });
       setCommitDialogOpen(false);
-      setInvestorName("");
       setAmount("");
-      setNote("");
-      setDisplayPreference("anonymous");
+      setDisplayPreference("full_name");
       queryClient.invalidateQueries({ queryKey: ["/api/project-rooms/share", shareId] });
     },
     onError: (error: any) => {
@@ -672,8 +668,8 @@ export default function ProjectRoomViewPage() {
       toast({ title: "Accesso richiesto", description: "Devi essere loggato per esprimere interesse.", variant: "destructive" });
       return;
     }
-    if (!investorName.trim() || !amount.trim()) {
-      toast({ title: "Campi obbligatori", description: "Compila tutti i campi obbligatori.", variant: "destructive" });
+    if (!amount.trim()) {
+      toast({ title: "Campo obbligatorio", description: "Inserisci l'importo dell'investimento.", variant: "destructive" });
       return;
     }
     const numAmount = parseEurToNumber(amount);
@@ -1053,25 +1049,14 @@ export default function ProjectRoomViewPage() {
       )}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Express Interest</DialogTitle>
+          <DialogTitle>Esprimi Interesse</DialogTitle>
           <DialogDescription>
-            Submit your commitment interest for {room.name}.
+            Indica l'importo del tuo investimento per {room.name}.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label htmlFor="investorName">Full Name *</Label>
-            <Input
-              id="investorName"
-              value={investorName}
-              onChange={(e) => setInvestorName(e.target.value)}
-              placeholder="Your full name"
-              data-testid="input-investor-name"
-            />
-          </div>
-          
-          <div className="space-y-1.5">
-            <Label htmlFor="amount">Amount ({curr}) *</Label>
+            <Label htmlFor="amount">Importo ({curr}) *</Label>
             <Input
               id="amount"
               type="text"
@@ -1080,17 +1065,6 @@ export default function ProjectRoomViewPage() {
               onChange={handleEurChange(setAmount)}
               placeholder="es. 25.000"
               data-testid="input-amount"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="note">Note (optional)</Label>
-            <Textarea
-              id="note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Any additional information..."
-              className="resize-none"
-              data-testid="input-note"
             />
           </div>
           {room.allowDisplayPreference && (
@@ -1115,14 +1089,14 @@ export default function ProjectRoomViewPage() {
             onClick={() => setCommitDialogOpen(false)}
             data-testid="button-cancel-commit"
           >
-            Cancel
+            Annulla
           </Button>
           <Button
             onClick={handleSubmitCommitment}
             disabled={commitMutation.isPending || isDeadlineExpired}
             data-testid="button-submit-commit"
           >
-            {commitMutation.isPending ? "Submitting..." : "Submit Interest"}
+            {commitMutation.isPending ? "Invio in corso..." : "Conferma Interesse"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1525,6 +1499,9 @@ export default function ProjectRoomViewPage() {
                             <p className="text-sm font-medium truncate">
                               {c.investorName}
                               {c.isOwnCommitment && <span className="text-xs text-primary ml-1">(tu)</span>}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(c.createdAt).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" })} {new Date(c.createdAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
                             </p>
                           </div>
                         </div>
@@ -2082,11 +2059,16 @@ export default function ProjectRoomViewPage() {
                                     {c.investorName}
                                     {c.isOwnCommitment && <span className="text-xs text-primary ml-1">(tu)</span>}
                                   </p>
-                                  {c.amount != null && (
-                                    <p className="text-xs text-muted-foreground" data-testid={`text-commitment-amount-${c.id}`}>
-                                      {fmt(c.amount)}
-                                    </p>
-                                  )}
+                                  <div className="flex items-center gap-2">
+                                    {c.amount != null && (
+                                      <span className="text-xs text-muted-foreground" data-testid={`text-commitment-amount-${c.id}`}>
+                                        {fmt(c.amount)}
+                                      </span>
+                                    )}
+                                    <span className="text-xs text-muted-foreground">
+                                      {new Date(c.createdAt).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" })} {new Date(c.createdAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
                               <div className="flex items-center gap-2">
