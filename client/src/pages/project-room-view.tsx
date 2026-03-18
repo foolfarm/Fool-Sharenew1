@@ -1098,26 +1098,7 @@ export default function ProjectRoomViewPage() {
       </DialogContent>
   );
 
-  const commitDialog = (
-    <>
-    {!authUser && (
-      <Button size="sm" data-testid="button-interested-login" variant="outline" onClick={() => { window.location.href = "/auth"; }}>
-        <DollarSign className="w-4 h-4 mr-1" />
-        Accedi per investire
-      </Button>
-    )}
-    <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
-      {authUser && (
-        <DialogTrigger asChild>
-          <Button size="sm" className={isThemed ? `${theme.accent} ${theme.accentText}` : ""} data-testid="button-interested" disabled={isDeadlineExpired}>
-            <DollarSign className="w-4 h-4 mr-1" />
-            Investi
-          </Button>
-        </DialogTrigger>
-      )}
-      {commitDialogContent}
-    </Dialog>
-
+  const commitConfirmDialog = (
     <AlertDialog open={confirmCommitOpen} onOpenChange={setConfirmCommitOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -1134,7 +1115,6 @@ export default function ProjectRoomViewPage() {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    </>
   );
 
   const cancelDialog = (
@@ -1603,14 +1583,14 @@ export default function ProjectRoomViewPage() {
                       {!authUser ? (
                         <Button size="lg" className="w-full text-lg py-6 font-semibold" variant="outline" onClick={() => { window.location.href = "/auth"; }} data-testid="button-interested-login-top">
                           <DollarSign className="w-5 h-5 mr-2" />
-                          Accedi per Investire
+                          ACCEDI PER INVESTIRE
                         </Button>
                       ) : (
                         <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
                           <DialogTrigger asChild>
                             <Button size="lg" className={`w-full text-lg py-6 font-semibold ${isThemed ? `${theme.accent} ${theme.accentText}` : ""}`} data-testid="button-interested-top" disabled={isDeadlineExpired}>
                               <DollarSign className="w-5 h-5 mr-2" />
-                              Investi Ora
+                              INVESTI IN QUESTO PROGETTO
                             </Button>
                           </DialogTrigger>
                           {commitDialogContent}
@@ -2081,7 +2061,7 @@ export default function ProjectRoomViewPage() {
                           <Badge variant="secondary" className="text-xs ml-1">{room.totalCommitments}</Badge>
                         )}
                       </CardTitle>
-                      {room.status === "active" && commitDialog}
+                      {room.status === "active" && commitConfirmDialog}
                     </CardHeader>
                     <CardContent>
                       {room.commitments.length > 0 ? (
@@ -2440,11 +2420,7 @@ export default function ProjectRoomViewPage() {
                 </CardContent>
               </Card>
 
-              {isFunding && room.status === "active" && (
-                <div className="flex justify-center">
-                  {commitDialog}
-                </div>
-              )}
+              {isFunding && room.status === "active" && commitConfirmDialog}
 
               {isMa && room.status === "active" && room.acceptsOffers && (
                 <div className="flex justify-center">
