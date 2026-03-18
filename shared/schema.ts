@@ -5,6 +5,11 @@ import { z } from "zod";
 
 export * from "./models/auth";
 
+export const passwordSchema = z.string()
+  .min(12, "La password deve avere almeno 12 caratteri")
+  .refine(val => /[a-zA-Z]/.test(val), "La password deve contenere almeno una lettera")
+  .refine(val => /[0-9]/.test(val), "La password deve contenere almeno un numero");
+
 // Folders for organizing documents
 export const folders = pgTable("folders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

@@ -17,6 +17,7 @@ import { SiGoogle, SiApple } from "react-icons/si";
 import { useLocation, Link } from "wouter";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { passwordSchema } from "@shared/schema";
 
 export default function AuthPage() {
   usePageMeta("Accedi | FoolShare", "Accedi a FoolShare per gestire e condividere i tuoi documenti in modo sicuro.");
@@ -141,6 +142,11 @@ export default function AuthPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!disclaimerAccepted) return;
+    const pwResult = passwordSchema.safeParse(registerPassword);
+    if (!pwResult.success) {
+      toast({ title: "Errore", description: pwResult.error.issues[0]?.message || "Password non valida", variant: "destructive" });
+      return;
+    }
     try {
       const referralCode = new URLSearchParams(window.location.search).get("ref") || undefined;
       await registerMutation.mutateAsync({
@@ -418,12 +424,12 @@ export default function AuthPage() {
                           <Input
                             id="register-password"
                             type="password"
-                            placeholder="Minimo 6 caratteri"
+                            placeholder="Minimo 12 caratteri (lettere + numeri)"
                             value={registerPassword}
                             onChange={(e) => setRegisterPassword(e.target.value)}
                             className="pl-10"
                             required
-                            minLength={6}
+                            minLength={12}
                             data-testid="input-register-password"
                           />
                         </div>

@@ -223,7 +223,7 @@ export default function DashboardPage() {
         visibility: settingsVisibility,
         requiresNda: settingsRequiresNda,
         requiresSignature: settingsRequiresSignature && settingsRequiresNda,
-        accessPassword: settingsVisibility === "private" ? settingsAccessPassword : null,
+        ...(settingsVisibility === "private" && settingsAccessPassword ? { accessPassword: settingsAccessPassword } : settingsVisibility !== "private" ? { accessPassword: null } : {}),
       });
       return res.json();
     },
@@ -241,7 +241,7 @@ export default function DashboardPage() {
     setSettingsVisibility(room.visibility || "standard");
     setSettingsRequiresNda(room.requiresNda ?? false);
     setSettingsRequiresSignature(room.requiresSignature ?? false);
-    setSettingsAccessPassword(room.accessPassword || "");
+    setSettingsAccessPassword("");
     setSettingsRoom(room);
   };
 
@@ -297,10 +297,12 @@ export default function DashboardPage() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateDocumentData }) => {
-      const updateData = {
+      const accessPassword = data.visibility === "private" && data.accessPassword
+        ? data.accessPassword
+        : data.visibility !== "private" ? null : undefined;
+      await apiRequest("PATCH", `/api/documents/${id}`, {
         originalFilename: data.originalFilename + ".pdf",
         visibility: data.visibility,
-        accessPassword: data.accessPassword,
         allowedEmails: data.allowedEmails,
         requiresNda: data.requiresNda,
         requiresSignature: data.requiresSignature,
@@ -314,8 +316,8 @@ export default function DashboardPage() {
         allowCopying: data.allowCopying,
         allowEmbedding: data.allowEmbedding,
         folderId: data.folderId,
-      };
-      await apiRequest("PATCH", `/api/documents/${id}`, updateData);
+        ...(accessPassword !== undefined ? { accessPassword } : {}),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
@@ -379,7 +381,7 @@ export default function DashboardPage() {
   });
 
   const bulkUpdateMutation = useMutation({
-    mutationFn: async ({ ids, update }: { ids: string[]; update: Record<string, any> }) => {
+    mutationFn: async ({ ids, update }: { ids: string[]; update: Partial<UpdateDocumentData> }) => {
       const res = await apiRequest("PATCH", "/api/documents/bulk", { ids, update });
       return res.json();
     },

@@ -61,6 +61,15 @@ Preferred communication style: Simple, everyday language.
 - **SignatureAPI**: For electronic signatures (MNDA).
 - **SendGrid**: For sending commitment confirmation emails.
 
+### Security
+- **Helmet**: HTTP security headers (CSP, HSTS, X-Frame-Options DENY, noSniff, Referrer-Policy).
+- **CSRF Protection**: Double-submit cookie pattern with `x-csrf-token` header validation on all mutating `/api` routes, plus Origin header verification. Frontend automatically injects token via global fetch interceptor. Exempts Stripe webhooks and Apple callbacks.
+- **Rate Limiting**: `express-rate-limit` on auth endpoints (login, register, forgot-password: 10/15min), password verification (15/15min), and invitation endpoints (30/hour).
+- **Password Policy**: Minimum 12 characters with at least one letter and one number.
+- **Access Passwords**: Document/folder/project room access passwords are hashed with scrypt before storage and never returned in API responses. Frontend receives `hasAccessPassword` boolean flag instead. Backward-compatible verification: legacy plaintext passwords are accepted and auto-rehashed on successful verification.
+- **SESSION_SECRET**: Required environment variable, no fallback. App fails to start if not set.
+- **Error Handling**: Production errors return generic messages with correlation IDs. API response bodies are not logged.
+
 ### Key NPM Packages
 - `express`: Web server.
 - `drizzle-orm`, `drizzle-kit`: ORM and migrations.
@@ -69,3 +78,6 @@ Preferred communication style: Simple, everyday language.
 - `passport`, `openid-client`: Authentication.
 - `zod`: Schema validation.
 - `@google-cloud/storage`: Google Cloud Storage integration.
+- `helmet`: HTTP security headers.
+- `express-rate-limit`: Rate limiting middleware.
+- `cookie-parser`: Cookie parsing for CSRF double-submit pattern.

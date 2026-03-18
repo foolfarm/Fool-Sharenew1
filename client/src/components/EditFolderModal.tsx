@@ -60,7 +60,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
       setName(folder.name);
       setColor(folder.color || "#6366f1");
       setVisibility(folder.visibility as any || "standard");
-      setAccessPassword(folder.accessPassword || "");
+      setAccessPassword("");
       setAllowedEmails(folder.allowedEmails || []);
       setAllowDownload(folder.allowDownload);
       setAllowPrint(folder.allowPrint);
@@ -87,7 +87,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
         name,
         color,
         visibility,
-        accessPassword: visibility === "private" ? accessPassword : null,
+        ...(visibility === "private" && accessPassword ? { accessPassword } : visibility !== "private" ? { accessPassword: null } : {}),
         allowedEmails: visibility === "limited" ? allowedEmails : null,
         allowDownload,
         allowPrint,

@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, registerAuthRoutes, hashPassword, comparePasswords } from "./auth";
@@ -21,8 +21,61 @@ import { db } from "./db";
 import { eq, and, gt, desc, isNull, isNotNull, inArray, sql } from "drizzle-orm";
 import { users } from "@shared/models/auth";
 import { documents, folders, projectRooms } from "@shared/schema";
+import rateLimit from "express-rate-limit";
+
+const passwordVerifyRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: { message: "Troppi tentativi di accesso. Riprova tra 15 minuti." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const invitationRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { message: "Limite invii raggiunto. Riprova più tardi." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 const objectStorageService = new ObjectStorageService();
+
+async function hashAccessPasswordIfPresent(data: Record<string, any>): Promise<Record<string, any>> {
+  if (data.accessPassword && typeof data.accessPassword === "string" && data.accessPassword.length > 0) {
+    data.accessPassword = await hashPassword(data.accessPassword);
+  }
+  return data;
+}
+
+function isHashedPassword(storedPassword: string): boolean {
+  const parts = storedPassword.split(".");
+  return parts.length === 2 && parts[0].length === 128 && /^[0-9a-f]+$/.test(parts[0]);
+}
+
+async function verifyAccessPassword(
+  supplied: string,
+  stored: string,
+  rehashCallback?: (newHash: string) => Promise<void>
+): Promise<boolean> {
+  if (isHashedPassword(stored)) {
+    return comparePasswords(supplied, stored);
+  }
+  if (supplied === stored) {
+    if (rehashCallback) {
+      const hashed = await hashPassword(supplied);
+      await rehashCallback(hashed).catch(err => console.error("Error rehashing access password:", err));
+    }
+    return true;
+  }
+  return false;
+}
+
+function stripAccessPassword<T extends Record<string, any>>(obj: T): Omit<T, 'accessPassword'> {
+  if (!obj) return obj;
+  const { accessPassword, ...rest } = obj;
+  return rest as Omit<T, 'accessPassword'>;
+}
 
 function getCountryFromRequest(req: any): string | null {
   return (req.headers["cf-ipcountry"] as string) ||
@@ -70,9 +123,11 @@ async function verifyNdaToken(token: string | undefined, shareId: string): Promi
 // Helper to normalize document response with boolean allowEmbedding
 function normalizeDocumentResponse(doc: any) {
   if (!doc) return doc;
+  const { accessPassword, ...rest } = doc;
   return {
-    ...doc,
+    ...rest,
     allowEmbedding: doc.allowEmbedding === "any" || doc.allowEmbedding === true,
+    hasAccessPassword: !!accessPassword,
   };
 }
 
@@ -162,10 +217,82 @@ async function getEffectiveSettings(doc: any): Promise<EffectiveSettings> {
   return docSettings;
 }
 
+const CSRF_EXEMPT_PATHS = [
+  "/api/stripe/webhook",
+  "/api/auth/apple/callback",
+];
+
+const CSRF_COOKIE_NAME = "csrf_token";
+const CSRF_HEADER_NAME = "x-csrf-token";
+
+function ensureCsrfCookie(req: Request, res: Response): string {
+  let token = req.cookies?.[CSRF_COOKIE_NAME];
+  if (!token) {
+    token = crypto.randomBytes(32).toString("hex");
+    res.cookie(CSRF_COOKIE_NAME, token, {
+      httpOnly: false,
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    });
+  }
+  return token;
+}
+
+function csrfProtection(req: Request, res: Response, next: NextFunction) {
+  const method = req.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
+    ensureCsrfCookie(req, res);
+    return next();
+  }
+
+  if (!req.path.startsWith("/api")) {
+    return next();
+  }
+
+  if (CSRF_EXEMPT_PATHS.includes(req.path)) {
+    return next();
+  }
+
+  const origin = req.get("origin");
+  const referer = req.get("referer");
+  const host = req.get("host");
+
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost !== host) {
+        return res.status(403).json({ message: "Richiesta non autorizzata (CSRF)" });
+      }
+    } catch {
+      return res.status(403).json({ message: "Richiesta non autorizzata (CSRF)" });
+    }
+  } else if (!origin && referer && host) {
+    try {
+      const refererHost = new URL(referer).host;
+      if (refererHost !== host) {
+        return res.status(403).json({ message: "Richiesta non autorizzata (CSRF)" });
+      }
+    } catch {
+      return res.status(403).json({ message: "Richiesta non autorizzata (CSRF)" });
+    }
+  }
+
+  const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
+  const headerToken = req.get(CSRF_HEADER_NAME);
+  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+    return res.status(403).json({ message: "Token CSRF non valido" });
+  }
+
+  return next();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  app.use(csrfProtection);
+
   setupAuth(app);
   registerAuthRoutes(app);
   registerObjectStorageRoutes(app);
@@ -358,7 +485,7 @@ export async function registerRoutes(
     try {
       const doc = await storage.toggleDocumentFavorite(req.params.id, req.user.id);
       if (!doc) return res.status(404).json({ error: "Document not found" });
-      res.json(doc);
+      res.json(normalizeDocumentResponse(doc));
     } catch (error) {
       console.error("Error toggling favorite:", error);
       res.status(500).json({ error: "Failed to toggle favorite" });
@@ -504,6 +631,7 @@ export async function registerRoutes(
         }
       }
 
+      await hashAccessPasswordIfPresent(updateData);
       const updated = await storage.updateDocument(req.params.id, updateData);
 
       if (updated && updated.visibility === "limited" && updated.allowedEmails?.length) {
@@ -726,7 +854,7 @@ export async function registerRoutes(
     try {
       const userId = req.user.id;
       const userFolders = await storage.getFoldersByUserId(userId);
-      res.json(userFolders);
+      res.json(userFolders.map(f => stripAccessPassword(f)));
     } catch (error) {
       console.error("Error fetching folders:", error);
       res.status(500).json({ error: "Failed to fetch folders" });
@@ -768,8 +896,9 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid request body", details: parsed.error });
       }
 
-      const folder = await storage.createFolder({ ...parsed.data, userId });
-      res.status(201).json(folder);
+      const folderData = await hashAccessPasswordIfPresent({ ...parsed.data, userId }) as typeof parsed.data & { userId: string };
+      const folder = await storage.createFolder(folderData);
+      res.status(201).json(stripAccessPassword(folder));
     } catch (error) {
       console.error("Error creating folder:", error);
       res.status(500).json({ error: "Failed to create folder" });
@@ -790,7 +919,7 @@ export async function registerRoutes(
       }
 
       const docs = await storage.getDocumentsByFolderId(req.params.id);
-      res.json({ ...folder, documents: docs.map(normalizeDocumentResponse) });
+      res.json({ ...stripAccessPassword(folder), documents: docs.map(normalizeDocumentResponse) });
     } catch (error) {
       console.error("Error fetching folder:", error);
       res.status(500).json({ error: "Failed to fetch folder" });
@@ -865,7 +994,8 @@ export async function registerRoutes(
         }
       }
 
-      const updated = await storage.updateFolder(req.params.id, parsed.data);
+      const updatePayload = await hashAccessPasswordIfPresent({ ...parsed.data });
+      const updated = await storage.updateFolder(req.params.id, updatePayload);
 
       // Cascade folder settings to all documents in the folder
       if (updated) {
@@ -873,7 +1003,7 @@ export async function registerRoutes(
         if (folderDocs.length > 0) {
           const cascadeFields: any = {};
           if (parsed.data.visibility !== undefined) cascadeFields.visibility = parsed.data.visibility;
-          if (parsed.data.accessPassword !== undefined) cascadeFields.accessPassword = parsed.data.accessPassword;
+          if (updatePayload.accessPassword !== undefined) cascadeFields.accessPassword = updatePayload.accessPassword;
           if (parsed.data.allowedEmails !== undefined) cascadeFields.allowedEmails = parsed.data.allowedEmails;
           if (parsed.data.allowDownload !== undefined) cascadeFields.allowDownload = parsed.data.allowDownload;
           if (parsed.data.allowPrint !== undefined) cascadeFields.allowPrint = parsed.data.allowPrint;
@@ -917,7 +1047,7 @@ export async function registerRoutes(
         }
       }
 
-      res.json(updated);
+      res.json(stripAccessPassword(updated || {}));
     } catch (error) {
       console.error("Error updating folder:", error);
       res.status(500).json({ error: "Failed to update folder" });
@@ -928,7 +1058,7 @@ export async function registerRoutes(
     try {
       const folder = await storage.toggleFolderFavorite(req.params.id, req.user.id);
       if (!folder) return res.status(404).json({ error: "Folder not found" });
-      res.json(folder);
+      res.json(stripAccessPassword(folder));
     } catch (error) {
       console.error("Error toggling folder favorite:", error);
       res.status(500).json({ error: "Failed to toggle folder favorite" });
@@ -1054,7 +1184,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/folders/verify-password/:shareId", async (req: any, res) => {
+  app.post("/api/folders/verify-password/:shareId", passwordVerifyRateLimit, async (req: any, res) => {
     try {
       const { password } = req.body;
       if (!password) {
@@ -1066,7 +1196,14 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Folder not found" });
       }
 
-      if (folder.accessPassword !== password) {
+      if (!folder.accessPassword) {
+        return res.status(400).json({ error: "No password set" });
+      }
+
+      const isValid = await verifyAccessPassword(password, folder.accessPassword, async (newHash) => {
+        await storage.updateFolder(folder.id, { accessPassword: newHash });
+      });
+      if (!isValid) {
         return res.status(403).json({ error: "Invalid password" });
       }
 
@@ -1329,8 +1466,7 @@ export async function registerRoutes(
     }
   });
 
-  // Send invitation emails for limited visibility documents
-  app.post("/api/documents/:id/send-invitations", isAuthenticated, async (req: any, res) => {
+  app.post("/api/documents/:id/send-invitations", isAuthenticated, invitationRateLimit, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const doc = await storage.getDocumentById(req.params.id);
@@ -1370,8 +1506,7 @@ export async function registerRoutes(
     }
   });
 
-  // Send invitation emails for limited visibility folders
-  app.post("/api/folders/:id/send-invitations", isAuthenticated, async (req: any, res) => {
+  app.post("/api/folders/:id/send-invitations", isAuthenticated, invitationRateLimit, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const folder = await storage.getFolderById(req.params.id);
@@ -1440,8 +1575,9 @@ export async function registerRoutes(
         res.setHeader("X-Frame-Options", "DENY");
         res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
       }
+      const { accessPassword: _ap, ...docWithoutPassword } = doc;
       res.json({
-        ...doc,
+        ...docWithoutPassword,
         visibility: effectiveSettings.visibility,
         allowDownload: effectiveSettings.allowDownload,
         allowPrint: effectiveSettings.allowPrint,
@@ -1499,7 +1635,7 @@ export async function registerRoutes(
   });
 
   // Password verification for private visibility documents
-  app.post("/api/documents/verify-password/:shareId", async (req, res) => {
+  app.post("/api/documents/verify-password/:shareId", passwordVerifyRateLimit, async (req, res) => {
     try {
       const { password } = req.body;
       const doc = await storage.getDocumentByShareId(req.params.shareId);
@@ -1514,7 +1650,21 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Document does not require password" });
       }
 
-      if (effectiveSettings.accessPassword !== password) {
+      if (!effectiveSettings.accessPassword) {
+        return res.status(400).json({ error: "No password set" });
+      }
+
+      const docId = doc.id;
+      const folderId = doc.folderId;
+      const isFromFolder = effectiveSettings.accessPassword !== doc.accessPassword;
+      const isValid = await verifyAccessPassword(password, effectiveSettings.accessPassword, async (newHash) => {
+        if (isFromFolder && folderId) {
+          await storage.updateFolder(folderId, { accessPassword: newHash });
+        } else {
+          await storage.updateDocument(docId, { accessPassword: newHash });
+        }
+      });
+      if (!isValid) {
         return res.status(403).json({ error: "Invalid password" });
       }
 
@@ -3431,7 +3581,7 @@ export async function registerRoutes(
   app.get("/api/project-rooms", isAuthenticated, async (req: any, res) => {
     try {
       const rooms = await storage.getProjectRoomsByUserId(req.user.id);
-      res.json(rooms);
+      res.json(rooms.map(r => stripAccessPassword(r)));
     } catch (error) {
       console.error("Error fetching project rooms:", error);
       res.status(500).json({ error: "Failed to fetch project rooms" });
@@ -3444,7 +3594,7 @@ export async function registerRoutes(
       const enrichedRooms = await Promise.all(rooms.map(async (room) => {
         const owner = await storage.getUserById(room.userId);
         return {
-          ...room,
+          ...stripAccessPassword(room),
           ownerEmail: owner?.email || null,
           ownerFirstName: owner?.firstName || null,
           ownerLastName: owner?.lastName || null,
@@ -3669,14 +3819,17 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/project-rooms/verify-password/:shareId", async (req, res) => {
+  app.post("/api/project-rooms/verify-password/:shareId", passwordVerifyRateLimit, async (req, res) => {
     try {
       const room = await storage.getProjectRoomByShareId(req.params.shareId);
       if (!room) return res.status(404).json({ error: "Not found" });
       if (room.visibility !== "private" || !room.accessPassword) {
         return res.status(400).json({ error: "Password not required" });
       }
-      if (req.body.password !== room.accessPassword) {
+      const isValid = await verifyAccessPassword(req.body.password, room.accessPassword, async (newHash) => {
+        await storage.updateProjectRoom(room.id, { accessPassword: newHash });
+      });
+      if (!isValid) {
         return res.status(403).json({ error: "Incorrect password" });
       }
       const token = await generateAccessToken(room.shareId, "private");
@@ -3767,7 +3920,7 @@ export async function registerRoutes(
         documents = await storage.getDocumentsByFolderId(room.folderId);
       }
       
-      res.json({ ...room, commitments, analytics, folder, documents, dbTeamMembers, isCollaborator });
+      res.json({ ...stripAccessPassword(room), commitments, analytics, folder: folder ? stripAccessPassword(folder) : null, documents: documents.map(d => normalizeDocumentResponse(d)), dbTeamMembers, isCollaborator });
     } catch (error) {
       console.error("Error fetching project room:", error);
       res.status(500).json({ error: "Failed to fetch project room" });
@@ -3808,8 +3961,9 @@ export async function registerRoutes(
           data.registrationDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
       }
+      await hashAccessPasswordIfPresent(data);
       const room = await storage.createProjectRoom(data);
-      res.status(201).json(room);
+      res.status(201).json(stripAccessPassword(room));
     } catch (error: any) {
       console.error("Error creating project room:", error);
       if (error.name === "ZodError") {
@@ -3880,8 +4034,9 @@ export async function registerRoutes(
         }
       }
 
+      await hashAccessPasswordIfPresent(updateData);
       const updated = await storage.updateProjectRoom(req.params.id, updateData);
-      res.json(updated);
+      res.json(stripAccessPassword(updated || {}));
     } catch (error) {
       console.error("Error updating project room:", error);
       res.status(500).json({ error: "Failed to update project room" });

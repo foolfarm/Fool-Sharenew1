@@ -1,15 +1,24 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import express, { Express } from "express";
+import express, { Express, Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual, createHash } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
-import { User as SelectUser } from "@shared/schema";
+import { User as SelectUser, passwordSchema } from "@shared/schema";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import appleSignin from "apple-signin-auth";
+import rateLimit from "express-rate-limit";
+
+const authRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { message: "Troppi tentativi. Riprova tra 15 minuti." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 declare module 'express-session' {
   interface SessionData {
@@ -43,14 +52,14 @@ export function setupAuth(app: Express) {
   const PostgresSessionStore = connectPg(session);
   
   const sessionSecret = process.env.SESSION_SECRET;
-  if (!sessionSecret && process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET environment variable is required in production");
+  if (!sessionSecret) {
+    throw new Error("SESSION_SECRET environment variable is required. Set it before starting the application.");
   }
   
   const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 7 days
   
   const sessionSettings: session.SessionOptions = {
-    secret: sessionSecret || "foolshare-dev-secret-key",
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     rolling: true,
@@ -167,7 +176,7 @@ export function setupAuth(app: Express) {
 }
 
 export function registerAuthRoutes(app: Express) {
-  app.post("/api/register", async (req, res, next) => {
+  app.post("/api/register", authRateLimit, async (req, res, next) => {
     try {
       const { email, password, firstName, lastName, phone, referralCode, disclaimerAccepted } = req.body;
       
@@ -175,8 +184,9 @@ export function registerAuthRoutes(app: Express) {
         return res.status(400).json({ message: "Email e password sono obbligatori" });
       }
 
-      if (password.length < 6) {
-        return res.status(400).json({ message: "La password deve avere almeno 6 caratteri" });
+      const passwordResult = passwordSchema.safeParse(password);
+      if (!passwordResult.success) {
+        return res.status(400).json({ message: passwordResult.error.issues[0]?.message || "Password non valida" });
       }
 
       const existingUser = await storage.getUserByEmail(email);
@@ -226,7 +236,7 @@ export function registerAuthRoutes(app: Express) {
     }
   });
 
-  app.post("/api/login", (req, res, next) => {
+  app.post("/api/login", authRateLimit, (req, res, next) => {
     passport.authenticate("local", (err: any, user: SelectUser | false, info: any) => {
       if (err) return next(err);
       if (!user) {
@@ -247,7 +257,7 @@ export function registerAuthRoutes(app: Express) {
     });
   });
 
-  app.post("/api/forgot-password", async (req, res) => {
+  app.post("/api/forgot-password", authRateLimit, async (req, res) => {
     try {
       const { email } = req.body;
       if (!email) {
@@ -260,7 +270,8 @@ export function registerAuthRoutes(app: Express) {
       }
 
       const crypto = await import("crypto");
-      const newPassword = crypto.randomBytes(5).toString("hex");
+      const bytes = crypto.randomBytes(9);
+      const newPassword = bytes.toString("base64url").slice(0, 12) + "a1";
       const hashedPassword = await hashPassword(newPassword);
 
       const { sendPasswordResetEmail } = await import("./sendgrid");

@@ -1301,7 +1301,7 @@ export default function ProjectRoomEditPage() {
       setUseOfFunds(parseJsonField<UseOfFundsItem[]>(room.useOfFunds, []));
       setFolderId(room.folderId || null);
       setVisibility(room.visibility || "standard");
-      setAccessPassword(room.accessPassword || "");
+      setAccessPassword("");
       if (room.allowedEmails) setAllowedEmails(room.allowedEmails);
       setShowCommitments(room.showCommitments ?? true);
       setAllowDisplayPreference(room.allowDisplayPreference ?? true);
@@ -1406,7 +1406,7 @@ export default function ProjectRoomEditPage() {
         useOfFunds: useOfFunds.length > 0 ? JSON.stringify(useOfFunds) : null,
         folderId: folderId || null,
         visibility,
-        accessPassword: visibility === "private" ? accessPassword : null,
+        ...(visibility === "private" && accessPassword ? { accessPassword } : visibility !== "private" ? { accessPassword: null } : {}),
         allowedEmails: visibility === "limited" ? allowedEmails : null,
         showCommitments,
         commitmentVisibility,

@@ -192,7 +192,7 @@ export function EditDocumentModal({
         originalFilename: filenameWithoutExt,
         folderId: document.folderId || null,
         visibility: (document.visibility as "standard" | "public" | "private" | "limited") || "standard",
-        accessPassword: document.accessPassword || null,
+        accessPassword: null,
         allowedEmails: document.allowedEmails || [],
         requiresNda: document.requiresNda,
         requiresSignature: document.requiresSignature ?? false,
