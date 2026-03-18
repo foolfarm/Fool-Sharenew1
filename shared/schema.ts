@@ -537,3 +537,12 @@ export const referrals = pgTable("referrals", {
 });
 
 export type Referral = typeof referrals.$inferSelect;
+
+export const projectBookmarks = pgTable("project_bookmarks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  projectRoomId: varchar("project_room_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type ProjectBookmark = typeof projectBookmarks.$inferSelect;

@@ -86,6 +86,7 @@ import {
   Clock,
   Crown,
   Eye,
+  Bookmark,
   Lock,
   ShieldCheck,
   RefreshCw,
@@ -260,6 +261,10 @@ export default function DashboardPage() {
 
   const { data: collaborativeRooms } = useQuery<any[]>({
     queryKey: ["/api/project-rooms/collaborative"],
+  });
+
+  const { data: bookmarkedRooms } = useQuery<any[]>({
+    queryKey: ["/api/project-rooms/bookmarks"],
   });
 
   const { data: allTags } = useQuery<Tag[]>({
@@ -1200,6 +1205,49 @@ export default function DashboardPage() {
                       Visualizza
                     </Button>
                   </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!currentFolderId && bookmarkedRooms && bookmarkedRooms.length > 0 && (
+          <div className="mb-6">
+            <h2 className="text-base font-semibold text-muted-foreground mb-3 flex items-center gap-2">
+              <Bookmark className="w-4 h-4" />
+              Progetti Salvati
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {bookmarkedRooms.map((room: any) => (
+                <Link
+                  key={room.id}
+                  href={`/p/${room.shareId}`}
+                  className="border rounded-xl p-5 hover-elevate cursor-pointer group block no-underline text-foreground"
+                  data-testid={`bookmarked-room-${room.id}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="bg-amber-500/10 rounded-lg p-2">
+                        <Bookmark className="w-6 h-6 text-amber-500 flex-shrink-0" />
+                      </div>
+                      <span className="text-base font-semibold truncate" data-testid={`text-bookmark-name-${room.id}`}>{room.name}</span>
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className={
+                        room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
+                        room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
+                        room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
+                        "bg-muted text-muted-foreground"
+                      }
+                      data-testid={`badge-bookmark-status-${room.id}`}
+                    >
+                      {room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"}
+                    </Badge>
+                  </div>
+                  {room.ownerName && (
+                    <p className="text-xs text-muted-foreground mt-2">di {room.ownerName}</p>
+                  )}
                 </Link>
               ))}
             </div>

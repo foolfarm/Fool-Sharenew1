@@ -25,6 +25,8 @@ export async function runStartupMigrations() {
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS color_theme text NOT NULL DEFAULT 'default'",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS funding_objective_title text",
       "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone varchar",
+      "CREATE TABLE IF NOT EXISTS project_bookmarks (id varchar PRIMARY KEY DEFAULT gen_random_uuid(), user_id varchar NOT NULL, project_room_id varchar NOT NULL, created_at timestamp DEFAULT now())",
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_project_bookmarks_user_project ON project_bookmarks(user_id, project_room_id)",
     ];
     for (const sql of migrations) {
       await client.query(sql);

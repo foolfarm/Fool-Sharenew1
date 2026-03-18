@@ -20,7 +20,7 @@ import { objectStorageClient } from "./replit_integrations/object_storage/object
 import { db } from "./db";
 import { eq, and, gt, desc, isNull, isNotNull, inArray, sql } from "drizzle-orm";
 import { users } from "@shared/models/auth";
-import { documents, folders, projectRooms } from "@shared/schema";
+import { documents, folders, projectRooms, projectBookmarks } from "@shared/schema";
 import rateLimit from "express-rate-limit";
 
 const passwordVerifyRateLimit = rateLimit({
@@ -3614,6 +3614,73 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching collaborative project rooms:", error);
       res.status(500).json({ error: "Failed to fetch collaborative project rooms" });
+    }
+  });
+
+  app.get("/api/project-rooms/bookmarks", isAuthenticated, async (req: any, res) => {
+    try {
+      const bookmarks = await db.select().from(projectBookmarks).where(eq(projectBookmarks.userId, req.user.id));
+      const rooms = await Promise.all(bookmarks.map(async (b) => {
+        const room = await storage.getProjectRoomById(b.projectRoomId);
+        if (!room || room.status === "draft") return null;
+        const owner = await storage.getUserById(room.userId);
+        return {
+          id: room.id,
+          name: room.name,
+          shareId: room.shareId,
+          status: room.status,
+          projectType: room.projectType,
+          targetRaise: room.targetRaise,
+          currency: room.currency,
+          ownerName: owner?.companyName || owner?.firstName || "Unknown",
+          bookmarkId: b.id,
+          createdAt: b.createdAt,
+        };
+      }));
+      res.json(rooms.filter(Boolean));
+    } catch (error) {
+      console.error("Error fetching bookmarks:", error);
+      res.status(500).json({ error: "Failed to fetch bookmarks" });
+    }
+  });
+
+  app.post("/api/project-rooms/bookmarks/:projectRoomId", isAuthenticated, async (req: any, res) => {
+    try {
+      const existing = await db.select().from(projectBookmarks).where(
+        and(eq(projectBookmarks.userId, req.user.id), eq(projectBookmarks.projectRoomId, req.params.projectRoomId))
+      ).limit(1);
+      if (existing.length > 0) return res.json({ bookmarked: true });
+      await db.insert(projectBookmarks).values({
+        userId: req.user.id,
+        projectRoomId: req.params.projectRoomId,
+      });
+      res.json({ bookmarked: true });
+    } catch (error) {
+      console.error("Error creating bookmark:", error);
+      res.status(500).json({ error: "Failed to create bookmark" });
+    }
+  });
+
+  app.delete("/api/project-rooms/bookmarks/:projectRoomId", isAuthenticated, async (req: any, res) => {
+    try {
+      await db.delete(projectBookmarks).where(
+        and(eq(projectBookmarks.userId, req.user.id), eq(projectBookmarks.projectRoomId, req.params.projectRoomId))
+      );
+      res.json({ bookmarked: false });
+    } catch (error) {
+      console.error("Error deleting bookmark:", error);
+      res.status(500).json({ error: "Failed to delete bookmark" });
+    }
+  });
+
+  app.get("/api/project-rooms/bookmarks/check/:projectRoomId", isAuthenticated, async (req: any, res) => {
+    try {
+      const existing = await db.select().from(projectBookmarks).where(
+        and(eq(projectBookmarks.userId, req.user.id), eq(projectBookmarks.projectRoomId, req.params.projectRoomId))
+      ).limit(1);
+      res.json({ bookmarked: existing.length > 0 });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check bookmark" });
     }
   });
 

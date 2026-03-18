@@ -87,6 +87,8 @@ import {
   Youtube,
   Pencil,
   Ban,
+  Bookmark,
+  BookmarkCheck,
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
@@ -495,6 +497,8 @@ export default function ProjectRoomViewPage() {
   const [modifyAmount, setModifyAmount] = useState("");
   const [modifySuccess, setModifySuccess] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [bookmarkLoading, setBookmarkLoading] = useState(false);
   const [showOfferDialog, setShowOfferDialog] = useState(false);
   const [offerBuyerName, setOfferBuyerName] = useState("");
   const [offerBuyerEmail, setOfferBuyerEmail] = useState("");
@@ -509,6 +513,31 @@ export default function ProjectRoomViewPage() {
       if ((authUser as any).phone && !ndaPhone) setNdaPhone((authUser as any).phone);
     }
   }, [authUser]);
+
+  useEffect(() => {
+    if (authUser && room && !room.isOwner) {
+      fetch(`/api/project-rooms/bookmarks/check/${room.id}`)
+        .then(r => r.json())
+        .then(d => setIsBookmarked(d.bookmarked))
+        .catch(() => {});
+    }
+  }, [authUser, room?.id]);
+
+  const toggleBookmark = async () => {
+    if (!room || !authUser || bookmarkLoading) return;
+    setBookmarkLoading(true);
+    try {
+      if (isBookmarked) {
+        await fetch(`/api/project-rooms/bookmarks/${room.id}`, { method: "DELETE" });
+        setIsBookmarked(false);
+      } else {
+        await fetch(`/api/project-rooms/bookmarks/${room.id}`, { method: "POST" });
+        setIsBookmarked(true);
+      }
+    } catch {} finally {
+      setBookmarkLoading(false);
+    }
+  };
 
   const searchParams = new URLSearchParams(window.location.search);
   const brokerRef = searchParams.get("ref") || "";
@@ -1359,6 +1388,17 @@ export default function ProjectRoomViewPage() {
                   <Globe className="w-4 h-4" />
                   Website
                 </a>
+              )}
+              {authUser && !room.isOwner && (
+                <button
+                  onClick={toggleBookmark}
+                  disabled={bookmarkLoading}
+                  className={`flex items-center gap-1.5 transition-colors cursor-pointer ${isBookmarked ? "text-primary font-medium" : "hover:text-foreground"}`}
+                  data-testid="button-bookmark"
+                >
+                  {isBookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+                  {isBookmarked ? "Salvato" : "Salva"}
+                </button>
               )}
             </div>
           </header>
