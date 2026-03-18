@@ -477,7 +477,7 @@ export default function ProjectRoomViewPage() {
     return "";
   });
   const [ndaEmail, setNdaEmail] = useState(() => authUser?.email || "");
-  const [ndaPhone, setNdaPhone] = useState("");
+  const [ndaPhone, setNdaPhone] = useState(() => (authUser as any)?.phone || "");
   const [ndaCheckbox, setNdaCheckbox] = useState(false);
   const [ndaToken, setNdaToken] = useState<string | null>(null);
   const [ndaPassed, setNdaPassed] = useState(false);
@@ -503,6 +503,7 @@ export default function ProjectRoomViewPage() {
       const fullName = `${authUser.firstName || ""} ${authUser.lastName || ""}`.trim();
       if (fullName && !ndaName) setNdaName(fullName);
       if (authUser.email) setNdaEmail(authUser.email);
+      if ((authUser as any).phone && !ndaPhone) setNdaPhone((authUser as any).phone);
     }
   }, [authUser]);
 
@@ -938,7 +939,9 @@ export default function ProjectRoomViewPage() {
               <Input
                 type="tel"
                 value={ndaPhone}
-                onChange={(e) => setNdaPhone(e.target.value)}
+                readOnly={!!(authUser as any)?.phone}
+                className={(authUser as any)?.phone ? "bg-muted cursor-not-allowed" : ""}
+                onChange={(e) => { if (!(authUser as any)?.phone) setNdaPhone(e.target.value); }}
                 placeholder="+39 333 1234567"
                 data-testid="input-nda-phone"
               />

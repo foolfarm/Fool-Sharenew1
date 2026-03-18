@@ -2382,6 +2382,7 @@ export async function registerRoutes(
         companyTaxCode: z.string().nullable().optional(),
         companyLegalRep: z.string().nullable().optional(),
         companyEmail: z.string().nullable().optional(),
+        phone: z.string().nullable().optional(),
       });
 
       const parsed = updateSchema.safeParse(req.body);

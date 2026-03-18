@@ -12,7 +12,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Mail, Lock, User, FileText } from "lucide-react";
+import { Loader2, Mail, Lock, User, FileText, Phone } from "lucide-react";
 import { SiGoogle, SiApple } from "react-icons/si";
 import { useLocation, Link } from "wouter";
 import { queryClient } from "@/lib/queryClient";
@@ -31,6 +31,7 @@ export default function AuthPage() {
   const [registerPassword, setRegisterPassword] = useState("");
   const [registerFirstName, setRegisterFirstName] = useState("");
   const [registerLastName, setRegisterLastName] = useState("");
+  const [registerPhone, setRegisterPhone] = useState("");
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
@@ -147,6 +148,7 @@ export default function AuthPage() {
         password: registerPassword,
         firstName: registerFirstName || undefined,
         lastName: registerLastName || undefined,
+        phone: registerPhone || undefined,
         referralCode,
         disclaimerAccepted: true,
       });
@@ -391,6 +393,21 @@ export default function AuthPage() {
                             className="pl-10"
                             required
                             data-testid="input-register-email"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="register-phone">Telefono</Label>
+                        <div className="relative">
+                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Input
+                            id="register-phone"
+                            type="tel"
+                            placeholder="+39 333 1234567"
+                            value={registerPhone}
+                            onChange={(e) => setRegisterPhone(e.target.value)}
+                            className="pl-10"
+                            data-testid="input-register-phone"
                           />
                         </div>
                       </div>

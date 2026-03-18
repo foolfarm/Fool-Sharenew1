@@ -53,6 +53,7 @@ export const users = pgTable("users", {
   companyTaxCode: varchar("company_tax_code"),
   companyLegalRep: varchar("company_legal_rep"),
   companyEmail: varchar("company_email"),
+  phone: varchar("phone"),
   visibleInCommunity: varchar("visible_in_community").default("true"),
   referralCode: varchar("referral_code").unique(),
   freeMonthsEarned: varchar("free_months_earned").default("0"),

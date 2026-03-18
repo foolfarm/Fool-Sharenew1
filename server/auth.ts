@@ -169,7 +169,7 @@ export function setupAuth(app: Express) {
 export function registerAuthRoutes(app: Express) {
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { email, password, firstName, lastName, referralCode, disclaimerAccepted } = req.body;
+      const { email, password, firstName, lastName, phone, referralCode, disclaimerAccepted } = req.body;
       
       if (!email || !password) {
         return res.status(400).json({ message: "Email e password sono obbligatori" });
@@ -190,6 +190,7 @@ export function registerAuthRoutes(app: Express) {
         password: hashedPassword,
         firstName: firstName || null,
         lastName: lastName || null,
+        phone: phone || null,
         ...(disclaimerAccepted ? { disclaimerAcceptedAt: new Date() } : {}),
       });
 

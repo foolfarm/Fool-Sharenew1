@@ -180,6 +180,7 @@ function AccountSection({ user }: { user?: UserType }) {
   const { toast } = useToast();
   const [firstName, setFirstName] = useState(user?.firstName || "");
   const [lastName, setLastName] = useState(user?.lastName || "");
+  const [phone, setPhone] = useState((user as any)?.phone || "");
   const [companyName, setCompanyName] = useState(user?.companyName || "");
   const [nickname, setNickname] = useState(user?.nickname || "");
   const [visibleInCommunity, setVisibleInCommunity] = useState(user?.visibleInCommunity !== "false");
@@ -193,6 +194,7 @@ function AccountSection({ user }: { user?: UserType }) {
       const res = await apiRequest("PATCH", "/api/user/settings", {
         firstName: firstName || null,
         lastName: lastName || null,
+        phone: phone || null,
         companyName: companyName || null,
         profileImageUrl: profileImageUrl || null,
         nickname: nickname || null,
@@ -276,6 +278,17 @@ function AccountSection({ user }: { user?: UserType }) {
                 data-testid="input-last-name"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Telefono</Label>
+            <Input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+39 333 1234567"
+              data-testid="input-phone"
+            />
           </div>
 
           <div className="space-y-2">

@@ -29,6 +29,7 @@ type RegisterData = {
   email: string;
   password: string;
   firstName?: string;
+  phone?: string;
   lastName?: string;
   referralCode?: string;
   disclaimerAccepted?: boolean;
