@@ -1385,6 +1385,26 @@ export default function ProjectRoomEditPage() {
     },
   });
 
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
+  const deleteRoomMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("DELETE", `/api/project-rooms/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms"] });
+      toast({ title: "Project Room eliminata", description: "La Project Room è stata eliminata definitivamente." });
+      navigate("/dashboard");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Errore",
+        description: error.message || "Impossibile eliminare la Project Room.",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (authLoading || (isEditing && roomLoading)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -3057,6 +3077,52 @@ export default function ProjectRoomEditPage() {
               </Card>
 
               <CollaboratorsSection roomId={id || ""} />
+
+              {isEditing && !isCollaborator && (
+              <Card className="border-red-500/30">
+                <CardHeader>
+                  <CardTitle className="text-red-500 flex items-center gap-2">
+                    <Trash2 className="h-4 w-4" />
+                    Zona pericolosa
+                  </CardTitle>
+                  <CardDescription>Attenzione: questa azione è irreversibile.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Eliminando questa {projectType === "ma" ? "M&A Room" : "Project Room"} verranno rimossi tutti i dati associati, inclusi commitment, analytics e collaboratori.
+                  </p>
+                  <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                    <Button
+                      variant="destructive"
+                      onClick={() => setDeleteDialogOpen(true)}
+                      data-testid="button-delete-room"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Elimina {projectType === "ma" ? "M&A Room" : "Project Room"}
+                    </Button>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Sei sicuro di voler eliminare questa {projectType === "ma" ? "M&A Room" : "Project Room"}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Questa azione è irreversibile. Verranno eliminati definitivamente tutti i dati, commitment, analytics e collaboratori associati a <strong>{name}</strong>.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel data-testid="button-delete-cancel">Annulla</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => deleteRoomMutation.mutate()}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          disabled={deleteRoomMutation.isPending}
+                          data-testid="button-delete-confirm"
+                        >
+                          {deleteRoomMutation.isPending ? "Eliminazione..." : "Elimina definitivamente"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </CardContent>
+              </Card>
+              )}
             </div>
           </TabsContent>
           )}
