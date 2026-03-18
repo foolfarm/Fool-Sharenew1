@@ -7,6 +7,34 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { WelcomePopup } from "@/components/WelcomePopup";
+import LandingPage from "@/pages/landing";
+import AuthPage from "@/pages/auth-page";
+import DashboardPage from "@/pages/dashboard";
+import DocumentViewPage from "@/pages/document-view";
+import SettingsPage from "@/pages/settings";
+import AdminPage from "@/pages/admin";
+import AdminNewsletterPage from "@/pages/admin-newsletter";
+import FieldEditorPage from "@/pages/field-editor";
+import ProjectRoomEditPage from "@/pages/project-room-edit";
+import ProjectRoomViewPage from "@/pages/project-room-view";
+import ShowcasePage from "@/pages/showcase";
+import FolderViewPage from "@/pages/folder-view";
+import PricingPage from "@/pages/pricing";
+import StreamSaferPage from "@/pages/streamsafer";
+import ContattaciPage from "@/pages/contattaci";
+import ProgettiPage from "@/pages/progetti";
+import MaMarketplacePage from "@/pages/ma-marketplace";
+import FaqPage from "@/pages/faq";
+import PrivacyPage from "@/pages/privacy";
+import TerminiPage from "@/pages/termini";
+import UtentiPage from "@/pages/utenti";
+import VotingRoomsPage from "@/pages/voting-rooms";
+import VotingRoomPublicPage from "@/pages/voting-room-view";
+import NotFound from "@/pages/not-found";
+import CookieConsent from "@/components/cookie-consent";
+import { AiChatWidget } from "@/components/AiChatWidget";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode }) {
@@ -36,34 +64,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
     return this.props.children;
   }
 }
-import LandingPage from "@/pages/landing";
-import AuthPage from "@/pages/auth-page";
-import DashboardPage from "@/pages/dashboard";
-import DocumentViewPage from "@/pages/document-view";
-import SettingsPage from "@/pages/settings";
-import AdminPage from "@/pages/admin";
-import AdminNewsletterPage from "@/pages/admin-newsletter";
-import FieldEditorPage from "@/pages/field-editor";
-import ProjectRoomEditPage from "@/pages/project-room-edit";
-import ProjectRoomViewPage from "@/pages/project-room-view";
-import ShowcasePage from "@/pages/showcase";
-import FolderViewPage from "@/pages/folder-view";
-import PricingPage from "@/pages/pricing";
-import StreamSaferPage from "@/pages/streamsafer";
-import ContattaciPage from "@/pages/contattaci";
-import ProgettiPage from "@/pages/progetti";
-import MaMarketplacePage from "@/pages/ma-marketplace";
-import FaqPage from "@/pages/faq";
-import PrivacyPage from "@/pages/privacy";
-import TerminiPage from "@/pages/termini";
-import UtentiPage from "@/pages/utenti";
-import VotingRoomsPage from "@/pages/voting-rooms";
-import VotingRoomPublicPage from "@/pages/voting-room-view";
-import NotFound from "@/pages/not-found";
-import CookieConsent from "@/components/cookie-consent";
-import { AiChatWidget } from "@/components/AiChatWidget";
-import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
 
 function WelcomeWrapper() {
   const { user } = useAuth();
