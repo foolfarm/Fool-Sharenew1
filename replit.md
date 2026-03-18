@@ -1,7 +1,7 @@
 # FoolShare
 
 ## Overview
-FoolShare is a SaaS document sharing platform designed for professionals and businesses to securely share sensitive documents. It offers controlled access, analytics tracking, and professional presentation features, supporting a three-tier pricing model. Key capabilities include view/download tracking, shareable links, NDA requirements, and white-label branding. The platform aims to provide a robust solution for secure and professional document distribution, enhancing business operations and market potential for users.
+FoolShare is a SaaS document sharing platform designed for professionals and businesses to securely share sensitive documents. It offers controlled access, analytics tracking, and professional presentation features, supporting a two-tier pricing model (Free + Premium €49/month) with storage-based add-ons. Key capabilities include view/download tracking, shareable links, NDA requirements, white-label branding, Project Rooms for fundraising, and M&A marketplace. The platform aims to provide a robust solution for secure and professional document distribution, enhancing business operations and market potential for users.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -45,6 +45,8 @@ Preferred communication style: Simple, everyday language.
 - **DocumentViews**: Logs individual document view events for analytics.
 - **VotingRooms**: Shareable voting pages with configurable vote types (Sì/No or custom options), status management (active/closed), and public share links (`/v/:shareId`).
 - **Votes**: Individual vote records linked to voting rooms, one vote per user per room, with ability to change vote.
+- **Storage Tiers**: Users have `storageTier` field (default/plus/business). Limits: default=20MB, plus=200MB (€99/mo), business=1GB (€499/mo). Storage add-ons are subscription-based via Stripe, Premium-only. The `checkIsPro()` helper consolidates isPro logic (premium OR project_room OR trial). Project Room creation is available to all Premium users.
+- **Pricing Model**: 2 tiers - Free (1 doc) + Premium (€49/mo, all features). Storage add-on page at `/add-ons`. Env vars for storage prices: `STRIPE_PRICE_ID_STORAGE_PLUS`, `STRIPE_PRICE_ID_STORAGE_BUSINESS`.
 
 ## External Dependencies
 

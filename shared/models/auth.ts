@@ -57,6 +57,7 @@ export const users = pgTable("users", {
   visibleInCommunity: varchar("visible_in_community").default("true"),
   referralCode: varchar("referral_code").unique(),
   freeMonthsEarned: varchar("free_months_earned").default("0"),
+  storageTier: varchar("storage_tier").default("default"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   disclaimerAcceptedAt: timestamp("disclaimer_accepted_at"),

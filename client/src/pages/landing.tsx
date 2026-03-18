@@ -694,26 +694,19 @@ export default function LandingPage() {
     "Upload 1 documento",
     "Link condivisibili",
     "Visualizzatore integrato",
-    "Statistiche visualizzazioni",
+    "Statistiche base",
   ];
 
   const premiumFeatures = [
-    "Tutto del piano Free",
+    "20 MB di storage incluso",
     "Documenti illimitati",
-    "Cartelle condivisibili",
+    "Cartelle e Data Room",
     "Firme NDA illimitate",
     "Analytics avanzate",
-    "Setting Avanzati",
-    "Rimozione branding",
-  ];
-
-  const projectRoomFeatures = [
-    "Tutto del piano Premium",
-    "Project Room illimitate",
-    "Fundraising OS per startup",
+    "Project Room e Fundraising OS",
     "Soft commitment tracking",
-    "Investor analytics",
-    "Pagina pubblica per investitori",
+    "Rimozione branding",
+    "Add-on storage disponibili",
   ];
 
   const trustPoints = [
@@ -916,91 +909,6 @@ export default function LandingPage() {
 
       <main>
         <HeroSection user={user} scrollToSection={scrollToSection} />
-
-        <section id="upload" className="py-20 px-6">
-          <ScrollReveal>
-          <div className="max-w-xl mx-auto">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-semibold mb-2" style={{ letterSpacing: "-0.02em" }}>
-                Carica il tuo primo documento
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Trascina un file o clicca per selezionarlo dal tuo dispositivo
-              </p>
-            </div>
-            <Card className="rounded-md">
-              <CardContent className="p-0">
-                <div
-                  onDragEnter={handleDrag}
-                  onDragLeave={handleDrag}
-                  onDragOver={handleDrag}
-                  onDrop={handleDrop}
-                  className={`
-                    relative rounded-md transition-all duration-200
-                    ${
-                      dragActive
-                        ? "bg-muted ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                        : "bg-muted/40"
-                    }
-                    ${uploadState !== "idle" ? "pointer-events-none" : "cursor-pointer"}
-                  `}
-                >
-                  <div className="p-10">
-                    {uploadState === "idle" && (
-                      <>
-                        <input
-                          type="file"
-                          accept=".pdf,.pptx,.ppt,.xlsx,.xls,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
-                          onChange={handleFileSelect}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          data-testid="input-file-upload-hero"
-                        />
-                        <div className="w-14 h-14 rounded-md bg-background border flex items-center justify-center mx-auto mb-5">
-                          <Upload className="w-6 h-6" />
-                        </div>
-                        <p className="text-base font-medium mb-1.5 text-center">Trascina qui il tuo documento</p>
-                        <p className="text-sm text-muted-foreground text-center">
-                          oppure clicca per selezionare un file
-                        </p>
-                      </>
-                    )}
-
-                    {uploadState === "uploading" && file && (
-                      <div className="space-y-5">
-                        <div className="w-14 h-14 rounded-md bg-background border flex items-center justify-center mx-auto animate-pulse">
-                          <FileText className="w-6 h-6" />
-                        </div>
-                        <div className="text-center">
-                          <p className="font-medium text-sm truncate max-w-xs mx-auto">{file.name}</p>
-                          <p className="text-xs text-muted-foreground mt-1.5">Caricamento in corso...</p>
-                        </div>
-                        <div className="max-w-xs mx-auto">
-                          <Progress value={progress} className="h-1.5" />
-                        </div>
-                      </div>
-                    )}
-
-                    {uploadState === "complete" && file && (
-                      <div className="space-y-4">
-                        <div className="w-14 h-14 rounded-md bg-foreground flex items-center justify-center mx-auto">
-                          <Check className="w-6 h-6 text-background" />
-                        </div>
-                        <div className="text-center">
-                          <p className="font-medium text-sm">Caricato con successo!</p>
-                          <p className="text-xs text-muted-foreground mt-1">Reindirizzamento...</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <p className="text-center text-xs text-muted-foreground mt-4">
-              PDF, PowerPoint, Excel, Word - Fino a 50MB
-            </p>
-          </div>
-          </ScrollReveal>
-        </section>
 
         <section className="relative py-28 px-6 overflow-hidden">
           <div
@@ -1559,7 +1467,7 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto items-start">
+            <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto items-start">
               <ScrollReveal delay={0}>
               <Card className="rounded-md transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
                 <CardContent className="p-7">
@@ -1577,7 +1485,7 @@ export default function LandingPage() {
                       <span className="text-sm font-semibold">7 giorni di prova completa</span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Accedi a tutte le funzionalità Premium per 7 giorni. Poi decidi se passare a Premium o Project Room con ulteriori 3 giorni gratis.
+                      Accedi a tutte le funzionalità Premium per 7 giorni, senza carta di credito.
                     </p>
                   </div>
                   <ul className="space-y-3 mb-7">
@@ -1598,7 +1506,10 @@ export default function LandingPage() {
               </ScrollReveal>
 
               <ScrollReveal delay={150}>
-              <Card className="rounded-md transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
+              <Card className="rounded-md ring-2 ring-foreground relative transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <Badge variant="default">Consigliato</Badge>
+                </div>
                 <CardContent className="p-7">
                   <div className="mb-6">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -1609,8 +1520,8 @@ export default function LandingPage() {
                       <span className="text-4xl font-bold">€49</span>
                       <span className="text-muted-foreground">/mese</span>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-2">Per professionisti</p>
-                    <p className="text-xs font-medium mt-1" style={{ color: "hsl(var(--primary))" }}>Data Room completa</p>
+                    <p className="text-sm text-muted-foreground mt-2">Tutto incluso per professionisti e startup</p>
+                    <p className="text-xs font-medium mt-1" style={{ color: "hsl(var(--primary))" }}>Data Room + Fundraising OS</p>
                   </div>
                   <ul className="space-y-3 mb-7">
                     {premiumFeatures.map((feature, i) => (
@@ -1629,42 +1540,12 @@ export default function LandingPage() {
                 </CardContent>
               </Card>
               </ScrollReveal>
+            </div>
 
-              <ScrollReveal delay={300}>
-              <Card className="rounded-md ring-2 ring-foreground relative transition-all duration-300 md:hover:-translate-y-1 md:hover:shadow-lg">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge variant="default">Consigliato</Badge>
-                </div>
-                <CardContent className="p-7">
-                  <div className="mb-6">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-lg">Project Room</h3>
-                      <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">3 GG gratis</Badge>
-                    </div>
-                    <div className="mt-2 flex items-baseline gap-1 flex-wrap">
-                      <span className="text-4xl font-bold">€99</span>
-                      <span className="text-muted-foreground">/mese</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-2">Per startup e fundraising</p>
-                    <p className="text-xs font-medium mt-1" style={{ color: "hsl(var(--primary))" }}>Data Room + Fundraising OS</p>
-                  </div>
-                  <ul className="space-y-3 mb-7">
-                    {projectRoomFeatures.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <Check className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={user ? "/settings" : "/auth"} className="block">
-                    <Button className="w-full" data-testid="button-plan-project-room">
-                      {user ? "Gestisci Piano" : "Prova gratis 3 giorni"}
-                      <ArrowRight className="w-4 h-4 ml-1" />
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-              </ScrollReveal>
+            <div className="mt-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                Hai bisogno di più storage? <Link href={user ? "/add-ons" : "/auth"}><span className="text-primary font-medium hover:underline cursor-pointer">Scopri gli add-on storage</span></Link> a partire da €99/mese.
+              </p>
             </div>
           </div>
         </section>

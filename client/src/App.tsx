@@ -30,6 +30,7 @@ import TerminiPage from "@/pages/termini";
 import UtentiPage from "@/pages/utenti";
 import VotingRoomsPage from "@/pages/voting-rooms";
 import VotingRoomPublicPage from "@/pages/voting-room-view";
+import AddOnsPage from "@/pages/add-ons";
 import NotFound from "@/pages/not-found";
 import CookieConsent from "@/components/cookie-consent";
 import { AiChatWidget } from "@/components/AiChatWidget";
@@ -110,6 +111,7 @@ function Router() {
       <Route path="/termini" component={TerminiPage} />
       <ProtectedRoute path="/voting-rooms" component={VotingRoomsPage} />
       <Route path="/v/:shareId" component={VotingRoomPublicPage} />
+      <ProtectedRoute path="/add-ons" component={AddOnsPage} />
       <Route component={NotFound} />
     </Switch>
   );

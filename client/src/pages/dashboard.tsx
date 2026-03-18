@@ -105,6 +105,14 @@ import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/s
 import { useLocation, Link } from "wouter";
 import { format } from "date-fns";
 
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
 function formatDate(date: Date | string | null): string {
   if (!date) return "-";
   const d = typeof date === "string" ? new Date(date) : date;
@@ -270,6 +278,17 @@ export default function DashboardPage() {
 
   const { data: allTags } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
+  });
+  
+  const { data: storageInfo } = useQuery<{
+    usedBytes: number;
+    limitBytes: number;
+    tier: string;
+    tierName: string;
+    documentCount: number;
+    isPro: boolean;
+  }>({
+    queryKey: ["/api/user/storage"],
   });
   const [selectedTagIds, setSelectedTagIds] = useState<Set<string>>(new Set());
 
@@ -810,7 +829,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {!isProjectRoom && (
+            {!isPro && (
               <Button
                 size="sm"
                 variant="outline"
@@ -819,7 +838,7 @@ export default function DashboardPage() {
                 className="hidden sm:flex"
               >
                 <Crown className="w-3.5 h-3.5 mr-1.5" />
-                {user?.subscriptionStatus === "premium" ? "Passa a Project Room" : "Passa a Premium"}
+                Passa a Premium
               </Button>
             )}
 
@@ -961,7 +980,7 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {!currentFolderId && hasProjectRoom && (
+            {!currentFolderId && isPro && (
               <>
                 <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
                   <Briefcase className="w-4 h-4 mr-1" />
@@ -998,6 +1017,30 @@ export default function DashboardPage() {
             </Button>
           </div>
         </div>
+
+        {isPro && storageInfo && (
+          <div className="mb-4 flex items-center gap-3 p-3 rounded-lg border bg-card" data-testid="storage-indicator">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Storage: {formatBytes(storageInfo.usedBytes)} / {storageInfo.tierName}
+                </span>
+                <Link href="/add-ons">
+                  <span className="text-xs text-primary hover:underline cursor-pointer" data-testid="link-addons">Gestisci</span>
+                </Link>
+              </div>
+              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                <div 
+                  className={`h-full rounded-full transition-all ${
+                    storageInfo.usedBytes / storageInfo.limitBytes > 0.9 ? "bg-destructive" : 
+                    storageInfo.usedBytes / storageInfo.limitBytes > 0.7 ? "bg-yellow-500" : "bg-primary"
+                  }`}
+                  style={{ width: `${Math.min(100, (storageInfo.usedBytes / storageInfo.limitBytes) * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Project Rooms Section (at top of dashboard) */}
         {!currentFolderId && projectRooms && projectRooms.length > 0 && (

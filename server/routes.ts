@@ -89,6 +89,28 @@ const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
 
+const STORAGE_LIMITS: Record<string, number> = {
+  default: 20 * 1024 * 1024,
+  plus: 200 * 1024 * 1024,
+  business: 1024 * 1024 * 1024,
+};
+
+const STORAGE_TIER_NAMES: Record<string, string> = {
+  default: "20 MB",
+  plus: "200 MB",
+  business: "1 GB",
+};
+
+function checkIsPro(user: any): boolean {
+  const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+  return user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+}
+
+function getUserStorageLimit(user: any): number {
+  const tier = user?.storageTier || "default";
+  return STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
+}
+
 const isAdmin = async (req: any, res: any, next: any) => {
   if (!req.user?.id) {
     return res.status(401).json({ error: "Unauthorized" });
@@ -313,6 +335,30 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/user/storage", isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUserById(req.user.id);
+      if (!user) return res.status(404).json({ error: "User not found" });
+      
+      const docs = await storage.getDocumentsByUserId(user.id);
+      const usedBytes = docs.reduce((sum, doc) => sum + (doc.fileSize || 0), 0);
+      const tier = user.storageTier || "default";
+      const limitBytes = STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
+      
+      res.json({
+        usedBytes,
+        limitBytes,
+        tier,
+        tierName: STORAGE_TIER_NAMES[tier] || STORAGE_TIER_NAMES.default,
+        documentCount: docs.length,
+        isPro: checkIsPro(user),
+      });
+    } catch (error) {
+      console.error("Error fetching storage info:", error);
+      res.status(500).json({ error: "Failed to fetch storage info" });
+    }
+  });
+
   app.get("/api/documents", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
@@ -334,15 +380,22 @@ export async function registerRoutes(
     try {
       const userId = req.user.id;
       
-      // Check if free user has reached document limit
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
       
       if (!isPro) {
         const existingDocs = await storage.getDocumentsByUserId(userId);
         if (existingDocs.length >= 1) {
           return res.status(403).json({ error: "Piano Free: puoi caricare massimo 1 documento. Passa a Premium per upload illimitati." });
+        }
+      } else {
+        const existingDocs = await storage.getDocumentsByUserId(userId);
+        const currentUsage = existingDocs.reduce((sum, doc) => sum + (doc.fileSize || 0), 0);
+        const newFileSize = req.body?.fileSize || 0;
+        const storageLimit = getUserStorageLimit(user);
+        if (currentUsage + newFileSize > storageLimit) {
+          const tierName = STORAGE_TIER_NAMES[user?.storageTier || "default"];
+          return res.status(403).json({ error: `Hai raggiunto il limite di storage di ${tierName}. Vai alla pagina Add-On per aumentare il tuo spazio.`, redirectTo: "/add-ons" });
         }
       }
       
@@ -514,8 +567,7 @@ export async function registerRoutes(
       const { ids, update } = parsed.data;
 
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
 
       const sanitizedUpdate: any = { ...update };
       if (!isPro) {
@@ -604,8 +656,7 @@ export async function registerRoutes(
       
       // Free user restrictions
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
       if (!isPro) {
         if (updateData.requiresNda === true) delete updateData.requiresNda;
         if (updateData.requiresSignature === true) delete updateData.requiresSignature;
@@ -802,8 +853,7 @@ export async function registerRoutes(
       }
 
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
       if (!isPro) {
         return res.status(403).json({ error: "Analytics avanzate disponibili solo con Premium." });
       }
@@ -867,8 +917,7 @@ export async function registerRoutes(
 
       // Only premium users can create folders
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
       if (!isPro) {
         return res.status(403).json({ error: "Piano Free: le cartelle sono disponibili solo con Premium." });
       }
@@ -932,8 +981,7 @@ export async function registerRoutes(
 
       // Free user restrictions on folder settings
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
       if (!isPro) {
         return res.status(403).json({ error: "Piano Free: la modifica delle cartelle è disponibile solo con Premium." });
       }
@@ -1301,8 +1349,7 @@ export async function registerRoutes(
       }
 
       const user = await storage.getUserById(userId);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || isTrialActive;
+      const isPro = checkIsPro(user);
       if (!isPro) {
         return res.status(403).json({ error: "Analytics avanzate disponibili solo con Premium." });
       }
@@ -2327,7 +2374,7 @@ export async function registerRoutes(
 
     try {
       const bodySchema = z.object({
-        plan: z.enum(["premium", "project_room"]).default("premium"),
+        plan: z.enum(["premium", "project_room", "storage_plus", "storage_business"]).default("premium"),
       });
       const { plan } = bodySchema.parse(req.body || {});
 
@@ -2336,25 +2383,41 @@ export async function registerRoutes(
         return res.status(404).json({ error: "User not found" });
       }
 
-      const priceId = plan === "project_room"
-        ? process.env.STRIPE_PRICE_ID_PROJECT_ROOM
-        : process.env.STRIPE_PRICE_ID;
+      let priceId: string | undefined;
+      let isStorageAddon = false;
+      if (plan === "storage_plus") {
+        priceId = process.env.STRIPE_PRICE_ID_STORAGE_PLUS;
+        isStorageAddon = true;
+      } else if (plan === "storage_business") {
+        priceId = process.env.STRIPE_PRICE_ID_STORAGE_BUSINESS;
+        isStorageAddon = true;
+      } else if (plan === "project_room") {
+        priceId = process.env.STRIPE_PRICE_ID_PROJECT_ROOM;
+      } else {
+        priceId = process.env.STRIPE_PRICE_ID;
+      }
       if (!priceId) {
         return res.status(503).json({ error: "Stripe price not configured" });
       }
 
-      const session = await stripe.checkout.sessions.create({
+      if (isStorageAddon && !checkIsPro(user)) {
+        return res.status(403).json({ error: "Gli add-on storage sono disponibili solo per utenti Premium." });
+      }
+
+      const sessionParams: any = {
         mode: "subscription",
         payment_method_types: ["card"],
         line_items: [{ price: priceId, quantity: 1 }],
-        success_url: `${req.headers.origin || `https://${req.get("host")}`}/dashboard?success=true`,
-        cancel_url: `${req.headers.origin || `https://${req.get("host")}`}/dashboard?canceled=true`,
+        success_url: `${req.headers.origin || `https://${req.get("host")}`}/${isStorageAddon ? "add-ons" : "dashboard"}?success=true`,
+        cancel_url: `${req.headers.origin || `https://${req.get("host")}`}/${isStorageAddon ? "add-ons" : "dashboard"}?canceled=true`,
         customer_email: user.email || undefined,
         metadata: { userId: user.id, plan },
-        subscription_data: {
-          trial_period_days: 3,
-        },
-      });
+      };
+      if (!isStorageAddon) {
+        sessionParams.subscription_data = { trial_period_days: 3 };
+      }
+
+      const session = await stripe.checkout.sessions.create(sessionParams);
 
       res.json({ url: session.url });
     } catch (error) {
@@ -2393,39 +2456,48 @@ export async function registerRoutes(
           const session = event.data.object as Stripe.Checkout.Session;
           const userId = session.metadata?.userId;
           if (userId) {
-            let tier: string | null = null;
-            let retrievedSub: Stripe.Subscription | null = null;
-            if (session.subscription) {
-              try {
-                retrievedSub = await stripe.subscriptions.retrieve(session.subscription as string);
-                const subPriceId = retrievedSub.items.data[0]?.price?.id;
-                if (subPriceId) {
-                  tier = (process.env.STRIPE_PRICE_ID_PROJECT_ROOM && subPriceId === process.env.STRIPE_PRICE_ID_PROJECT_ROOM)
-                    ? "project_room"
-                    : "premium";
+            const metaPlan = session.metadata?.plan;
+            if (metaPlan === "storage_plus" || metaPlan === "storage_business") {
+              const storageTier = metaPlan === "storage_plus" ? "plus" : "business";
+              await storage.updateUser(userId, {
+                storageTier,
+                stripeCustomerId: session.customer as string,
+              });
+              console.log(`[Webhook] Storage add-on ${storageTier} activated for userId=${userId}`);
+            } else {
+              let tier: string | null = null;
+              let retrievedSub: Stripe.Subscription | null = null;
+              if (session.subscription) {
+                try {
+                  retrievedSub = await stripe.subscriptions.retrieve(session.subscription as string);
+                  const subPriceId = retrievedSub.items.data[0]?.price?.id;
+                  if (subPriceId) {
+                    tier = (process.env.STRIPE_PRICE_ID_PROJECT_ROOM && subPriceId === process.env.STRIPE_PRICE_ID_PROJECT_ROOM)
+                      ? "project_room"
+                      : "premium";
+                  }
+                } catch (e) {
+                  console.error("Error retrieving subscription for tier check, falling back to metadata:", e);
                 }
-              } catch (e) {
-                console.error("Error retrieving subscription for tier check, falling back to metadata:", e);
               }
-            }
-            if (!tier) {
-              const metaPlan = session.metadata?.plan;
-              if (metaPlan === "project_room" || metaPlan === "premium") {
-                tier = metaPlan;
-              } else {
-                console.warn(`[Webhook] Could not determine tier from subscription or metadata for userId=${userId}. Defaulting to "premium".`);
-                tier = "premium";
+              if (!tier) {
+                if (metaPlan === "project_room" || metaPlan === "premium") {
+                  tier = metaPlan;
+                } else {
+                  console.warn(`[Webhook] Could not determine tier from subscription or metadata for userId=${userId}. Defaulting to "premium".`);
+                  tier = "premium";
+                }
               }
+              const updateData: any = {
+                subscriptionStatus: tier,
+                stripeCustomerId: session.customer as string,
+                stripeSubscriptionId: session.subscription as string,
+              };
+              if (retrievedSub && retrievedSub.status === "trialing" && retrievedSub.trial_end) {
+                updateData.subscriptionExpiresAt = new Date(retrievedSub.trial_end * 1000);
+              }
+              await storage.updateUser(userId, updateData);
             }
-            const updateData: any = {
-              subscriptionStatus: tier,
-              stripeCustomerId: session.customer as string,
-              stripeSubscriptionId: session.subscription as string,
-            };
-            if (retrievedSub && retrievedSub.status === "trialing" && retrievedSub.trial_end) {
-              updateData.subscriptionExpiresAt = new Date(retrievedSub.trial_end * 1000);
-            }
-            await storage.updateUser(userId, updateData);
           }
           break;
         }
@@ -2435,33 +2507,56 @@ export async function registerRoutes(
           const subUser = await storage.getUserByStripeCustomerId(customerId);
           if (subUser) {
             const currentPriceId = subscription.items.data[0]?.price?.id;
-            let newTier = "premium";
-            if (currentPriceId && process.env.STRIPE_PRICE_ID_PROJECT_ROOM && currentPriceId === process.env.STRIPE_PRICE_ID_PROJECT_ROOM) {
-              newTier = "project_room";
+            const isStorageSub = currentPriceId && (
+              (process.env.STRIPE_PRICE_ID_STORAGE_PLUS && currentPriceId === process.env.STRIPE_PRICE_ID_STORAGE_PLUS) ||
+              (process.env.STRIPE_PRICE_ID_STORAGE_BUSINESS && currentPriceId === process.env.STRIPE_PRICE_ID_STORAGE_BUSINESS)
+            );
+
+            if (isStorageSub) {
+              if (subscription.status === "canceled" || subscription.status === "unpaid" || subscription.status === "past_due") {
+                await storage.updateUser(subUser.id, { storageTier: "default" });
+                console.log(`[Webhook] Storage add-on canceled for userId=${subUser.id}, reset to default`);
+              }
+            } else {
+              let newTier = "premium";
+              if (currentPriceId && process.env.STRIPE_PRICE_ID_PROJECT_ROOM && currentPriceId === process.env.STRIPE_PRICE_ID_PROJECT_ROOM) {
+                newTier = "project_room";
+              }
+              const subUpdateData: any = { subscriptionStatus: newTier };
+              if (subscription.status === "trialing" && subscription.trial_end) {
+                subUpdateData.subscriptionExpiresAt = new Date(subscription.trial_end * 1000);
+              } else if (subscription.status === "active") {
+                subUpdateData.subscriptionExpiresAt = null;
+              } else if (subscription.status === "canceled" || subscription.status === "unpaid" || subscription.status === "past_due") {
+                subUpdateData.subscriptionStatus = "free";
+                subUpdateData.subscriptionExpiresAt = null;
+              }
+              await storage.updateUser(subUser.id, subUpdateData);
             }
-            const subUpdateData: any = { subscriptionStatus: newTier };
-            if (subscription.status === "trialing" && subscription.trial_end) {
-              subUpdateData.subscriptionExpiresAt = new Date(subscription.trial_end * 1000);
-            } else if (subscription.status === "active") {
-              subUpdateData.subscriptionExpiresAt = null;
-            } else if (subscription.status === "canceled" || subscription.status === "unpaid" || subscription.status === "past_due") {
-              subUpdateData.subscriptionStatus = "free";
-              subUpdateData.subscriptionExpiresAt = null;
-            }
-            await storage.updateUser(subUser.id, subUpdateData);
           }
           break;
         }
         case "customer.subscription.deleted": {
           const subscription = event.data.object as Stripe.Subscription;
           const customerId = subscription.customer as string;
-          const user = await storage.getUserByStripeCustomerId(customerId);
-          if (user) {
-            await storage.updateUser(user.id, {
-              subscriptionStatus: "free",
-              stripeSubscriptionId: null,
-              subscriptionExpiresAt: null,
-            });
+          const delUser = await storage.getUserByStripeCustomerId(customerId);
+          if (delUser) {
+            const deletedPriceId = subscription.items.data[0]?.price?.id;
+            const isStorageSub = deletedPriceId && (
+              (process.env.STRIPE_PRICE_ID_STORAGE_PLUS && deletedPriceId === process.env.STRIPE_PRICE_ID_STORAGE_PLUS) ||
+              (process.env.STRIPE_PRICE_ID_STORAGE_BUSINESS && deletedPriceId === process.env.STRIPE_PRICE_ID_STORAGE_BUSINESS)
+            );
+
+            if (isStorageSub) {
+              await storage.updateUser(delUser.id, { storageTier: "default" });
+              console.log(`[Webhook] Storage subscription deleted for userId=${delUser.id}, reset to default`);
+            } else {
+              await storage.updateUser(delUser.id, {
+                subscriptionStatus: "free",
+                stripeSubscriptionId: null,
+                subscriptionExpiresAt: null,
+              });
+            }
           }
           break;
         }
@@ -4008,9 +4103,8 @@ export async function registerRoutes(
   app.post("/api/project-rooms", isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUserById(req.user.id);
-      const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
-      if (user?.subscriptionStatus !== "project_room" && !isTrialActive) {
-        return res.status(403).json({ error: "Il piano Project Room è necessario per creare Project Room. Passa al piano Project Room per accedere a questa funzionalità." });
+      if (!checkIsPro(user)) {
+        return res.status(403).json({ error: "Il piano Premium è necessario per creare Project Room. Passa a Premium per accedere a questa funzionalità." });
       }
 
       const data: any = insertProjectRoomSchema.parse({ ...req.body, userId: req.user.id });
