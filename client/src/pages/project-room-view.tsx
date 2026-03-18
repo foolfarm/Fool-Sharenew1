@@ -1286,6 +1286,19 @@ export default function ProjectRoomViewPage() {
                   </div>
                 )}
 
+                {room.fundingObjective && (
+                  <Card data-testid="card-funding-objective">
+                    <CardContent className="p-4">
+                      <h3 className="text-sm font-semibold mb-2">Obiettivo del Finanziamento</h3>
+                      {room.fundingObjective.split("\n").map((p: string, i: number) => (
+                        <p key={i} className="text-sm text-muted-foreground leading-relaxed">
+                          {p}
+                        </p>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
                 {(room.problem || room.solution || room.businessModel || room.market) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="section-pitch-grid">
                     {room.problem && (

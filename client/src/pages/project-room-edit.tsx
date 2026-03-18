@@ -925,6 +925,7 @@ export default function ProjectRoomEditPage() {
   const [name, setName] = useState("");
   const [oneLiner, setOneLiner] = useState("");
   const [description, setDescription] = useState("");
+  const [fundingObjective, setFundingObjective] = useState("");
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [kpis, setKpis] = useState<KPI[]>([]);
 
@@ -1032,6 +1033,7 @@ export default function ProjectRoomEditPage() {
       setName(room.name || "");
       setOneLiner(room.oneLiner || "");
       setDescription(room.description || "");
+      setFundingObjective(room.fundingObjective || "");
       setTeamMembers(parseJsonField<TeamMember[]>(room.teamMembers, []));
       setKpis(parseJsonField<KPI[]>(room.kpis, []));
       setTargetRaise(centsToEur(room.targetRaise));
@@ -1107,6 +1109,7 @@ export default function ProjectRoomEditPage() {
         name,
         oneLiner: oneLiner || null,
         description: description || null,
+        fundingObjective: fundingObjective || null,
         teamMembers: teamMembers.length > 0 ? JSON.stringify(teamMembers) : null,
         kpis: kpis.length > 0 ? JSON.stringify(kpis) : null,
         targetRaise: eurToCents(targetRaise),
@@ -1424,6 +1427,26 @@ export default function ProjectRoomEditPage() {
                       onChange={(e) => setOneLiner(e.target.value)}
                       placeholder="A short tagline for your project"
                       data-testid="input-one-liner"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Obiettivo</CardTitle>
+                  <CardDescription>Descrivi le motivazioni e le ragioni della richiesta di finanziamento.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <Label htmlFor="fundingObjective">Motivazioni del finanziamento</Label>
+                    <Textarea
+                      id="fundingObjective"
+                      value={fundingObjective}
+                      onChange={(e) => setFundingObjective(e.target.value)}
+                      placeholder="Spiega perché stai cercando finanziamenti, come verranno utilizzati e cosa motiva questa richiesta..."
+                      rows={5}
+                      data-testid="input-funding-objective"
                     />
                   </div>
                 </CardContent>
