@@ -486,56 +486,35 @@ function BillingSection({ user, isPro }: { user?: UserType; isPro: boolean }) {
           <Crown className={`h-5 w-5 ${isPro ? "text-yellow-500" : "text-muted-foreground"}`} />
           <div className="flex-1">
             <p className="font-medium">
-              {user?.subscriptionStatus === "project_room" ? "Piano Project Room" : isPro ? "Piano Premium" : "Piano Free"}
+              {isPro ? "Piano Premium" : "Piano Free"}
             </p>
             {user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date() && (
               <p className="text-sm text-muted-foreground">
                 Il periodo di prova scade il <strong>{trialEnd}</strong>
               </p>
             )}
-            {(user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room") && (
+            {isPro && !user?.subscriptionExpiresAt && (
               <p className="text-sm text-muted-foreground">
                 Il tuo abbonamento è attivo.
               </p>
             )}
             {!isPro && (
               <p className="text-sm text-muted-foreground">
-                Passa a Premium o Project Room per sbloccare tutte le funzionalità.
+                Passa a Premium per sbloccare tutte le funzionalità.
               </p>
             )}
           </div>
         </div>
 
         {!isPro && (
-          <div className="grid grid-cols-2 gap-3">
-            <Button
-              onClick={() => upgradeMutation.mutate("premium")}
-              disabled={upgradeMutation.isPending}
-              variant="outline"
-              data-testid="button-upgrade-premium"
-            >
-              {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Prova Premium - 7 giorni gratis
-            </Button>
-            <Button
-              onClick={() => upgradeMutation.mutate("project_room")}
-              disabled={upgradeMutation.isPending}
-              data-testid="button-upgrade-project-room"
-            >
-              {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Prova Project Room - 7 giorni gratis
-            </Button>
-          </div>
-        )}
-        {user?.subscriptionStatus === "premium" && (
           <Button
-            onClick={() => upgradeMutation.mutate("project_room")}
+            onClick={() => upgradeMutation.mutate("premium")}
             disabled={upgradeMutation.isPending}
             className="w-full"
-            data-testid="button-upgrade-to-project-room"
+            data-testid="button-upgrade-premium"
           >
             {upgradeMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Passa a Project Room €99/mese
+            Prova Premium - 7 giorni gratis
           </Button>
         )}
         {isPro && hasStripe && (

@@ -2391,7 +2391,7 @@ export async function registerRoutes(
 
     try {
       const bodySchema = z.object({
-        plan: z.enum(["premium", "project_room", "storage_plus", "storage_business"]).default("premium"),
+        plan: z.enum(["premium", "storage_plus", "storage_business"]).default("premium"),
       });
       const { plan } = bodySchema.parse(req.body || {});
 
@@ -2408,8 +2408,6 @@ export async function registerRoutes(
       } else if (plan === "storage_business") {
         priceId = process.env.STRIPE_PRICE_ID_STORAGE_BUSINESS;
         isStorageAddon = true;
-      } else if (plan === "project_room") {
-        priceId = process.env.STRIPE_PRICE_ID_PROJECT_ROOM;
       } else {
         priceId = process.env.STRIPE_PRICE_ID;
       }
@@ -2482,27 +2480,13 @@ export async function registerRoutes(
               });
               console.log(`[Webhook] Storage add-on ${storageTier} activated for userId=${userId}`);
             } else {
-              let tier: string | null = null;
+              const tier = "premium";
               let retrievedSub: Stripe.Subscription | null = null;
               if (session.subscription) {
                 try {
                   retrievedSub = await stripe.subscriptions.retrieve(session.subscription as string);
-                  const subPriceId = retrievedSub.items.data[0]?.price?.id;
-                  if (subPriceId) {
-                    tier = (process.env.STRIPE_PRICE_ID_PROJECT_ROOM && subPriceId === process.env.STRIPE_PRICE_ID_PROJECT_ROOM)
-                      ? "project_room"
-                      : "premium";
-                  }
                 } catch (e) {
-                  console.error("Error retrieving subscription for tier check, falling back to metadata:", e);
-                }
-              }
-              if (!tier) {
-                if (metaPlan === "project_room" || metaPlan === "premium") {
-                  tier = metaPlan;
-                } else {
-                  console.warn(`[Webhook] Could not determine tier from subscription or metadata for userId=${userId}. Defaulting to "premium".`);
-                  tier = "premium";
+                  console.error("Error retrieving subscription:", e);
                 }
               }
               const updateData: any = {
@@ -2535,11 +2519,7 @@ export async function registerRoutes(
                 console.log(`[Webhook] Storage add-on canceled for userId=${subUser.id}, reset to default`);
               }
             } else {
-              let newTier = "premium";
-              if (currentPriceId && process.env.STRIPE_PRICE_ID_PROJECT_ROOM && currentPriceId === process.env.STRIPE_PRICE_ID_PROJECT_ROOM) {
-                newTier = "project_room";
-              }
-              const subUpdateData: any = { subscriptionStatus: newTier };
+              const subUpdateData: any = { subscriptionStatus: "premium" };
               if (subscription.status === "trialing" && subscription.trial_end) {
                 subUpdateData.subscriptionExpiresAt = new Date(subscription.trial_end * 1000);
               } else if (subscription.status === "active") {
