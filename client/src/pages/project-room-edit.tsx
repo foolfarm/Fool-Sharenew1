@@ -1414,7 +1414,7 @@ export default function ProjectRoomEditPage() {
         allowCommitmentSelfManage,
         colorTheme,
         requiresNda,
-        requiresSignature,
+        requiresSignature: false,
         ndaText: ndaText || null,
         status,
         problem: problem || null,
@@ -3089,14 +3089,17 @@ export default function ProjectRoomEditPage() {
                   </div>
 
                   {requiresNda && (
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex items-center justify-between rounded-lg border p-4 opacity-60">
                       <div className="space-y-0.5">
-                        <Label className="text-base font-medium">Richiedi firma NDA</Label>
-                        <p className="text-sm text-muted-foreground">Firma elettronica legalmente valida tramite SignatureAPI</p>
+                        <div className="flex items-center gap-2">
+                          <Label className="text-base font-medium">Richiedi firma elettronica</Label>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider bg-muted text-muted-foreground px-2 py-0.5 rounded-full">Coming soon</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">Il visitatore deve firmare elettronicamente l'NDA</p>
                       </div>
                       <Switch
-                        checked={requiresSignature}
-                        onCheckedChange={setRequiresSignature}
+                        checked={false}
+                        disabled
                         data-testid="switch-requires-signature"
                       />
                     </div>
