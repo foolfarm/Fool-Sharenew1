@@ -3573,15 +3573,17 @@ export async function registerRoutes(
       const allCommitments = await storage.getCommitmentsByProjectId(room.id);
       const analytics = await storage.getProjectRoomAnalytics(room.id);
       
+      const isOwner = !!(req.user && (req.user as any).id === room.userId);
       let visibleCommitments: any[] = [];
       if (room.showCommitments) {
         visibleCommitments = allCommitments
-          .filter(c => c.displayPreference !== "founder_only" && c.status !== "cancelled")
+          .filter(c => c.displayPreference !== "founder_only")
           .map(c => ({
             id: c.id,
-            investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
+            investorName: c.status === "cancelled" ? "Annullato" : (c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor"),
             amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
             status: c.status,
+            cancellationReason: isOwner ? c.cancellationReason : undefined,
             createdAt: c.createdAt,
           }));
       }
@@ -3627,6 +3629,7 @@ export async function registerRoutes(
         requiresSignature: room.requiresSignature,
         ndaText: room.ndaText,
         status: room.status,
+        isOwner,
         ownerName: owner?.companyName || owner?.firstName || "Unknown",
         folder: folder ? { id: folder.id, name: folder.name, requiresNda: folder.requiresNda, requiresSignature: folder.requiresSignature, shareId: folder.shareId } : null,
         documents,
@@ -4152,6 +4155,33 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting commitment:", error);
       res.status(500).json({ error: "Failed to delete commitment" });
+    }
+  });
+
+  app.patch("/api/project-rooms/modify-commitment/:token", async (req, res) => {
+    try {
+      const { amount } = req.body;
+      if (amount == null || typeof amount !== "number" || amount <= 0) {
+        return res.status(400).json({ error: "Valid amount is required" });
+      }
+
+      const [commitment] = await db.select().from(projectCommitments).where(eq(projectCommitments.cancellationToken, req.params.token)).limit(1);
+      if (!commitment) {
+        return res.status(404).json({ error: "Commitment not found" });
+      }
+      if (commitment.status === "cancelled") {
+        return res.status(400).json({ error: "Cannot modify a cancelled commitment" });
+      }
+
+      await db.update(projectCommitments).set({
+        amount,
+        updatedAt: new Date(),
+      }).where(eq(projectCommitments.id, commitment.id));
+
+      res.json({ success: true, message: "Commitment updated successfully" });
+    } catch (error) {
+      console.error("Error modifying commitment:", error);
+      res.status(500).json({ error: "Failed to modify commitment" });
     }
   });
 

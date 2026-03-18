@@ -603,6 +603,7 @@ export async function sendCommitmentConfirmation(
     const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
     const projectUrl = `${baseUrl}/p/${shareId}`;
     const cancelUrl = `${baseUrl}/p/${shareId}?cancel=${cancellationToken}`;
+    const modifyUrl = `${baseUrl}/p/${shareId}?modify=${cancellationToken}`;
 
     const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);
 
@@ -701,7 +702,7 @@ export async function sendCommitmentConfirmation(
                       <tr>
                         <td style="border-top: 1px solid #e4e4e7; padding-top: 20px;">
                           <p style="font-family: ${fontFamily}; font-size: 13px; color: #a1a1aa; line-height: 1.5; margin: 0; text-align: center;">
-                            Se desideri annullare il tuo commitment, puoi farlo cliccando <a href="${cancelUrl}" style="color: #52525b; text-decoration: underline;">qui</a>.
+                            Puoi <a href="${modifyUrl}" style="color: #52525b; text-decoration: underline;">modificare l'importo</a> oppure <a href="${cancelUrl}" style="color: #52525b; text-decoration: underline;">annullare il commitment</a> in qualsiasi momento.
                           </p>
                         </td>
                       </tr>
@@ -737,7 +738,7 @@ export async function sendCommitmentConfirmation(
       from: { email: fromEmail, name: 'FoolShare' },
       replyTo: { email: 'info@foolfarm.com', name: 'FoolShare' },
       subject: `Conferma soft commitment - ${projectName} | FoolShare`,
-      text: `Ciao ${investorName}, il tuo soft commitment per il progetto ${projectName} è stato ricevuto con successo. Importo: ${formattedAmount}. Vai al progetto: ${projectUrl}. Per annullare il commitment: ${cancelUrl}`,
+      text: `Ciao ${investorName}, il tuo soft commitment per il progetto ${projectName} è stato ricevuto con successo. Importo: ${formattedAmount}. Vai al progetto: ${projectUrl}. Per modificare l'importo: ${modifyUrl}. Per annullare il commitment: ${cancelUrl}`,
       html,
       trackingSettings: {
         clickTracking: { enable: false, enableText: false },

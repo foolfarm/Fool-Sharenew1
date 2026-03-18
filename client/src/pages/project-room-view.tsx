@@ -309,7 +309,8 @@ interface PublicProjectRoom {
   ownerName: string;
   folder: { id: string; name: string; requiresNda: boolean; requiresSignature: boolean; shareId: string } | null;
   documents: { id: string; title: string; originalFilename: string; shareId?: string; requiresNda: boolean; requiresSignature: boolean; fileSize: number; mimeType: string; gated?: boolean }[];
-  commitments: { id: string; investorName: string; amount?: number; status: string; createdAt: string }[];
+  isOwner: boolean;
+  commitments: { id: string; investorName: string; amount?: number; status: string; cancellationReason?: string | null; createdAt: string }[];
   totalCommitted?: number;
   totalCommitments?: number;
   pitchDeckId: string | null;
@@ -364,6 +365,10 @@ export default function ProjectRoomViewPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelToken, setCancelToken] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState(false);
+  const [modifyDialogOpen, setModifyDialogOpen] = useState(false);
+  const [modifyToken, setModifyToken] = useState<string | null>(null);
+  const [modifyAmount, setModifyAmount] = useState("");
+  const [modifySuccess, setModifySuccess] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showOfferDialog, setShowOfferDialog] = useState(false);
   const [offerBuyerName, setOfferBuyerName] = useState("");
@@ -442,6 +447,11 @@ export default function ProjectRoomViewPage() {
       setCancelToken(token);
       setCancelDialogOpen(true);
     }
+    const mToken = urlParams.get("modify");
+    if (mToken) {
+      setModifyToken(mToken);
+      setModifyDialogOpen(true);
+    }
   }, []);
 
   const cancelCommitmentMutation = useMutation({
@@ -465,6 +475,30 @@ export default function ProjectRoomViewPage() {
     },
     onError: (error: any) => {
       toast({ title: "Errore", description: error.message || "Impossibile cancellare il commitment", variant: "destructive" });
+    },
+  });
+
+  const modifyCommitmentMutation = useMutation({
+    mutationFn: async () => {
+      const amountCents = Math.round(parseFloat(modifyAmount) * 100);
+      const res = await fetch(`/api/project-rooms/modify-commitment/${modifyToken}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: amountCents }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to modify commitment");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      setModifySuccess(true);
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms/share", shareId] });
+      toast({ title: "Commitment aggiornato", description: "L'importo del tuo soft commitment è stato aggiornato." });
+    },
+    onError: (error: any) => {
+      toast({ title: "Errore", description: error.message || "Impossibile modificare il commitment", variant: "destructive" });
     },
   });
 
@@ -1046,9 +1080,77 @@ export default function ProjectRoomViewPage() {
     </Dialog>
   );
 
+  const modifyDialog = (
+    <Dialog open={modifyDialogOpen} onOpenChange={(open) => {
+      if (!open) {
+        setModifyDialogOpen(false);
+        setModifySuccess(false);
+      }
+    }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{modifySuccess ? "Commitment aggiornato" : "Modifica il tuo commitment"}</DialogTitle>
+          <DialogDescription>
+            {modifySuccess
+              ? "L'importo del tuo soft commitment è stato aggiornato con successo."
+              : "Inserisci il nuovo importo per il tuo soft commitment."}
+          </DialogDescription>
+        </DialogHeader>
+        {!modifySuccess ? (
+          <>
+            <div className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="modifyAmount">Nuovo importo (EUR) *</Label>
+                <Input
+                  id="modifyAmount"
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={modifyAmount}
+                  onChange={(e) => setModifyAmount(e.target.value)}
+                  placeholder="Es. 50000"
+                  data-testid="input-modify-amount"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setModifyDialogOpen(false)}
+                data-testid="button-modify-dismiss"
+              >
+                Annulla
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!modifyAmount || parseFloat(modifyAmount) <= 0) {
+                    toast({ title: "Campo obbligatorio", description: "Inserisci un importo valido.", variant: "destructive" });
+                    return;
+                  }
+                  modifyCommitmentMutation.mutate();
+                }}
+                disabled={modifyCommitmentMutation.isPending}
+                data-testid="button-confirm-modify"
+              >
+                {modifyCommitmentMutation.isPending ? "Aggiornamento..." : "Conferma modifica"}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <DialogFooter>
+            <Button onClick={() => setModifyDialogOpen(false)} data-testid="button-close-modify-success">
+              Chiudi
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       {cancelDialog}
+      {modifyDialog}
 
       <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-b from-primary/[0.04] via-background to-background">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.08] via-transparent to-transparent pointer-events-none" />
@@ -1777,10 +1879,12 @@ export default function ProjectRoomViewPage() {
                     <CardContent>
                       {room.commitments.length > 0 ? (
                         <div className="space-y-2">
-                          {room.commitments.map((c) => (
+                          {room.commitments.map((c) => {
+                            const isCancelled = c.status === "cancelled";
+                            return (
                             <div
                               key={c.id}
-                              className="flex items-center justify-between gap-3 rounded-md border p-3 flex-wrap"
+                              className={`flex items-center justify-between gap-3 rounded-md border p-3 flex-wrap ${isCancelled ? "opacity-60" : ""}`}
                               data-testid={`card-commitment-${c.id}`}
                             >
                               <div className="flex items-center gap-3 min-w-0">
@@ -1788,17 +1892,23 @@ export default function ProjectRoomViewPage() {
                                   <DollarSign className="w-4 h-4 text-muted-foreground" />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="text-sm font-medium truncate" data-testid={`text-investor-name-${c.id}`}>{c.investorName}</p>
+                                  <p className={`text-sm font-medium truncate ${isCancelled ? "line-through" : ""}`} data-testid={`text-investor-name-${c.id}`}>{c.investorName}</p>
                                   {c.amount != null && (
-                                    <p className="text-xs text-muted-foreground" data-testid={`text-commitment-amount-${c.id}`}>
+                                    <p className={`text-xs text-muted-foreground ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-amount-${c.id}`}>
                                       {fmt(c.amount)}
+                                    </p>
+                                  )}
+                                  {isCancelled && room.isOwner && c.cancellationReason && (
+                                    <p className="text-xs text-red-500 mt-0.5" data-testid={`text-cancel-reason-${c.id}`}>
+                                      Motivo: {c.cancellationReason}
                                     </p>
                                   )}
                                 </div>
                               </div>
                               {getCommitmentStatusBadge(c.status)}
                             </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       ) : (
                         <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-commitments">
