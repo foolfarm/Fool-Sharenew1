@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Vote, CheckCircle2, User, LogIn } from "lucide-react";
+import { Vote, CheckCircle2, User, LogIn, Lock, UserPlus } from "lucide-react";
 
 export default function VotingRoomViewPage() {
   const { shareId } = useParams<{ shareId: string }>();
@@ -95,12 +95,22 @@ export default function VotingRoomViewPage() {
 
         {!user ? (
           <Card className="p-8 text-center mb-8">
-            <LogIn className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
-            <h3 className="text-lg font-semibold mb-2">Accedi per votare</h3>
-            <p className="text-muted-foreground mb-4">Devi essere registrato per esprimere il tuo voto</p>
-            <Button onClick={() => navigate("/auth")} data-testid="button-login-to-vote">
-              Accedi
-            </Button>
+            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-6 h-6 text-primary" />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">Registrazione necessaria</h3>
+            <p className="text-muted-foreground mb-1">Per esprimere il tuo voto devi avere un account su FoolShare.</p>
+            <p className="text-sm text-muted-foreground mb-5">La registrazione è gratuita e richiede meno di un minuto.</p>
+            <div className="flex flex-col gap-2.5 max-w-xs mx-auto">
+              <Button onClick={() => navigate("/auth?tab=register")} data-testid="button-register-to-vote">
+                <UserPlus className="w-4 h-4 mr-2" />
+                Crea un account gratuito
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/auth")} data-testid="button-login-to-vote">
+                <LogIn className="w-4 h-4 mr-2" />
+                Ho già un account
+              </Button>
+            </div>
           </Card>
         ) : room.status === "active" ? (
           <Card className="p-6 mb-8">

@@ -35,6 +35,9 @@ export default function AuthPage() {
   const [registerPhone, setRegisterPhone] = useState("");
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
+  const initialTab = new URLSearchParams(window.location.search).get("tab") === "register" ? "register" : "login";
+  const [activeTab, setActiveTab] = useState(initialTab);
+
   const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
@@ -286,7 +289,7 @@ export default function AuthPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="login" className="w-full">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-2 mb-6">
                   <TabsTrigger value="login" data-testid="tab-login">Accedi</TabsTrigger>
                   <TabsTrigger value="register" data-testid="tab-register">Registrati</TabsTrigger>

@@ -89,6 +89,8 @@ import {
   Ban,
   Bookmark,
   BookmarkCheck,
+  UserPlus,
+  LogIn,
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 

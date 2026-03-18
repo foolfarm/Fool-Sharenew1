@@ -852,12 +852,15 @@ export default function DocumentViewPage() {
         <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
           <div className="w-full max-w-md">
             <div className="text-center mb-8">
-              <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
-                <Lock className="w-6 h-6" />
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+                <Lock className="w-7 h-7 text-primary" />
               </div>
-              <h1 className="text-xl font-medium mb-2" data-testid="text-standard-title">{document.title}</h1>
-              <p className="text-sm text-muted-foreground" data-testid="text-standard-description">
-                Per accedere a questo documento devi essere registrato sulla piattaforma. Accedi o crea un account.
+              <h1 className="text-2xl font-semibold mb-2" data-testid="text-standard-title">{document.title}</h1>
+              <p className="text-muted-foreground leading-relaxed" data-testid="text-standard-description">
+                Questo documento è riservato agli utenti registrati su FoolShare.
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Registrati gratuitamente o accedi per visualizzare il contenuto.
               </p>
             </div>
 
