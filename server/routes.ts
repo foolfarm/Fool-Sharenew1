@@ -4054,11 +4054,11 @@ export async function registerRoutes(
         return res.status(400).json({ error: "The commitment deadline has passed" });
       }
 
-      const data = insertProjectCommitmentSchema.parse({
-        ...req.body,
-        projectRoomId: room.id,
-        ipAddress: req.ip || req.headers["x-forwarded-for"] || "unknown",
-      });
+      const bodyData = { ...req.body, projectRoomId: room.id, ipAddress: req.ip || req.headers["x-forwarded-for"] || "unknown" };
+      if (req.user && (req.user as any).email) {
+        bodyData.investorEmail = (req.user as any).email;
+      }
+      const data = insertProjectCommitmentSchema.parse(bodyData);
 
       const refCode = req.body.brokerCode || (req.query.ref as string);
       let matchedBroker: any = null;

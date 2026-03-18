@@ -4,6 +4,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useRoute, Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { usePageMeta } from "@/hooks/use-page-meta";
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -344,7 +345,8 @@ export default function ProjectRoomViewPage() {
   const { toast } = useToast();
   const [commitDialogOpen, setCommitDialogOpen] = useState(false);
   const [investorName, setInvestorName] = useState("");
-  const [investorEmail, setInvestorEmail] = useState("");
+  const { user: authUser } = useAuth();
+  const [investorEmail, setInvestorEmail] = useState(authUser?.email || "");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [displayPreference, setDisplayPreference] = useState("anonymous");
@@ -441,6 +443,12 @@ export default function ProjectRoomViewPage() {
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, [room?.commitmentDeadline]);
+
+  useEffect(() => {
+    if (authUser?.email && !investorEmail) {
+      setInvestorEmail(authUser.email);
+    }
+  }, [authUser?.email]);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -933,10 +941,15 @@ export default function ProjectRoomViewPage() {
               id="investorEmail"
               type="email"
               value={investorEmail}
-              onChange={(e) => setInvestorEmail(e.target.value)}
+              onChange={(e) => !authUser && setInvestorEmail(e.target.value)}
               placeholder="you@example.com"
+              readOnly={!!authUser}
+              className={authUser ? "bg-muted cursor-not-allowed" : ""}
               data-testid="input-investor-email"
             />
+            {authUser && (
+              <p className="text-xs text-muted-foreground">Email associata al tuo account</p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="amount">Amount ({curr}) *</Label>
