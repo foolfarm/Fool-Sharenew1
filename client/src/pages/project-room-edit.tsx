@@ -98,14 +98,34 @@ type CapDiscount = { cap: string; discount: string };
 
 function centsToEur(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) return "";
-  return (cents / 100).toString();
+  const raw = (cents / 100).toString();
+  return formatEurInput(raw);
 }
 
 function eurToCents(eur: string): number | null {
   if (!eur || eur.trim() === "") return null;
-  const val = parseFloat(eur);
+  const cleaned = eur.replace(/\./g, "").replace(",", ".");
+  const val = parseFloat(cleaned);
   if (isNaN(val)) return null;
   return Math.round(val * 100);
+}
+
+function formatEurInput(value: string): string {
+  const cleaned = value.replace(/[^\d,]/g, "");
+  const parts = cleaned.split(",");
+  const intPart = parts[0] || "";
+  const digits = intPart.replace(/^0+(?=\d)/, "");
+  const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (parts.length > 1) {
+    return formatted + "," + parts[1].slice(0, 2);
+  }
+  return formatted;
+}
+
+function handleEurChange(setter: (v: string) => void) {
+  return (e: React.ChangeEvent<HTMLInputElement>) => {
+    setter(formatEurInput(e.target.value));
+  };
 }
 
 function parseJsonField<T>(json: string | null | undefined, fallback: T): T {
@@ -491,20 +511,20 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
     setEditingCommitment({ id: c.id, investorName: c.investorName, investorEmail: c.investorEmail, amount: c.amount });
     setEditName(c.investorName);
     setEditEmail(c.investorEmail);
-    setEditAmount((c.amount / 100).toString());
+    setEditAmount(formatEurInput((c.amount / 100).toString()));
     setEditDialogOpen(true);
   };
 
   const handleEditSubmit = () => {
     if (!editingCommitment) return;
-    const numAmount = parseFloat(editAmount);
-    if (!editName.trim() || !editEmail.trim() || isNaN(numAmount) || numAmount <= 0) {
+    const cents = eurToCents(editAmount);
+    if (!editName.trim() || !editEmail.trim() || !cents || cents <= 0) {
       toast({ title: "Errore", description: "Compila tutti i campi correttamente.", variant: "destructive" });
       return;
     }
     editMutation.mutate({
       commitmentId: editingCommitment.id,
-      data: { investorName: editName.trim(), investorEmail: editEmail.trim(), amount: Math.round(numAmount * 100) },
+      data: { investorName: editName.trim(), investorEmail: editEmail.trim(), amount: cents },
     });
   };
 
@@ -765,7 +785,7 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-amount">Importo ({currency})</Label>
-              <Input id="edit-amount" type="number" min="0" step="0.01" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} data-testid="input-edit-amount" />
+              <Input id="edit-amount" type="text" inputMode="decimal" value={editAmount} onChange={handleEurChange(setEditAmount)} data-testid="input-edit-amount" />
             </div>
           </div>
           <DialogFooter>
@@ -1274,7 +1294,8 @@ export default function ProjectRoomEditPage() {
       setInstrument(room.instrument || "");
       setValuationType(room.valuationType || "");
       setValuation(centsToEur(room.valuation));
-      setCapDiscount(parseJsonField<CapDiscount>(room.capDiscount, { cap: "", discount: "" }));
+      const parsedCap = parseJsonField<CapDiscount>(room.capDiscount, { cap: "", discount: "" });
+      setCapDiscount({ cap: parsedCap.cap ? formatEurInput(parsedCap.cap) : "", discount: parsedCap.discount });
       setMinTicket(centsToEur(room.minTicket));
       setMaxTicket(centsToEur(room.maxTicket));
       setUseOfFunds(parseJsonField<UseOfFundsItem[]>(room.useOfFunds, []));
@@ -1379,7 +1400,7 @@ export default function ProjectRoomEditPage() {
         instrument: instrument || null,
         valuationType: valuationType || null,
         valuation: eurToCents(valuation),
-        capDiscount: (capDiscount.cap || capDiscount.discount) ? JSON.stringify(capDiscount) : null,
+        capDiscount: (capDiscount.cap || capDiscount.discount) ? JSON.stringify({ cap: capDiscount.cap.replace(/\./g, ""), discount: capDiscount.discount }) : null,
         minTicket: eurToCents(minTicket),
         maxTicket: eurToCents(maxTicket),
         useOfFunds: useOfFunds.length > 0 ? JSON.stringify(useOfFunds) : null,
@@ -2230,10 +2251,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="targetRaise">Target Raise (EUR)</Label>
                       <Input
                         id="targetRaise"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={targetRaise}
-                        onChange={(e) => setTargetRaise(e.target.value)}
-                        placeholder="e.g. 500000"
+                        onChange={handleEurChange(setTargetRaise)}
+                        placeholder="es. 500.000"
                         data-testid="input-target-raise"
                       />
                     </div>
@@ -2273,10 +2295,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="valuation">Valuation (EUR)</Label>
                       <Input
                         id="valuation"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={valuation}
-                        onChange={(e) => setValuation(e.target.value)}
-                        placeholder="e.g. 5000000"
+                        onChange={handleEurChange(setValuation)}
+                        placeholder="es. 5.000.000"
                         data-testid="input-valuation"
                       />
                     </div>
@@ -2289,10 +2312,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="cap">Valuation Cap (EUR)</Label>
                       <Input
                         id="cap"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={capDiscount.cap}
-                        onChange={(e) => setCapDiscount({ ...capDiscount, cap: e.target.value })}
-                        placeholder="e.g. 8000000"
+                        onChange={(e) => setCapDiscount({ ...capDiscount, cap: formatEurInput(e.target.value) })}
+                        placeholder="es. 8.000.000"
                         data-testid="input-cap"
                       />
                     </div>
@@ -2316,10 +2340,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="minTicket">Min Ticket (EUR)</Label>
                       <Input
                         id="minTicket"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={minTicket}
-                        onChange={(e) => setMinTicket(e.target.value)}
-                        placeholder="e.g. 10000"
+                        onChange={handleEurChange(setMinTicket)}
+                        placeholder="es. 10.000"
                         data-testid="input-min-ticket"
                       />
                     </div>
@@ -2327,10 +2352,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="maxTicket">Max Ticket (EUR)</Label>
                       <Input
                         id="maxTicket"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={maxTicket}
-                        onChange={(e) => setMaxTicket(e.target.value)}
-                        placeholder="e.g. 100000"
+                        onChange={handleEurChange(setMaxTicket)}
+                        placeholder="es. 100.000"
                         data-testid="input-max-ticket"
                       />
                     </div>
@@ -2435,10 +2461,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="askingPrice">Prezzo Richiesto (EUR)</Label>
                       <Input
                         id="askingPrice"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={askingPrice}
-                        onChange={(e) => setAskingPrice(e.target.value)}
-                        placeholder="es. 500000"
+                        onChange={handleEurChange(setAskingPrice)}
+                        placeholder="es. 500.000"
                         data-testid="input-asking-price"
                       />
                     </div>
@@ -2472,10 +2499,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="monthlyRevenue">Revenue Mensile (EUR)</Label>
                       <Input
                         id="monthlyRevenue"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={monthlyRevenue}
-                        onChange={(e) => setMonthlyRevenue(e.target.value)}
-                        placeholder="es. 50000"
+                        onChange={handleEurChange(setMonthlyRevenue)}
+                        placeholder="es. 50.000"
                         data-testid="input-monthly-revenue"
                       />
                     </div>
@@ -2483,10 +2511,11 @@ export default function ProjectRoomEditPage() {
                       <Label htmlFor="monthlyProfit">Profitto Mensile (EUR)</Label>
                       <Input
                         id="monthlyProfit"
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={monthlyProfit}
-                        onChange={(e) => setMonthlyProfit(e.target.value)}
-                        placeholder="es. 15000"
+                        onChange={handleEurChange(setMonthlyProfit)}
+                        placeholder="es. 15.000"
                         data-testid="input-monthly-profit"
                       />
                     </div>

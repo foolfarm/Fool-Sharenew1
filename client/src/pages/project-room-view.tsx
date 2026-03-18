@@ -90,6 +90,29 @@ import {
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
+function formatEurInput(value: string): string {
+  const cleaned = value.replace(/[^\d,]/g, "");
+  const parts = cleaned.split(",");
+  const intPart = parts[0] || "";
+  const digits = intPart.replace(/^0+(?=\d)/, "");
+  const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (parts.length > 1) {
+    return formatted + "," + parts[1].slice(0, 2);
+  }
+  return formatted;
+}
+
+function handleEurChange(setter: (v: string) => void) {
+  return (e: React.ChangeEvent<HTMLInputElement>) => {
+    setter(formatEurInput(e.target.value));
+  };
+}
+
+function parseEurToNumber(eur: string): number {
+  const cleaned = eur.replace(/\./g, "").replace(",", ".");
+  return parseFloat(cleaned) || 0;
+}
+
 function formatCurrency(cents: number, currency: string): string {
   const currencyMap: Record<string, string> = { EUR: "de-DE", USD: "en-US", GBP: "en-GB", CHF: "de-CH" };
   return new Intl.NumberFormat(currencyMap[currency] || "de-DE", {
@@ -576,7 +599,7 @@ export default function ProjectRoomViewPage() {
 
   const modifyCommitmentMutation = useMutation({
     mutationFn: async () => {
-      const amountCents = Math.round(parseFloat(modifyAmount) * 100);
+      const amountCents = Math.round(parseEurToNumber(modifyAmount) * 100);
       const res = await fetch(`/api/project-rooms/modify-commitment/${modifyToken}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -602,7 +625,7 @@ export default function ProjectRoomViewPage() {
 
   const commitMutation = useMutation({
     mutationFn: async () => {
-      const amountCents = Math.round(parseFloat(amount) * 100);
+      const amountCents = Math.round(parseEurToNumber(amount) * 100);
       await apiRequest("POST", `/api/project-rooms/${shareId}/commit`, {
         investorName,
         investorEmail: authUser?.email || "",
@@ -641,8 +664,8 @@ export default function ProjectRoomViewPage() {
       toast({ title: "Campi obbligatori", description: "Compila tutti i campi obbligatori.", variant: "destructive" });
       return;
     }
-    const numAmount = parseFloat(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
+    const numAmount = parseEurToNumber(amount);
+    if (!numAmount || numAmount <= 0) {
       toast({ title: "Invalid amount", description: "Please enter a valid amount.", variant: "destructive" });
       return;
     }
@@ -656,8 +679,8 @@ export default function ProjectRoomViewPage() {
 
   const offerMutation = useMutation({
     mutationFn: async () => {
-      const amountCents = Math.round(parseFloat(offerAmount) * 100);
-      if (isNaN(amountCents) || amountCents <= 0) throw new Error("Importo non valido");
+      const amountCents = Math.round(parseEurToNumber(offerAmount) * 100);
+      if (!amountCents || amountCents <= 0) throw new Error("Importo non valido");
 
       const searchParams = new URLSearchParams(window.location.search);
       const brokerCode = searchParams.get("ref") || undefined;
@@ -1035,12 +1058,11 @@ export default function ProjectRoomViewPage() {
             <Label htmlFor="amount">Amount ({curr}) *</Label>
             <Input
               id="amount"
-              type="number"
-              min="1"
-              step="1"
+              type="text"
+              inputMode="decimal"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="e.g. 25000"
+              onChange={handleEurChange(setAmount)}
+              placeholder="es. 25.000"
               data-testid="input-amount"
             />
           </div>
@@ -1200,12 +1222,11 @@ export default function ProjectRoomViewPage() {
                 <Label htmlFor="modifyAmount">Nuovo importo (EUR) *</Label>
                 <Input
                   id="modifyAmount"
-                  type="number"
-                  min="1"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={modifyAmount}
-                  onChange={(e) => setModifyAmount(e.target.value)}
-                  placeholder="Es. 50000"
+                  onChange={handleEurChange(setModifyAmount)}
+                  placeholder="Es. 50.000"
                   data-testid="input-modify-amount"
                 />
               </div>
@@ -1220,7 +1241,7 @@ export default function ProjectRoomViewPage() {
               </Button>
               <Button
                 onClick={() => {
-                  if (!modifyAmount || parseFloat(modifyAmount) <= 0) {
+                  if (!modifyAmount || parseEurToNumber(modifyAmount) <= 0) {
                     toast({ title: "Campo obbligatorio", description: "Inserisci un importo valido.", variant: "destructive" });
                     return;
                   }
@@ -2524,10 +2545,11 @@ export default function ProjectRoomViewPage() {
               <Label htmlFor="offer-amount">Offerta (EUR) *</Label>
               <Input
                 id="offer-amount"
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={offerAmount}
-                onChange={(e) => setOfferAmount(e.target.value)}
-                placeholder="es. 500000"
+                onChange={handleEurChange(setOfferAmount)}
+                placeholder="es. 500.000"
                 data-testid="input-offer-amount"
               />
               {room?.askingPrice && (
