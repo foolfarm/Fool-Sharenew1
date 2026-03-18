@@ -3580,7 +3580,7 @@ export async function registerRoutes(
       let visibleCommitments: any[] = [];
       if (room.showCommitments) {
         visibleCommitments = allCommitments
-          .filter(c => c.displayPreference !== "founder_only" && c.status !== "cancelled")
+          .filter(c => (isOwner || c.displayPreference !== "founder_only") && c.status !== "cancelled")
           .map(c => {
             const isOwn = !!(
               (viewerUserId && c.userId && c.userId === viewerUserId) ||
