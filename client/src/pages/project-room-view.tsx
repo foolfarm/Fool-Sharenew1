@@ -514,31 +514,6 @@ export default function ProjectRoomViewPage() {
     }
   }, [authUser]);
 
-  useEffect(() => {
-    if (authUser && room && !room.isOwner) {
-      fetch(`/api/project-rooms/bookmarks/check/${room.id}`)
-        .then(r => r.json())
-        .then(d => setIsBookmarked(d.bookmarked))
-        .catch(() => {});
-    }
-  }, [authUser, room?.id]);
-
-  const toggleBookmark = async () => {
-    if (!room || !authUser || bookmarkLoading) return;
-    setBookmarkLoading(true);
-    try {
-      if (isBookmarked) {
-        await fetch(`/api/project-rooms/bookmarks/${room.id}`, { method: "DELETE" });
-        setIsBookmarked(false);
-      } else {
-        await fetch(`/api/project-rooms/bookmarks/${room.id}`, { method: "POST" });
-        setIsBookmarked(true);
-      }
-    } catch {} finally {
-      setBookmarkLoading(false);
-    }
-  };
-
   const searchParams = new URLSearchParams(window.location.search);
   const brokerRef = searchParams.get("ref") || "";
 
@@ -584,6 +559,31 @@ export default function ProjectRoomViewPage() {
     enabled: !!shareId,
     retry: false,
   });
+
+  useEffect(() => {
+    if (authUser && room && !room.isOwner) {
+      fetch(`/api/project-rooms/bookmarks/check/${room.id}`)
+        .then(r => r.json())
+        .then(d => setIsBookmarked(d.bookmarked))
+        .catch(() => {});
+    }
+  }, [authUser, room?.id]);
+
+  const toggleBookmark = async () => {
+    if (!room || !authUser || bookmarkLoading) return;
+    setBookmarkLoading(true);
+    try {
+      if (isBookmarked) {
+        await fetch(`/api/project-rooms/bookmarks/${room.id}`, { method: "DELETE" });
+        setIsBookmarked(false);
+      } else {
+        await fetch(`/api/project-rooms/bookmarks/${room.id}`, { method: "POST" });
+        setIsBookmarked(true);
+      }
+    } catch {} finally {
+      setBookmarkLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!room?.commitmentDeadline) return;
