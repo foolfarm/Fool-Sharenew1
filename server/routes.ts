@@ -3539,7 +3539,7 @@ export async function registerRoutes(
           id: d.id,
           title: d.title,
           originalFilename: d.originalFilename,
-          shareId: folderRequiresNda ? undefined : d.shareId,
+          shareId: d.shareId,
           requiresNda: d.requiresNda || folderRequiresNda,
           requiresSignature: d.requiresSignature || (folder?.requiresSignature ?? false),
           fileSize: d.fileSize,
