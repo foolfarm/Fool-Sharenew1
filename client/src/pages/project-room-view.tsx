@@ -268,6 +268,7 @@ interface PublicProjectRoom {
   name: string;
   oneLiner: string | null;
   description: string | null;
+  fundingObjective: string | null;
   problem: string | null;
   solution: string | null;
   businessModel: string | null;
