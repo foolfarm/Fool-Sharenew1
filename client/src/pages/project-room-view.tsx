@@ -2413,17 +2413,42 @@ export default function ProjectRoomViewPage() {
                     <p className="text-xs text-muted-foreground mb-0.5">Currency</p>
                     <p className="text-sm font-semibold">{curr}</p>
                   </div>
-                  <Separator />
-                  <div data-testid="sidebar-contact">
-                    <p className="text-xs text-muted-foreground mb-0.5">Primary Contact</p>
-                    <p className="text-sm font-medium">{room.ownerName}</p>
-                    {room.ownerEmail && (
-                      <a href={`mailto:${room.ownerEmail}`} className="text-sm text-primary hover:underline flex items-center gap-1 mt-1" data-testid="link-contact-email">
-                        <Mail className="w-3.5 h-3.5" />
-                        {room.ownerEmail}
-                      </a>
-                    )}
-                  </div>
+                  {(() => {
+                    let contacts: { firstName?: string; lastName?: string; email?: string; phone?: string }[] = [];
+                    if (room.primaryContacts) {
+                      try { contacts = JSON.parse(room.primaryContacts); } catch {}
+                    }
+                    if (Array.isArray(contacts) && contacts.length > 0) {
+                      return (
+                        <>
+                          <Separator />
+                          <div data-testid="sidebar-contacts">
+                            <p className="text-xs text-muted-foreground mb-2">Contatti</p>
+                            <div className="space-y-3">
+                              {contacts.map((c, i) => (
+                                <div key={i} data-testid={`sidebar-contact-${i}`}>
+                                  <p className="text-sm font-medium">{[c.firstName, c.lastName].filter(Boolean).join(" ")}</p>
+                                  {c.email && (
+                                    <a href={`mailto:${c.email}`} className="text-sm text-primary hover:underline flex items-center gap-1 mt-0.5" data-testid={`sidebar-contact-email-${i}`}>
+                                      <Mail className="w-3.5 h-3.5" />
+                                      {c.email}
+                                    </a>
+                                  )}
+                                  {c.phone && (
+                                    <a href={`tel:${c.phone}`} className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5" data-testid={`sidebar-contact-phone-${i}`}>
+                                      <Phone className="w-3.5 h-3.5" />
+                                      {c.phone}
+                                    </a>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      );
+                    }
+                    return null;
+                  })()}
                 </CardContent>
               </Card>
 
@@ -2504,17 +2529,42 @@ export default function ProjectRoomViewPage() {
                 <p className="text-xs text-muted-foreground mb-0.5">Currency</p>
                 <p className="text-sm font-semibold">{curr}</p>
               </div>
-              <Separator />
-              <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Primary Contact</p>
-                <p className="text-sm font-medium">{room.ownerName}</p>
-                {room.ownerEmail && (
-                  <a href={`mailto:${room.ownerEmail}`} className="text-sm text-primary hover:underline flex items-center gap-1 mt-1" data-testid="link-contact-email-mobile">
-                    <Mail className="w-3.5 h-3.5" />
-                    {room.ownerEmail}
-                  </a>
-                )}
-              </div>
+              {(() => {
+                let contacts: { firstName?: string; lastName?: string; email?: string; phone?: string }[] = [];
+                if (room.primaryContacts) {
+                  try { contacts = JSON.parse(room.primaryContacts); } catch {}
+                }
+                if (Array.isArray(contacts) && contacts.length > 0) {
+                  return (
+                    <>
+                      <Separator />
+                      <div data-testid="sidebar-contacts-mobile">
+                        <p className="text-xs text-muted-foreground mb-2">Contatti</p>
+                        <div className="space-y-3">
+                          {contacts.map((c, i) => (
+                            <div key={i}>
+                              <p className="text-sm font-medium">{[c.firstName, c.lastName].filter(Boolean).join(" ")}</p>
+                              {c.email && (
+                                <a href={`mailto:${c.email}`} className="text-sm text-primary hover:underline flex items-center gap-1 mt-0.5">
+                                  <Mail className="w-3.5 h-3.5" />
+                                  {c.email}
+                                </a>
+                              )}
+                              {c.phone && (
+                                <a href={`tel:${c.phone}`} className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                                  <Phone className="w-3.5 h-3.5" />
+                                  {c.phone}
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  );
+                }
+                return null;
+              })()}
             </CardContent>
           </Card>
           {isMa && room.status === "active" && room.acceptsOffers && (
