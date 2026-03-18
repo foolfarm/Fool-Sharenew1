@@ -754,6 +754,21 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Formato file non supportato. Formati accettati: PDF, PowerPoint, Excel, Word." });
       }
 
+      const replaceUser = await storage.getUserById(userId);
+      if (replaceUser) {
+        const tier = replaceUser.storageTier || "default";
+        const limitBytes = STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
+        const allDocs = await storage.getDocumentsByUserId(userId);
+        const currentUsed = allDocs.reduce((sum, d) => sum + (d.fileSize || 0), 0);
+        const newTotal = currentUsed - (doc.fileSize || 0) + parsed.data.fileSize;
+        if (newTotal > limitBytes) {
+          return res.status(413).json({
+            message: "Spazio di archiviazione esaurito. Aggiorna il tuo piano storage per continuare.",
+            redirectTo: "/add-ons",
+          });
+        }
+      }
+
       let normalizedPath = objectStorageService.normalizeObjectEntityPath(parsed.data.objectPath);
       let finalMimeType = parsed.data.mimeType;
 
