@@ -15,6 +15,13 @@
       "when": 1773831381780,
       "tag": "0001_amusing_venom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1773832102390,
+      "tag": "0002_wealthy_virginia_dare",
+      "breakpoints": true
     }
   ]
 }

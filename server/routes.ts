@@ -3618,6 +3618,7 @@ export async function registerRoutes(
         useOfFunds: room.useOfFunds,
         pitchDeckId: room.pitchDeckId ?? null,
         youtubeUrl: room.youtubeUrl ?? null,
+        videoLinks: room.videoLinks ?? null,
         commitmentDeadline: room.commitmentDeadline ? room.commitmentDeadline.toISOString() : null,
         shareId: room.shareId,
         showCommitments: room.showCommitments,
@@ -3765,6 +3766,21 @@ export async function registerRoutes(
       }
 
       const data: any = insertProjectRoomSchema.parse({ ...req.body, userId: req.user.id });
+      if (data.videoLinks) {
+        try {
+          const parsed = JSON.parse(data.videoLinks);
+          if (Array.isArray(parsed)) {
+            const allowedHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"];
+            const validLinks = parsed.filter((item: any) => {
+              if (!item.url || typeof item.url !== "string") return false;
+              try { const u = new URL(item.url); return allowedHosts.includes(u.hostname); } catch { return false; }
+            }).map((item: any) => ({ url: item.url, title: item.title ? String(item.title).slice(0, 200) : "" }));
+            data.videoLinks = validLinks.length > 0 ? JSON.stringify(validLinks) : null;
+          } else {
+            data.videoLinks = null;
+          }
+        } catch { data.videoLinks = null; }
+      }
       if (data.commitmentDeadline) {
         data.commitmentDeadline = new Date(data.commitmentDeadline);
       }
@@ -3801,7 +3817,7 @@ export async function registerRoutes(
         "requiresNda", "requiresSignature", "ndaText",
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
-        "pitchDeckId", "youtubeUrl", "commitmentDeadline"
+        "pitchDeckId", "youtubeUrl", "videoLinks", "commitmentDeadline"
       ];
       const updateData: Record<string, any> = {};
       for (const key of allowedFields) {
@@ -3810,6 +3826,25 @@ export async function registerRoutes(
         }
       }
 
+      if (updateData.videoLinks) {
+        try {
+          const parsed = JSON.parse(updateData.videoLinks);
+          if (!Array.isArray(parsed)) {
+            return res.status(400).json({ error: "videoLinks must be a JSON array" });
+          }
+          const allowedHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"];
+          const validLinks = parsed.filter((item: any) => {
+            if (!item.url || typeof item.url !== "string") return false;
+            try {
+              const u = new URL(item.url);
+              return allowedHosts.includes(u.hostname);
+            } catch { return false; }
+          }).map((item: any) => ({ url: item.url, title: item.title ? String(item.title).slice(0, 200) : "" }));
+          updateData.videoLinks = validLinks.length > 0 ? JSON.stringify(validLinks) : null;
+        } catch {
+          return res.status(400).json({ error: "videoLinks must be valid JSON" });
+        }
+      }
       if (updateData.commitmentDeadline) {
         updateData.commitmentDeadline = new Date(updateData.commitmentDeadline);
       }

@@ -313,6 +313,7 @@ export const projectRooms = pgTable("project_rooms", {
   useOfFunds: text("use_of_funds"), // JSON string: [{category, percentage, description?}]
   pitchDeckId: varchar("pitch_deck_id").references(() => documents.id, { onDelete: "set null" }),
   youtubeUrl: text("youtube_url"),
+  videoLinks: text("video_links"), // JSON string: [{url, title?}]
   
   // M&A fields
   askingPrice: integer("asking_price"), // in cents
@@ -397,6 +398,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   folderId: z.string().nullable().optional(),
   pitchDeckId: z.string().nullable().optional(),
   youtubeUrl: z.string().nullable().optional(),
+  videoLinks: z.string().nullable().optional(),
   commitmentDeadline: z.string().nullable().optional(),
   requiresNda: z.boolean().optional(),
   requiresSignature: z.boolean().optional(),

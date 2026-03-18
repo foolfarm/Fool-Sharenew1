@@ -1,0 +1,1 @@
+ALTER TABLE "project_rooms" ADD COLUMN "video_links" text;

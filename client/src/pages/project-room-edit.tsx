@@ -1123,6 +1123,9 @@ export default function ProjectRoomEditPage() {
   const [projectType, setProjectType] = useState(typeFromUrl === "ma" ? "ma" : "funding");
   const [pitchDeckId, setPitchDeckId] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [videoLinks, setVideoLinks] = useState<{url: string; title: string}[]>([]);
+  const [newVideoUrl, setNewVideoUrl] = useState("");
+  const [newVideoTitle, setNewVideoTitle] = useState("");
   const [requiresNda, setRequiresNda] = useState(false);
   const [requiresSignature, setRequiresSignature] = useState(false);
   const [ndaText, setNdaText] = useState("");
@@ -1243,6 +1246,12 @@ export default function ProjectRoomEditPage() {
       setProjectType(room.projectType || "funding");
       setPitchDeckId(room.pitchDeckId || "");
       setYoutubeUrl(room.youtubeUrl || "");
+      try {
+        const parsedVideoLinks = room.videoLinks ? JSON.parse(room.videoLinks) : [];
+        setVideoLinks(Array.isArray(parsedVideoLinks) ? parsedVideoLinks : []);
+      } catch {
+        setVideoLinks([]);
+      }
       setRequiresNda(room.requiresNda ?? false);
       setRequiresSignature(room.requiresSignature ?? false);
       setNdaText(room.ndaText || "");
@@ -1324,6 +1333,7 @@ export default function ProjectRoomEditPage() {
         pitchDeckId: pitchDeckId || null,
         commitmentDeadline: commitmentDeadline ? new Date(commitmentDeadline).toISOString() : null,
         youtubeUrl: youtubeUrl || null,
+        videoLinks: videoLinks.length > 0 ? JSON.stringify(videoLinks) : null,
         askingPrice: eurToCents(askingPrice),
         saleType: saleType || null,
         monthlyRevenue: eurToCents(monthlyRevenue),
@@ -2579,6 +2589,98 @@ export default function ProjectRoomEditPage() {
                       Go to Dashboard
                     </Button>
                   </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Youtube className="h-5 w-5 text-red-600" />
+                  Video YouTube
+                </CardTitle>
+                <CardDescription>
+                  Aggiungi link a video YouTube da mostrare nella sezione Documenti (pitch video, demo, ecc.)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex-1 space-y-1">
+                    <Label className="text-xs">URL YouTube *</Label>
+                    <Input
+                      value={newVideoUrl}
+                      onChange={(e) => setNewVideoUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      data-testid="input-new-video-url"
+                    />
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <Label className="text-xs">Titolo (opzionale)</Label>
+                    <Input
+                      value={newVideoTitle}
+                      onChange={(e) => setNewVideoTitle(e.target.value)}
+                      placeholder="es. Pitch Video, Demo Prodotto"
+                      data-testid="input-new-video-title"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const url = newVideoUrl.trim();
+                        if (!url) return;
+                        if (!url.includes("youtube.com") && !url.includes("youtu.be")) {
+                          toast({ title: "URL non valido", description: "Inserisci un link YouTube valido", variant: "destructive" });
+                          return;
+                        }
+                        setVideoLinks([...videoLinks, { url, title: newVideoTitle.trim() }]);
+                        setNewVideoUrl("");
+                        setNewVideoTitle("");
+                      }}
+                      data-testid="button-add-video-link"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Aggiungi
+                    </Button>
+                  </div>
+                </div>
+
+                {videoLinks.length > 0 && (
+                  <div className="space-y-2">
+                    {videoLinks.map((link, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center gap-3 p-3 rounded-md border bg-muted/30"
+                        data-testid={`video-link-item-${index}`}
+                      >
+                        <Youtube className="h-5 w-5 text-red-600 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium truncate" data-testid={`text-video-title-${index}`}>
+                            {link.title || "Video senza titolo"}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">{link.url}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                          onClick={() => setVideoLinks(videoLinks.filter((_, i) => i !== index))}
+                          data-testid={`button-remove-video-${index}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {videoLinks.length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center py-2">
+                    Nessun video aggiunto. Usa il form sopra per aggiungere link YouTube.
+                  </p>
                 )}
               </CardContent>
             </Card></div>

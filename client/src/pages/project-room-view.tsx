@@ -83,6 +83,7 @@ import {
   Copy,
   Check,
   Handshake,
+  Youtube,
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
@@ -313,6 +314,7 @@ interface PublicProjectRoom {
   totalCommitments?: number;
   pitchDeckId: string | null;
   youtubeUrl: string | null;
+  videoLinks?: string | null;
   commitmentDeadline?: string | null;
   requiresNda?: boolean;
   requiresSignature?: boolean;
@@ -1958,6 +1960,69 @@ export default function ProjectRoomViewPage() {
                     )}
                   </CardContent>
                 </Card>
+
+                {(() => {
+                  let parsedVideoLinks: {url: string; title?: string}[] = [];
+                  try {
+                    parsedVideoLinks = room.videoLinks ? JSON.parse(room.videoLinks) : [];
+                    if (!Array.isArray(parsedVideoLinks)) parsedVideoLinks = [];
+                  } catch { parsedVideoLinks = []; }
+                  return parsedVideoLinks.length > 0 ? (
+                    <Card data-testid="section-video-links">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                          <Youtube className="w-4 h-4 text-red-600" />
+                          Video
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {parsedVideoLinks.map((link, index) => {
+                            let displayTitle = link.title;
+                            if (!displayTitle) {
+                              try {
+                                const u = new URL(link.url);
+                                if (u.hostname.includes("youtube.com")) {
+                                  const videoId = u.searchParams.get("v");
+                                  displayTitle = videoId ? `YouTube Video (${videoId})` : "Video YouTube";
+                                } else if (u.hostname.includes("youtu.be")) {
+                                  const videoId = u.pathname.slice(1);
+                                  displayTitle = videoId ? `YouTube Video (${videoId})` : "Video YouTube";
+                                } else {
+                                  displayTitle = "Video YouTube";
+                                }
+                              } catch {
+                                displayTitle = "Video YouTube";
+                              }
+                            }
+                            return (
+                              <a
+                                key={index}
+                                href={link.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-testid={`link-video-${index}`}
+                              >
+                                <div className="flex items-center gap-3 rounded-md border p-3 hover-elevate cursor-pointer">
+                                  <div className="w-9 h-9 rounded-md bg-red-50 dark:bg-red-950/30 flex items-center justify-center shrink-0">
+                                    <Youtube className="w-4 h-4 text-red-600" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-medium truncate" data-testid={`text-video-title-${index}`}>
+                                      {displayTitle}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground truncate">{link.url}</p>
+                                  </div>
+                                  <ExternalLink className="w-4 h-4 text-muted-foreground shrink-0" />
+                                </div>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : null;
+                })()}
               </TabsContent>
             </Tabs>
           </div>
