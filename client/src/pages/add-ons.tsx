@@ -42,7 +42,7 @@ const tiers = [
     id: "business",
     name: "Storage Business",
     storage: "1 GB",
-    price: "€499/mese",
+    price: "€199/mese",
     description: "Per aziende con grandi volumi",
     icon: Building2,
     features: ["1 GB di storage", "Supporto dedicato", "Onboarding personalizzato"],
