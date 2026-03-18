@@ -1001,55 +1001,70 @@ export default function DashboardPage() {
 
         {/* Project Rooms Section (at top of dashboard) */}
         {!currentFolderId && projectRooms && projectRooms.length > 0 && (
-          <div className="mb-6">
-            <h2 className="text-base font-semibold text-muted-foreground mb-3 flex items-center gap-2">
-              <Briefcase className="w-4 h-4" />
-              I tuoi Project Rooms
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="mb-8 rounded-2xl bg-gradient-to-br from-primary/5 via-primary/[0.02] to-transparent border border-primary/10 p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="bg-primary/10 rounded-lg p-1.5">
+                <Briefcase className="w-5 h-5 text-primary" />
+              </div>
+              <h2 className="text-lg font-semibold tracking-tight">I tuoi Project Rooms</h2>
+              <Badge variant="secondary" className="ml-1 text-[10px] h-5 px-1.5 bg-primary/10 text-primary">
+                {projectRooms.length}
+              </Badge>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {projectRooms.map((room) => (
                 <div
                   key={room.id}
-                  className="border rounded-xl p-5 hover-elevate cursor-pointer group"
+                  className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-primary/20 transition-all duration-200 cursor-pointer group"
                   onClick={() => navigate(`/project-rooms/${room.id}/edit`)}
                   data-testid={`project-room-${room.id}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="bg-primary/10 rounded-lg p-2">
-                        <Briefcase className="w-6 h-6 text-primary flex-shrink-0" />
+                      <div className={`rounded-lg p-2.5 ${
+                        room.projectType === "ma"
+                          ? "bg-purple-500/10"
+                          : room.status === "active"
+                            ? "bg-teal-500/10"
+                            : "bg-primary/10"
+                      }`}>
+                        <Briefcase className={`w-5 h-5 flex-shrink-0 ${
+                          room.projectType === "ma"
+                            ? "text-purple-600 dark:text-purple-400"
+                            : room.status === "active"
+                              ? "text-teal-600 dark:text-teal-400"
+                              : "text-primary"
+                        }`} />
                       </div>
-                      <span className="text-base font-semibold truncate">{room.name}</span>
+                      <div className="min-w-0">
+                        <span className="text-sm font-semibold truncate block group-hover:text-primary transition-colors">{room.name}</span>
+                        {room.projectType === "ma" && (
+                          <span className="text-[10px] font-medium text-purple-600 dark:text-purple-400 uppercase tracking-wider">M&A</span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="secondary"
-                        className={
-                          room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
-                          room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
-                          room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
-                          "bg-muted text-muted-foreground"
-                        }
-                      >
-                        {room.projectType === "ma"
-                          ? room.status === "draft" ? "Bozza" : room.status === "active" ? "In Vendita" : room.status === "funded" ? "Finanziato" : "Chiuso"
-                          : room.status === "draft" ? "Bozza" : room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"
-                        }
-                      </Badge>
-                      {room.projectType === "ma" && (
-                        <Badge variant="secondary" className="bg-purple-500/15 text-purple-600 dark:text-purple-400">
-                          M&A
-                        </Badge>
-                      )}
-                    </div>
+                    <Badge
+                      variant="secondary"
+                      className={`text-[10px] font-medium shrink-0 ${
+                        room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/20" :
+                        room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20" :
+                        room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20" :
+                        "bg-muted text-muted-foreground border border-border"
+                      }`}
+                    >
+                      {room.projectType === "ma"
+                        ? room.status === "draft" ? "Bozza" : room.status === "active" ? "In Vendita" : room.status === "funded" ? "Finanziato" : "Chiuso"
+                        : room.status === "draft" ? "Bozza" : room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"
+                      }
+                    </Badge>
                   </div>
                   {room.oneLiner && (
-                    <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{room.oneLiner}</p>
+                    <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 leading-relaxed">{room.oneLiner}</p>
                   )}
                   {room.targetRaise && (
-                    <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
-                      <Target className="w-3 h-3" />
-                      <span>{new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(room.targetRaise / 100)}</span>
+                    <div className="flex items-center gap-1.5 mt-2.5">
+                      <Target className="w-3.5 h-3.5 text-primary/60" />
+                      <span className="text-xs font-medium text-foreground/80">{new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(room.targetRaise / 100)}</span>
                     </div>
                   )}
                   {(room.visibility !== "standard" || room.requiresNda || room.requiresSignature) && (
@@ -1085,11 +1100,11 @@ export default function DashboardPage() {
                       )}
                     </div>
                   )}
-                  <div className="flex items-center gap-2 mt-3 flex-wrap">
+                  <div className="flex items-center gap-1 mt-3.5 pt-3 border-t border-border/40 flex-wrap">
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 text-xs"
+                      className="h-7 text-xs hover:bg-primary/10 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         openRoomSettings(room);
@@ -1102,7 +1117,7 @@ export default function DashboardPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 text-xs"
+                      className="h-7 text-xs hover:bg-primary/10 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         const url = `${window.location.origin}/p/${room.shareId}`;
@@ -1117,7 +1132,7 @@ export default function DashboardPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 text-xs"
+                      className="h-7 text-xs hover:bg-primary/10 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         window.open(`/p/${room.shareId}`, "_blank");
@@ -1130,7 +1145,7 @@ export default function DashboardPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 text-xs"
+                      className="h-7 text-xs hover:bg-primary/10 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         setRoomAnalyticsState({ open: true, roomId: room.id, roomName: room.name });
@@ -1149,25 +1164,30 @@ export default function DashboardPage() {
 
         {/* Collaborative Project Rooms Section */}
         {!currentFolderId && collaborativeRooms && collaborativeRooms.length > 0 && (
-          <div className="mb-6">
-            <h2 className="text-base font-semibold text-muted-foreground mb-3 flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              Progetti condivisi con te
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="mb-8 rounded-2xl bg-gradient-to-br from-violet-500/5 via-violet-500/[0.02] to-transparent border border-violet-500/10 p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="bg-violet-500/10 rounded-lg p-1.5">
+                <Users className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+              </div>
+              <h2 className="text-lg font-semibold tracking-tight">Progetti condivisi con te</h2>
+              <Badge variant="secondary" className="ml-1 text-[10px] h-5 px-1.5 bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                {collaborativeRooms.length}
+              </Badge>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {collaborativeRooms.map((room: any) => (
                 <Link
                   key={room.id}
                   href={`/p/${room.shareId}`}
-                  className="border rounded-xl p-5 hover-elevate cursor-pointer group block no-underline text-foreground"
+                  className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-violet-500/20 transition-all duration-200 cursor-pointer group block no-underline text-foreground"
                   data-testid={`collaborative-room-${room.id}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="bg-primary/10 rounded-lg p-2">
-                        <Briefcase className="w-6 h-6 text-primary flex-shrink-0" />
+                      <div className="bg-violet-500/10 rounded-lg p-2.5">
+                        <Users className="w-5 h-5 text-violet-600 dark:text-violet-400 flex-shrink-0" />
                       </div>
-                      <span className="text-base font-semibold truncate" data-testid={`text-collab-room-name-${room.id}`}>{room.name}</span>
+                      <span className="text-sm font-semibold truncate group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors" data-testid={`text-collab-room-name-${room.id}`}>{room.name}</span>
                     </div>
                     <div className="flex items-center gap-1 flex-wrap">
                       <Badge variant="secondary" className="text-xs bg-purple-500/15 text-purple-600 dark:text-purple-400" data-testid={`badge-collaborator-${room.id}`}>
@@ -1217,34 +1237,39 @@ export default function DashboardPage() {
         )}
 
         {!currentFolderId && bookmarkedRooms && bookmarkedRooms.length > 0 && (
-          <div className="mb-6">
-            <h2 className="text-base font-semibold text-muted-foreground mb-3 flex items-center gap-2">
-              <Bookmark className="w-4 h-4" />
-              Progetti Salvati
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="mb-8 rounded-2xl bg-gradient-to-br from-amber-500/5 via-amber-500/[0.02] to-transparent border border-amber-500/10 p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="bg-amber-500/10 rounded-lg p-1.5">
+                <Bookmark className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h2 className="text-lg font-semibold tracking-tight">Progetti Salvati</h2>
+              <Badge variant="secondary" className="ml-1 text-[10px] h-5 px-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                {bookmarkedRooms.length}
+              </Badge>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {bookmarkedRooms.map((room: any) => (
                 <Link
                   key={room.id}
                   href={`/p/${room.shareId}`}
-                  className="border rounded-xl p-5 hover-elevate cursor-pointer group block no-underline text-foreground"
+                  className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-amber-500/20 transition-all duration-200 cursor-pointer group block no-underline text-foreground"
                   data-testid={`bookmarked-room-${room.id}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="bg-amber-500/10 rounded-lg p-2">
-                        <Bookmark className="w-6 h-6 text-amber-500 flex-shrink-0" />
+                      <div className="bg-amber-500/10 rounded-lg p-2.5">
+                        <Bookmark className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                       </div>
-                      <span className="text-base font-semibold truncate" data-testid={`text-bookmark-name-${room.id}`}>{room.name}</span>
+                      <span className="text-sm font-semibold truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors" data-testid={`text-bookmark-name-${room.id}`}>{room.name}</span>
                     </div>
                     <Badge
                       variant="secondary"
-                      className={
-                        room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400" :
-                        room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" :
-                        room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
-                        "bg-muted text-muted-foreground"
-                      }
+                      className={`text-[10px] font-medium shrink-0 ${
+                        room.status === "active" ? "bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/20" :
+                        room.status === "funded" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20" :
+                        room.status === "closed" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20" :
+                        "bg-muted text-muted-foreground border border-border"
+                      }`}
                       data-testid={`badge-bookmark-status-${room.id}`}
                     >
                       {room.status === "active" ? "Attivo" : room.status === "funded" ? "Finanziato" : "Chiuso"}
@@ -1260,7 +1285,12 @@ export default function DashboardPage() {
         )}
 
         {!currentFolderId && (
-          <h2 className="text-lg font-medium mb-3">Documenti</h2>
+          <div className="flex items-center gap-3 mb-4 mt-2">
+            <div className="bg-muted/60 rounded-lg p-1.5">
+              <FileText className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <h2 className="text-lg font-semibold tracking-tight">Documenti</h2>
+          </div>
         )}
 
         {allTags && allTags.length > 0 && (
