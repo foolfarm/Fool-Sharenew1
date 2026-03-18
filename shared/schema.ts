@@ -302,7 +302,7 @@ export const projectRooms = pgTable("project_rooms", {
   
   // Funding
   targetRaise: integer("target_raise"), // in cents
-  instrument: text("instrument"), // SAFE, AUCAP, Equity, Convertible Note
+  instrument: text("instrument"), // SAFE, AUCAP, Equity, Convertible Note, Finanziamento Soci
   valuationType: text("valuation_type"), // pre-money, post-money
   valuation: integer("valuation"), // in cents
   capDiscount: text("cap_discount"), // JSON: {cap?, discount?}

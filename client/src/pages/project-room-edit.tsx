@@ -1821,6 +1821,7 @@ export default function ProjectRoomEditPage() {
                           <SelectItem value="AUCAP">AUCAP</SelectItem>
                           <SelectItem value="Equity">Equity</SelectItem>
                           <SelectItem value="Convertible Note">Convertible Note</SelectItem>
+                          <SelectItem value="Finanziamento Soci">Finanziamento Soci</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
