@@ -42,6 +42,8 @@ import {
   MoreHorizontal,
   UserPlus,
   Phone,
+  Pencil,
+  Ban,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -50,6 +52,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { ProjectRoom, Folder as FolderType, Document } from "@shared/schema";
 import { FolderAnalyticsModal } from "@/components/FolderAnalyticsModal";
 import {
@@ -379,6 +399,13 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
 };
 
+const statusLabels: Record<string, string> = {
+  interested: "interested",
+  soft_committed: "soft_committed",
+  confirmed: "confirmed",
+  cancelled: "cancellato",
+};
+
 function formatAmount(cents: number, cur: string): string {
   return (cents / 100).toLocaleString("it-IT", { minimumFractionDigits: 0 }) + ` ${cur}`;
 }
@@ -406,6 +433,16 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
     enabled: !!roomId,
   });
 
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingCommitment, setEditingCommitment] = useState<{ id: string; investorName: string; investorEmail: string; amount: number } | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancellingCommitmentId, setCancellingCommitmentId] = useState<string | null>(null);
+  const [cancellationReason, setCancellationReason] = useState("");
+
   const updateStatusMutation = useMutation({
     mutationFn: async ({ commitmentId, status }: { commitmentId: string; status: string }) => {
       await apiRequest("PATCH", `/api/project-rooms/${roomId}/commitments/${commitmentId}`, { status });
@@ -419,23 +456,70 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: async (commitmentId: string) => {
-      await apiRequest("DELETE", `/api/project-rooms/${roomId}/commitments/${commitmentId}`);
+  const editMutation = useMutation({
+    mutationFn: async ({ commitmentId, data }: { commitmentId: string; data: { investorName: string; investorEmail: string; amount: number } }) => {
+      await apiRequest("PATCH", `/api/project-rooms/${roomId}/commitments/${commitmentId}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "analytics"] });
-      toast({ title: "Commitment eliminato" });
+      toast({ title: "Commitment aggiornato" });
+      setEditDialogOpen(false);
+      setEditingCommitment(null);
     },
     onError: (error: Error) => {
       toast({ title: "Errore", description: error.message, variant: "destructive" });
     },
   });
 
-  const handleDelete = (commitmentId: string) => {
-    if (window.confirm("Sei sicuro di voler eliminare questo commitment?")) {
-      deleteMutation.mutate(commitmentId);
+  const cancelMutation = useMutation({
+    mutationFn: async ({ commitmentId, cancellationReason }: { commitmentId: string; cancellationReason: string }) => {
+      await apiRequest("PATCH", `/api/project-rooms/${roomId}/commitments/${commitmentId}`, { status: "cancelled", cancellationReason });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "analytics"] });
+      toast({ title: "Commitment cancellato" });
+      setCancelDialogOpen(false);
+      setCancellingCommitmentId(null);
+      setCancellationReason("");
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const openEditDialog = (c: AnalyticsCommitment) => {
+    setEditingCommitment({ id: c.id, investorName: c.investorName, investorEmail: c.investorEmail, amount: c.amount });
+    setEditName(c.investorName);
+    setEditEmail(c.investorEmail);
+    setEditAmount((c.amount / 100).toString());
+    setEditDialogOpen(true);
+  };
+
+  const handleEditSubmit = () => {
+    if (!editingCommitment) return;
+    const numAmount = parseFloat(editAmount);
+    if (!editName.trim() || !editEmail.trim() || isNaN(numAmount) || numAmount <= 0) {
+      toast({ title: "Errore", description: "Compila tutti i campi correttamente.", variant: "destructive" });
+      return;
     }
+    editMutation.mutate({
+      commitmentId: editingCommitment.id,
+      data: { investorName: editName.trim(), investorEmail: editEmail.trim(), amount: Math.round(numAmount * 100) },
+    });
+  };
+
+  const openCancelDialog = (commitmentId: string) => {
+    setCancellingCommitmentId(commitmentId);
+    setCancellationReason("");
+    setCancelDialogOpen(true);
+  };
+
+  const handleCancelSubmit = () => {
+    if (!cancellingCommitmentId || !cancellationReason.trim()) {
+      toast({ title: "Errore", description: "La motivazione è obbligatoria.", variant: "destructive" });
+      return;
+    }
+    cancelMutation.mutate({ commitmentId: cancellingCommitmentId, cancellationReason: cancellationReason.trim() });
   };
 
   const brokersMap = new Map<string, Broker>();
@@ -530,7 +614,7 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
                           className={statusColors[c.status] || ""}
                           data-testid={`badge-commitment-status-${c.id}`}
                         >
-                          {c.status}
+                          {statusLabels[c.status] || c.status}
                         </Badge>
                       </td>
                       <td className="py-2 pr-3" data-testid={`text-commitment-broker-${c.id}`}>
@@ -552,6 +636,13 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem
+                                onClick={() => openEditDialog(c)}
+                                data-testid={`button-edit-commitment-${c.id}`}
+                              >
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Modifica
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
                                 onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "interested" })}
                                 data-testid={`button-status-interested-${c.id}`}
                               >
@@ -571,17 +662,25 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-destructive"
-                                onClick={() => handleDelete(c.id)}
-                                data-testid={`button-delete-commitment-${c.id}`}
+                                onClick={() => openCancelDialog(c.id)}
+                                data-testid={`button-cancel-commitment-${c.id}`}
                               >
-                                Elimina
+                                <Ban className="h-4 w-4 mr-2" />
+                                Cancella
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         ) : (
-                          <span className="text-xs text-muted-foreground" data-testid={`text-cancellation-reason-${c.id}`}>
-                            {c.cancellationReason || "Cancellato"}
-                          </span>
+                          <div className="flex flex-col gap-1">
+                            <Badge variant="outline" className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-xs" data-testid={`badge-cancelled-${c.id}`}>
+                              cancellato
+                            </Badge>
+                            {c.cancellationReason && (
+                              <span className="text-xs text-muted-foreground" data-testid={`text-cancellation-reason-${c.id}`}>
+                                {c.cancellationReason}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -603,6 +702,65 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
           </div>
         )}
       </CardContent>
+
+      <Dialog open={editDialogOpen} onOpenChange={(open) => { if (!open) { setEditDialogOpen(false); setEditingCommitment(null); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle data-testid="text-edit-dialog-title">Modifica Commitment</DialogTitle>
+            <DialogDescription>Modifica i dati del commitment selezionato.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-name">Nome Investitore</Label>
+              <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} data-testid="input-edit-name" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-email">Email</Label>
+              <Input id="edit-email" type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} data-testid="input-edit-email" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-amount">Importo ({currency})</Label>
+              <Input id="edit-amount" type="number" min="0" step="0.01" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} data-testid="input-edit-amount" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setEditDialogOpen(false); setEditingCommitment(null); }} data-testid="button-edit-cancel">Annulla</Button>
+            <Button onClick={handleEditSubmit} disabled={editMutation.isPending} data-testid="button-edit-save">
+              {editMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Salva
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={cancelDialogOpen} onOpenChange={(open) => { if (!open) { setCancelDialogOpen(false); setCancellingCommitmentId(null); setCancellationReason(""); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle data-testid="text-cancel-dialog-title">Cancella Commitment</AlertDialogTitle>
+            <AlertDialogDescription>Inserisci la motivazione della cancellazione. Questo campo è obbligatorio.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="py-2">
+            <Textarea
+              placeholder="Motivazione della cancellazione..."
+              value={cancellationReason}
+              onChange={(e) => setCancellationReason(e.target.value)}
+              data-testid="input-cancellation-reason"
+            />
+          </div>
+          <AlertDialogFooter>
+            <Button variant="outline" onClick={() => { setCancelDialogOpen(false); setCancellingCommitmentId(null); setCancellationReason(""); }} data-testid="button-cancel-dialog-cancel">Annulla</Button>
+            <Button
+              onClick={handleCancelSubmit}
+              disabled={!cancellationReason.trim() || cancelMutation.isPending}
+              data-testid="button-cancel-dialog-confirm"
+              variant="destructive"
+            >
+              {cancelMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Conferma Cancellazione
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

@@ -44,6 +44,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   FileText,
   Lock,
   ExternalLink,
@@ -485,6 +495,8 @@ export default function ProjectRoomViewPage() {
     },
   });
 
+  const [confirmCommitOpen, setConfirmCommitOpen] = useState(false);
+
   const handleSubmitCommitment = () => {
     if (isDeadlineExpired) {
       toast({ title: "Deadline scaduta", description: "Il termine per i soft commitment è scaduto.", variant: "destructive" });
@@ -504,6 +516,11 @@ export default function ProjectRoomViewPage() {
       toast({ title: "Invalid amount", description: "Please enter a valid amount.", variant: "destructive" });
       return;
     }
+    setConfirmCommitOpen(true);
+  };
+
+  const handleConfirmCommit = () => {
+    setConfirmCommitOpen(false);
     commitMutation.mutate();
   };
 
@@ -846,6 +863,7 @@ export default function ProjectRoomViewPage() {
   const fmt = (cents: number) => formatCurrency(cents, curr);
 
   const commitDialog = (
+    <>
     <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
       <DialogTrigger asChild>
         <Button size="sm" data-testid="button-interested" disabled={isDeadlineExpired}>
@@ -938,6 +956,24 @@ export default function ProjectRoomViewPage() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={confirmCommitOpen} onOpenChange={setConfirmCommitOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle data-testid="text-confirm-commit-title">Conferma Soft Commitment</AlertDialogTitle>
+          <AlertDialogDescription data-testid="text-confirm-commit-description">
+            Confermi che vuoi effettuare un soft commitment per questo progetto?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel data-testid="button-confirm-commit-cancel">Annulla</AlertDialogCancel>
+          <AlertDialogAction onClick={handleConfirmCommit} data-testid="button-confirm-commit-confirm">
+            Conferma
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 
   const cancelDialog = (

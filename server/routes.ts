@@ -4080,12 +4080,20 @@ export async function registerRoutes(
       if (!room) return res.status(404).json({ error: "Project room not found" });
       if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
 
-      const allowedCommitmentFields = ["status", "note", "displayPreference"];
+      const allowedCommitmentFields = ["status", "note", "displayPreference", "investorName", "investorEmail", "amount"];
       const commitmentUpdate: Record<string, any> = {};
       for (const key of allowedCommitmentFields) {
         if (key in req.body) {
           commitmentUpdate[key] = req.body[key];
         }
+      }
+
+      if (commitmentUpdate.status === "cancelled") {
+        if (!req.body.cancellationReason || !req.body.cancellationReason.trim()) {
+          return res.status(400).json({ error: "Cancellation reason is required" });
+        }
+        commitmentUpdate.cancellationReason = req.body.cancellationReason.trim();
+        commitmentUpdate.cancelledAt = new Date();
       }
 
       const updated = await storage.updateCommitment(req.params.commitmentId, commitmentUpdate);
