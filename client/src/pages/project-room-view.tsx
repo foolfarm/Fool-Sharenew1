@@ -1636,13 +1636,16 @@ export default function ProjectRoomViewPage() {
                 )}
 
                 {room.description && (
-                  <div data-testid="text-description" className="prose prose-sm dark:prose-invert max-w-none">
-                    {room.description.split("\n").map((p, i) => (
-                      <p key={i} className="text-sm text-muted-foreground leading-relaxed">
-                        {p}
-                      </p>
-                    ))}
-                  </div>
+                  <Card data-testid="card-description">
+                    <CardContent className="p-4">
+                      <h3 className="text-sm font-semibold mb-2">Descrizione</h3>
+                      {room.description.split("\n").map((p, i) => (
+                        <p key={i} className="text-sm text-muted-foreground leading-relaxed">
+                          {p}
+                        </p>
+                      ))}
+                    </CardContent>
+                  </Card>
                 )}
 
                 {(room.problem || room.solution || room.businessModel || room.market) && (
