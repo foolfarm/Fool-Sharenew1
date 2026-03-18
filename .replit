@@ -46,6 +46,8 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "javascript_object_storag
 
 [userenv.shared]
 STRIPE_PRICE_ID_PROJECT_ROOM = "price_1SzzCMQQVoHT3i87dp7S9PGd"
+STRIPE_PRICE_ID_STORAGE_PLUS = "price_1TCNyGQQVoHT3i87rMt1ssZg"
+STRIPE_PRICE_ID_STORAGE_BUSINESS = "price_1TCNyfQQVoHT3i87J4c6NGSu"
 
 [postMerge]
 path = "scripts/post-merge.sh"
