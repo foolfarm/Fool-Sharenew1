@@ -388,7 +388,7 @@ export async function sendWelcomeEmail(
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
 
-    const appUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+    const appUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
 
     const today = new Date();
     const trialStartDate = today.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -600,7 +600,7 @@ export async function sendCommitmentConfirmation(
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
 
-    const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+    const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
     const projectUrl = `${baseUrl}/p/${shareId}`;
     const cancelUrl = `${baseUrl}/p/${shareId}?cancel=${cancellationToken}`;
     const modifyUrl = `${baseUrl}/p/${shareId}?modify=${cancellationToken}`;
@@ -941,7 +941,7 @@ export async function sendMaOfferAcceptedEmail(
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
 
-    const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+    const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
     const projectUrl = `${baseUrl}/p/${shareId}`;
 
     const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);

@@ -4280,7 +4280,7 @@ export async function registerRoutes(
       try {
         const owner = await storage.getUserById(room.userId);
         if (owner?.email) {
-          const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+          const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
           const projectEditUrl = `${baseUrl}/project-rooms/${room.id}/edit`;
           const { sendCommitmentNotificationToOwner } = await import("./sendgrid");
           sendCommitmentNotificationToOwner(
@@ -4579,7 +4579,7 @@ export async function registerRoutes(
       try {
         const seller = await storage.getUserById(room.userId);
         if (seller?.email) {
-          const baseUrl = process.env.REPLIT_DEPLOYMENT_URL || (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.replit.app');
+          const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
           const projectEditUrl = `${baseUrl}/project-rooms/${room.id}/edit`;
           const { sendMaOfferReceivedEmail } = await import("./sendgrid");
           await sendMaOfferReceivedEmail(
