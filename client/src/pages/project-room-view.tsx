@@ -1373,16 +1373,6 @@ export default function ProjectRoomViewPage() {
               </p>
             )}
             <div className="flex items-center justify-center gap-4 mt-5 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <Building2 className="w-4 h-4" />
-                {room.ownerName}
-              </span>
-              {room.stage && (
-                <span className="flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4" />
-                  {room.stage}
-                </span>
-              )}
               {room.website && (
                 <a href={room.website.startsWith("http") ? room.website : `https://${room.website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-foreground transition-colors">
                   <Globe className="w-4 h-4" />
