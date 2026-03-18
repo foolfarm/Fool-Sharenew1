@@ -337,6 +337,7 @@ export const projectRooms = pgTable("project_rooms", {
   folderId: varchar("folder_id").references(() => folders.id, { onDelete: "set null" }), // linked folder for documents
   showCommitments: boolean("show_commitments").notNull().default(true),
   commitmentVisibility: text("commitment_visibility").notNull().default("amount_only"), // full, amount_only, hidden
+  allowDisplayPreference: boolean("allow_display_preference").notNull().default(true),
   requiresNda: boolean("requires_nda").notNull().default(false),
   requiresSignature: boolean("requires_signature").notNull().default(false),
   ndaText: text("nda_text"),

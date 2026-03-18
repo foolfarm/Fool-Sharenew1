@@ -3635,6 +3635,7 @@ export async function registerRoutes(
         shareId: room.shareId,
         showCommitments: room.showCommitments,
         commitmentVisibility: room.commitmentVisibility,
+        allowDisplayPreference: room.allowDisplayPreference,
         requiresNda: room.requiresNda,
         requiresSignature: room.requiresSignature,
         ndaText: room.ndaText,
@@ -4057,6 +4058,9 @@ export async function registerRoutes(
       const bodyData = { ...req.body, projectRoomId: room.id, ipAddress: req.ip || req.headers["x-forwarded-for"] || "unknown" };
       if (req.user && (req.user as any).email) {
         bodyData.investorEmail = (req.user as any).email;
+      }
+      if (!room.allowDisplayPreference) {
+        bodyData.displayPreference = "anonymous";
       }
       const data = insertProjectCommitmentSchema.parse(bodyData);
 

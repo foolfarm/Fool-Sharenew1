@@ -20,6 +20,7 @@ export async function runStartupMigrations() {
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS primary_contacts text",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS video_links text",
       "ALTER TABLE project_commitments ADD COLUMN IF NOT EXISTS user_id varchar",
+      "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS allow_display_preference boolean NOT NULL DEFAULT true",
     ];
     for (const sql of migrations) {
       await client.query(sql);

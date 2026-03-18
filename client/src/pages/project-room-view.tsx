@@ -308,6 +308,7 @@ interface PublicProjectRoom {
   shareId: string;
   showCommitments: boolean;
   commitmentVisibility: string;
+  allowDisplayPreference: boolean;
   status: string;
   ownerName: string;
   folder: { id: string; name: string; requiresNda: boolean; requiresSignature: boolean; shareId: string } | null;
@@ -960,19 +961,21 @@ export default function ProjectRoomViewPage() {
               data-testid="input-note"
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="displayPref">Display Preference</Label>
-            <Select value={displayPreference} onValueChange={setDisplayPreference}>
-              <SelectTrigger data-testid="select-display-preference">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="full_name">Show my full name</SelectItem>
-                <SelectItem value="anonymous">Show as anonymous</SelectItem>
-                <SelectItem value="founder_only">Visible to founder only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {room.allowDisplayPreference && (
+            <div className="space-y-1.5">
+              <Label htmlFor="displayPref">Preferenza di visibilità</Label>
+              <Select value={displayPreference} onValueChange={setDisplayPreference}>
+                <SelectTrigger data-testid="select-display-preference">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_name">Mostra il mio nome</SelectItem>
+                  <SelectItem value="anonymous">Mostra come anonimo</SelectItem>
+                  <SelectItem value="founder_only">Visibile solo al fondatore</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button

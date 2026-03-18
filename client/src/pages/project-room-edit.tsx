@@ -1184,6 +1184,7 @@ export default function ProjectRoomEditPage() {
   const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
   const [newEmail, setNewEmail] = useState("");
   const [showCommitments, setShowCommitments] = useState(true);
+  const [allowDisplayPreference, setAllowDisplayPreference] = useState(true);
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
   const [projectType, setProjectType] = useState(typeFromUrl === "ma" ? "ma" : "funding");
@@ -1278,6 +1279,7 @@ export default function ProjectRoomEditPage() {
       setAccessPassword(room.accessPassword || "");
       if (room.allowedEmails) setAllowedEmails(room.allowedEmails);
       setShowCommitments(room.showCommitments ?? true);
+      setAllowDisplayPreference(room.allowDisplayPreference ?? true);
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
       setProblem(room.problem || "");
@@ -1380,6 +1382,7 @@ export default function ProjectRoomEditPage() {
         allowedEmails: visibility === "limited" ? allowedEmails : null,
         showCommitments,
         commitmentVisibility,
+        allowDisplayPreference,
         requiresNda,
         requiresSignature,
         ndaText: ndaText || null,
@@ -3084,6 +3087,20 @@ export default function ProjectRoomEditPage() {
                       data-testid="switch-show-commitments"
                     />
                   </div>
+
+                  {showCommitments && (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label>Consenti preferenza di visibilità</Label>
+                        <p className="text-sm text-muted-foreground">Gli investitori possono scegliere se apparire con nome, anonimi o solo per il fondatore</p>
+                      </div>
+                      <Switch
+                        checked={allowDisplayPreference}
+                        onCheckedChange={setAllowDisplayPreference}
+                        data-testid="switch-allow-display-preference"
+                      />
+                    </div>
+                  )}
 
                   {showCommitments && (
                     <div className="space-y-2">
