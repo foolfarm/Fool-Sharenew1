@@ -187,34 +187,60 @@ function scrollToSection(id: string) {
 }
 
 function AnimatedWord() {
-  const words = ["documenti", "pitch deck", "data room", "fundraising", "contratti"];
+  const entries = [
+    { prefix: "Condividi i tuoi", word: "documenti" },
+    { prefix: "Condividi i tuoi", word: "pitch deck" },
+    { prefix: "Crea", word: "Data Room" },
+    { prefix: "Raccogli", word: "Capitali" },
+    { prefix: "Condividi i tuoi", word: "contratti" },
+  ];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
   useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>;
     const interval = setInterval(() => {
       setIsAnimating(true);
-      setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % words.length);
+      timeout = setTimeout(() => {
+        setCurrentIndex((prev) => (prev + 1) % entries.length);
         setIsAnimating(false);
       }, 400);
     }, 2800);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
   }, []);
 
+  const animationStyle = {
+    transform: isAnimating ? "translateY(-100%)" : "translateY(0)",
+    opacity: isAnimating ? 0 : 1,
+  };
+
   return (
-    <span className="inline-block relative overflow-hidden" style={{ minWidth: "200px" }}>
-      <span
-        className="inline-block transition-all duration-400"
-        style={{
-          transform: isAnimating ? "translateY(-100%)" : "translateY(0)",
-          opacity: isAnimating ? 0 : 1,
-          color: "hsl(var(--primary))",
-        }}
-      >
-        {words[currentIndex]}
+    <>
+      <span className="inline-block relative overflow-hidden">
+        <span
+          className="inline-block transition-all duration-400"
+          style={animationStyle}
+        >
+          {entries[currentIndex].prefix}
+        </span>
       </span>
-    </span>
+      {" "}
+      <br />
+      <span className="inline-block relative overflow-hidden" style={{ minWidth: "200px" }}>
+        <span
+          className="inline-block transition-all duration-400"
+          style={{
+            ...animationStyle,
+            color: "hsl(var(--primary))",
+          }}
+        >
+          {entries[currentIndex].word}
+        </span>
+      </span>
+    </>
   );
 }
 
@@ -318,8 +344,6 @@ function HeroSection({ user, scrollToSection }: { user: any; scrollToSection: (i
               transition: "all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s",
             }}
           >
-            Condividi i tuoi
-            <br />
             <AnimatedWord />
             <br />
             in modo sicuro
