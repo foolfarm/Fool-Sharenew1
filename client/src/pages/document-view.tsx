@@ -1492,7 +1492,11 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
                 className="h-8 w-8"
                 data-testid="button-back"
                 onClick={() => {
-                  if (window.history.length > 1) {
+                  const params = new URLSearchParams(window.location.search);
+                  const from = params.get("from");
+                  if (from && from.startsWith("/")) {
+                    window.location.href = from;
+                  } else if (window.history.length > 1) {
                     window.history.back();
                   } else {
                     window.location.href = "/dashboard";

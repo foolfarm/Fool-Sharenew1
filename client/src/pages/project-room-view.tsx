@@ -2213,7 +2213,7 @@ export default function ProjectRoomViewPage() {
                         {room.documents.map((doc) => {
                           const IconComponent = getFileIcon(doc.mimeType);
                           const isGated = doc.gated;
-                          const docHref = doc.shareId ? `/d/${doc.shareId}` : "#";
+                          const docHref = doc.shareId ? `/d/${doc.shareId}?from=${encodeURIComponent(`/p/${room.shareId}`)}` : "#";
                           return (
                             <Link
                               key={doc.id}
