@@ -3769,7 +3769,10 @@ export async function registerRoutes(
         data.commitmentDeadline = new Date(data.commitmentDeadline);
       }
       if (data.registrationDate) {
-        data.registrationDate = new Date(data.registrationDate);
+        const d = new Date(data.registrationDate);
+        if (!isNaN(d.getTime())) {
+          data.registrationDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
       }
       const room = await storage.createProjectRoom(data);
       res.status(201).json(room);
@@ -3811,7 +3814,10 @@ export async function registerRoutes(
         updateData.commitmentDeadline = new Date(updateData.commitmentDeadline);
       }
       if (updateData.registrationDate) {
-        updateData.registrationDate = new Date(updateData.registrationDate);
+        const d = new Date(updateData.registrationDate);
+        if (!isNaN(d.getTime())) {
+          updateData.registrationDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
       }
 
       const updated = await storage.updateProjectRoom(req.params.id, updateData);
