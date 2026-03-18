@@ -3574,16 +3574,19 @@ export async function registerRoutes(
       const analytics = await storage.getProjectRoomAnalytics(room.id);
       
       const isOwner = !!(req.user && (req.user as any).id === room.userId);
+      const viewerEmail = req.user ? (req.user as any).email : null;
       let visibleCommitments: any[] = [];
       if (room.showCommitments) {
         visibleCommitments = allCommitments
-          .filter(c => c.displayPreference !== "founder_only")
+          .filter(c => c.displayPreference !== "founder_only" && c.status !== "cancelled")
           .map(c => ({
             id: c.id,
-            investorName: c.status === "cancelled" ? "Annullato" : (c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor"),
+            investorName: c.displayPreference === "full_name" ? c.investorName : "Anonymous Investor",
             amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
             status: c.status,
             cancellationReason: isOwner ? c.cancellationReason : undefined,
+            isOwnCommitment: !!(viewerEmail && c.investorEmail.toLowerCase() === viewerEmail.toLowerCase()),
+            cancellationToken: (viewerEmail && c.investorEmail.toLowerCase() === viewerEmail.toLowerCase()) ? c.cancellationToken : undefined,
             createdAt: c.createdAt,
           }));
       }

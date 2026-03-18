@@ -84,6 +84,8 @@ import {
   Check,
   Handshake,
   Youtube,
+  Pencil,
+  Ban,
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
@@ -310,7 +312,7 @@ interface PublicProjectRoom {
   folder: { id: string; name: string; requiresNda: boolean; requiresSignature: boolean; shareId: string } | null;
   documents: { id: string; title: string; originalFilename: string; shareId?: string; requiresNda: boolean; requiresSignature: boolean; fileSize: number; mimeType: string; gated?: boolean }[];
   isOwner: boolean;
-  commitments: { id: string; investorName: string; amount?: number; status: string; cancellationReason?: string | null; createdAt: string }[];
+  commitments: { id: string; investorName: string; amount?: number; status: string; cancellationReason?: string | null; isOwnCommitment?: boolean; cancellationToken?: string; createdAt: string }[];
   totalCommitted?: number;
   totalCommitments?: number;
   pitchDeckId: string | null;
@@ -1879,12 +1881,10 @@ export default function ProjectRoomViewPage() {
                     <CardContent>
                       {room.commitments.length > 0 ? (
                         <div className="space-y-2">
-                          {room.commitments.map((c) => {
-                            const isCancelled = c.status === "cancelled";
-                            return (
+                          {room.commitments.map((c) => (
                             <div
                               key={c.id}
-                              className={`flex items-center justify-between gap-3 rounded-md border p-3 flex-wrap ${isCancelled ? "opacity-60" : ""}`}
+                              className="flex items-center justify-between gap-3 rounded-md border p-3 flex-wrap"
                               data-testid={`card-commitment-${c.id}`}
                             >
                               <div className="flex items-center gap-3 min-w-0">
@@ -1892,23 +1892,53 @@ export default function ProjectRoomViewPage() {
                                   <DollarSign className="w-4 h-4 text-muted-foreground" />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className={`text-sm font-medium truncate ${isCancelled ? "line-through" : ""}`} data-testid={`text-investor-name-${c.id}`}>{c.investorName}</p>
+                                  <p className="text-sm font-medium truncate" data-testid={`text-investor-name-${c.id}`}>
+                                    {c.investorName}
+                                    {c.isOwnCommitment && <span className="text-xs text-primary ml-1">(tu)</span>}
+                                  </p>
                                   {c.amount != null && (
-                                    <p className={`text-xs text-muted-foreground ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-amount-${c.id}`}>
+                                    <p className="text-xs text-muted-foreground" data-testid={`text-commitment-amount-${c.id}`}>
                                       {fmt(c.amount)}
-                                    </p>
-                                  )}
-                                  {isCancelled && room.isOwner && c.cancellationReason && (
-                                    <p className="text-xs text-red-500 mt-0.5" data-testid={`text-cancel-reason-${c.id}`}>
-                                      Motivo: {c.cancellationReason}
                                     </p>
                                   )}
                                 </div>
                               </div>
-                              {getCommitmentStatusBadge(c.status)}
+                              <div className="flex items-center gap-2">
+                                {getCommitmentStatusBadge(c.status)}
+                                {c.isOwnCommitment && c.cancellationToken && (
+                                  <div className="flex items-center gap-1">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setModifyToken(c.cancellationToken!);
+                                        setModifyDialogOpen(true);
+                                      }}
+                                      data-testid={`button-modify-own-${c.id}`}
+                                      title="Modifica importo"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5 mr-1" />
+                                      Modifica
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="text-destructive hover:text-destructive border-destructive/30"
+                                      onClick={() => {
+                                        setCancelToken(c.cancellationToken!);
+                                        setCancelDialogOpen(true);
+                                      }}
+                                      data-testid={`button-cancel-own-${c.id}`}
+                                      title="Cancella commitment"
+                                    >
+                                      <Ban className="h-3.5 w-3.5 mr-1" />
+                                      Cancella
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                            );
-                          })}
+                          ))}
                         </div>
                       ) : (
                         <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-commitments">
