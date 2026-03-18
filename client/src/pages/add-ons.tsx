@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, HardDrive, Check, Zap, Building2 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
@@ -81,6 +81,13 @@ export default function AddOnsPage() {
     },
   });
 
+  const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
+  const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || !!isTrialActive;
+
+  if (user && !isPro) {
+    return <Redirect to="/pricing" />;
+  }
+
   const currentTier = storageInfo?.tier || "default";
   const usagePercent = storageInfo ? Math.min(100, (storageInfo.usedBytes / storageInfo.limitBytes) * 100) : 0;
 
@@ -123,19 +130,6 @@ export default function AddOnsPage() {
               </div>
               <p className="text-xs text-muted-foreground mt-2">
                 {formatBytes(storageInfo.limitBytes - storageInfo.usedBytes)} disponibili
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
-        {!storageInfo?.isPro && (
-          <Card className="mb-8 border-primary/20 bg-primary/5">
-            <CardContent className="pt-6">
-              <p className="text-sm text-center">
-                Gli add-on storage sono disponibili solo per utenti Premium.{" "}
-                <Link href="/pricing">
-                  <span className="text-primary font-medium hover:underline cursor-pointer">Passa a Premium</span>
-                </Link>
               </p>
             </CardContent>
           </Card>

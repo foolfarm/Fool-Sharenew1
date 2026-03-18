@@ -1,16 +1,13 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
 import {
-  FileText,
-  Upload,
   Check,
   ArrowRight,
   Lock,
@@ -21,12 +18,10 @@ import {
   Shield,
   Globe,
   Clock,
-  ArrowDown,
   Rocket,
   Send,
   Bot,
   Eye,
-  Users,
   Zap,
   Menu,
   X,
@@ -332,7 +327,7 @@ function HeroSection({ user, scrollToSection }: { user: any; scrollToSection: (i
             }}
           >
             <Zap className="w-3.5 h-3.5" style={{ color: "hsl(var(--primary))" }} />
-            Provalo gratis per 7 giorni, nessuna carta richiesta
+            Provalo gratis per 3 giorni, nessuna carta richiesta
           </div>
 
           <h1
@@ -530,10 +525,6 @@ export default function LandingPage() {
     "FoolShare - Data Room Sicura e Fundraising OS per Professionisti",
     "Condividi documenti in modo sicuro con NDA digitali, analytics avanzati e accesso controllato. Crea Project Room per gestire il tuo round di investimento con data room dedicata e soft commitment tracking."
   );
-  const [file, setFile] = useState<File | null>(null);
-  const [dragActive, setDragActive] = useState(false);
-  const [uploadState, setUploadState] = useState<"idle" | "uploading" | "complete">("idle");
-  const [progress, setProgress] = useState(0);
   const [contactForm, setContactForm] = useState({ fullName: "", company: "", email: "", phone: "", message: "" });
   const [contactPrivacy, setContactPrivacy] = useState(false);
   const [contactSending, setContactSending] = useState(false);
@@ -547,148 +538,6 @@ export default function LandingPage() {
     queryKey: ["/api/project-rooms/public"],
   });
   const featuredRealProjects = publicProjects.slice(0, 6);
-
-  const handleDrag = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setDragActive(false);
-
-      const droppedFile = e.dataTransfer.files?.[0];
-      const acceptedTypes = [
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "application/vnd.ms-powerpoint",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "application/vnd.ms-excel",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "application/msword",
-      ];
-      const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
-      const ext = droppedFile?.name?.toLowerCase().match(/\.[^.]+$/)?.[0];
-      if (droppedFile && (acceptedTypes.includes(droppedFile.type) || (ext && acceptedExts.includes(ext)))) {
-        handleUpload(droppedFile);
-      } else {
-        toast({
-          title: "Formato non valido",
-          description: "Formati supportati: PDF, PowerPoint, Excel, Word",
-          variant: "destructive",
-        });
-      }
-    },
-    [toast]
-  );
-
-  const handleFileSelect = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const selectedFile = e.target.files?.[0];
-      if (selectedFile) {
-        const acceptedTypes = [
-          "application/pdf",
-          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-          "application/vnd.ms-powerpoint",
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "application/vnd.ms-excel",
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "application/msword",
-        ];
-        const acceptedExts = [".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".docx", ".doc"];
-        const ext = selectedFile.name.toLowerCase().match(/\.[^.]+$/)?.[0];
-        if (acceptedTypes.includes(selectedFile.type) || (ext && acceptedExts.includes(ext))) {
-          handleUpload(selectedFile);
-        } else {
-          toast({
-            title: "Formato non valido",
-            description: "Formati supportati: PDF, PowerPoint, Excel, Word",
-            variant: "destructive",
-          });
-        }
-      }
-    },
-    [toast]
-  );
-
-  const handleUpload = async (uploadFile: File) => {
-    setFile(uploadFile);
-    setUploadState("uploading");
-    setProgress(10);
-
-    try {
-      const urlResponse = await fetch("/api/uploads/request-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: uploadFile.name,
-          size: uploadFile.size,
-          contentType: uploadFile.type,
-        }),
-      });
-
-      if (!urlResponse.ok) {
-        navigate("/auth");
-        return;
-      }
-
-      const { uploadURL, objectPath } = await urlResponse.json();
-      setProgress(30);
-
-      await fetch(uploadURL, {
-        method: "PUT",
-        body: uploadFile,
-        headers: { "Content-Type": uploadFile.type },
-      });
-
-      setProgress(70);
-
-      const title = uploadFile.name.replace(/\.(pdf|pptx?|xlsx?|docx?)$/i, "");
-      const saveResponse = await fetch("/api/documents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          title,
-          originalFilename: uploadFile.name,
-          objectPath,
-          fileSize: uploadFile.size,
-          mimeType: uploadFile.type,
-        }),
-      });
-
-      if (!saveResponse.ok) {
-        throw new Error("Impossibile salvare");
-      }
-
-      const doc = await saveResponse.json();
-      setProgress(100);
-      setUploadState("complete");
-
-      toast({ title: "Documento caricato!" });
-
-      setTimeout(() => {
-        navigate(`/d/${doc.shareId}`);
-      }, 800);
-    } catch (error) {
-      setUploadState("idle");
-      setFile(null);
-      toast({
-        title: "Accedi per caricare",
-        description: "Effettua il login per caricare documenti",
-      });
-      setTimeout(() => {
-        navigate("/auth");
-      }, 1500);
-    }
-  };
 
   const freeFeatures = [
     "Upload 1 documento",
@@ -731,9 +580,9 @@ export default function LandingPage() {
               >
                 Home
               </button>
-              <div className="relative group" data-testid="nav-come-funziona">
+              <div className="relative group" data-testid="nav-scopri">
                 <button className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Come funziona
+                  Scopri
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
                 <div className="absolute top-full left-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
@@ -759,23 +608,6 @@ export default function LandingPage() {
                     >
                       Prezzi
                     </button>
-                    <a
-                      href="https://fragmentalis.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-tecnologia"
-                    >
-                      Tecnologia
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                    <Link
-                      href="/streamsafer"
-                      className="block px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                      data-testid="nav-sub-streamsafer"
-                    >
-                      Stream Safer
-                    </Link>
                     <a
                       href="https://foolfarm.com"
                       target="_blank"
@@ -846,7 +678,7 @@ export default function LandingPage() {
               >
                 Home
               </button>
-              <p className="text-xs font-semibold text-foreground pt-3 pb-1">Come funziona</p>
+              <p className="text-xs font-semibold text-foreground pt-3 pb-1">Scopri</p>
               <button
                 onClick={() => { scrollToSection("funzionalita"); setMobileMenuOpen(false); }}
                 className="text-sm text-muted-foreground text-left py-2 pl-3"
@@ -868,20 +700,6 @@ export default function LandingPage() {
               >
                 Prezzi
               </button>
-              <a
-                href="https://fragmentalis.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 text-sm text-muted-foreground py-2 pl-3"
-                data-testid="mobile-nav-tecnologia"
-              >
-                Tecnologia
-                <ExternalLink className="w-3 h-3" />
-              </a>
-              <Link href="/streamsafer" onClick={() => setMobileMenuOpen(false)} className="text-sm text-muted-foreground py-2 pl-3" data-testid="mobile-nav-streamsafer">
-                Stream Safer
-              </Link>
               <a
                 href="https://foolfarm.com"
                 target="_blank"
@@ -1364,57 +1182,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-28 px-6 bg-muted/20">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
-                Come funziona
-              </h2>
-              <p className="text-lg text-muted-foreground">Tre semplici passaggi per condividere i tuoi documenti</p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8 relative">
-              <div className="hidden md:block absolute top-10 left-[20%] right-[20%] h-px bg-border" />
-
-              <ScrollReveal delay={0}>
-              <div className="text-center relative">
-                <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
-                  1
-                </div>
-                <h3 className="font-semibold mb-2">Carica</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Trascina il tuo documento o selezionalo dal dispositivo
-                </p>
-              </div>
-              </ScrollReveal>
-
-              <ScrollReveal delay={150}>
-              <div className="text-center relative">
-                <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
-                  2
-                </div>
-                <h3 className="font-semibold mb-2">Configura</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Imposta visibilita, permessi e richiedi firma NDA
-                </p>
-              </div>
-              </ScrollReveal>
-
-              <ScrollReveal delay={300}>
-              <div className="text-center relative">
-                <div className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center mx-auto mb-5 text-sm font-semibold relative z-10">
-                  3
-                </div>
-                <h3 className="font-semibold mb-2">Condividi</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Ottieni il link e monitora visualizzazioni e download
-                </p>
-              </div>
-              </ScrollReveal>
-            </div>
-          </div>
-        </section>
-
         <section id="sicurezza" className="py-28 px-6">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
@@ -1463,7 +1230,7 @@ export default function LandingPage() {
                 Inizia gratis, scala quando vuoi
               </h2>
               <p className="text-lg text-muted-foreground max-w-lg mx-auto">
-                Prova tutte le funzionalità per 7 giorni, senza carta di credito. Poi scegli il piano più adatto a te.
+                Prova tutte le funzionalità per 3 giorni, senza carta di credito. Poi scegli il piano più adatto a te.
               </p>
             </div>
 
@@ -1482,10 +1249,10 @@ export default function LandingPage() {
                   <div className="rounded-md p-3 mb-6" style={{ background: "hsl(var(--primary) / 0.06)", border: "1px solid hsl(var(--primary) / 0.12)" }}>
                     <div className="flex items-center gap-2 mb-1">
                       <Rocket className="w-4 h-4 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-                      <span className="text-sm font-semibold">7 giorni di prova completa</span>
+                      <span className="text-sm font-semibold">3 giorni di prova completa</span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Accedi a tutte le funzionalità Premium per 7 giorni, senza carta di credito.
+                      Accedi a tutte le funzionalità Premium per 3 giorni, senza carta di credito.
                     </p>
                   </div>
                   <ul className="space-y-3 mb-7">
@@ -1546,90 +1313,6 @@ export default function LandingPage() {
               <p className="text-sm text-muted-foreground">
                 Hai bisogno di più storage? <Link href={user ? "/add-ons" : "/auth"}><span className="text-primary font-medium hover:underline cursor-pointer">Scopri gli add-on storage</span></Link> a partire da €99/mese.
               </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-28 px-6">
-          <div className="max-w-5xl mx-auto">
-            <ScrollReveal>
-            <div className="text-center mb-10">
-              <Badge variant="secondary" className="mb-4">Tecnologia Brevettata IT / EU / USA</Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold mb-3" style={{ letterSpacing: "-0.02em" }}>
-                Serve una soluzione sicura per comunicare
-                <br />
-                <span className="text-muted-foreground">a prova di hacker e di intrusi?</span>
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Scopri Fragmentalis: la tecnologia brevettata con Polverizzazione del Dato, Sicurezza Quantum Resistant e zero compromessi. Resistente al 99% di attacchi hacker.
-              </p>
-            </div>
-            </ScrollReveal>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <ScrollReveal delay={0}>
-              <div className="rounded-2xl overflow-hidden" style={{ background: "linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%)" }}>
-                <div className="p-8 sm:p-10">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400/80 mb-6">Tecnologia</p>
-                  <div className="flex items-center gap-3 mb-5">
-                    <Shield className="w-5 h-5 text-white/70" />
-                    <span className="text-white font-semibold text-xl" style={{ letterSpacing: "-0.01em" }}>Fragmentalis</span>
-                  </div>
-                  <p className="text-white/60 text-[15px] leading-[1.7] mb-7">
-                    FoolShare è basata sulla <span className="text-white font-medium">Polverizzazione del Dato</span> di
-                    Fragmentalis: i dati vengono frantumati in frammenti crittografati
-                    su nodi distribuiti. <span className="text-white font-medium">Matematicamente impossibile</span> ricostruirli.
-                  </p>
-                  <div className="flex flex-wrap gap-x-6 gap-y-2 mb-8">
-                    <span className="text-white/50 text-[13px]">Brevetto IT / EU / USA</span>
-                    <span className="text-white/50 text-[13px]">Zero single point of failure</span>
-                    <span className="text-white/50 text-[13px]">Security by design</span>
-                  </div>
-                  <a
-                    href="https://fragmentalis.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-white/90 transition-colors"
-                    style={{ borderBottom: "1px solid rgba(255,255,255,0.2)", paddingBottom: "2px" }}
-                    data-testid="link-fragmentalis"
-                  >
-                    fragmentalis.com
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </div>
-              </ScrollReveal>
-
-              <ScrollReveal delay={200}>
-              <div className="rounded-2xl overflow-hidden" style={{ background: "linear-gradient(145deg, #1a1a2e 0%, #0f0f1a 100%)" }}>
-                <div className="p-8 sm:p-10 flex flex-col h-full">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400/80 mb-6">Mobile Communicator</p>
-                  <div className="flex items-center gap-3 mb-1">
-                    <Lock className="w-5 h-5 text-white/70" />
-                    <span className="text-white font-semibold text-xl" style={{ letterSpacing: "-0.01em" }}>StreamSafer</span>
-                  </div>
-                  <p className="text-white/60 text-[15px] leading-[1.7] mb-5 mt-4">
-                    Il comunicatore aziendale sicuro. Resistente al <span className="text-white font-medium">99% di data leak e
-                    attacchi hacker</span>. Crittografia post-quantistica su architettura Fragmentalis.
-                  </p>
-                  <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
-                    <span className="text-white/50 text-[13px]">Anti data leak 99%</span>
-                    <span className="text-white/50 text-[13px]">E2E Encryption</span>
-                    <span className="text-white/50 text-[13px]">Mobile-first</span>
-                  </div>
-                  <div className="mt-auto rounded-xl overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
-                    <iframe
-                      src="https://www.youtube.com/embed/NPKMP_7GWTc"
-                      title="StreamSafer"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="w-full aspect-video"
-                      data-testid="video-streamsafer"
-                    />
-                  </div>
-                </div>
-              </div>
-              </ScrollReveal>
             </div>
           </div>
         </section>
@@ -1844,11 +1527,6 @@ export default function LandingPage() {
                 <li>
                   <Link href="/utenti" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-community">
                     Community
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/streamsafer" className="text-sm text-muted-foreground transition-colors" data-testid="footer-link-streamsafer">
-                    StreamSafer
                   </Link>
                 </li>
               </ul>
