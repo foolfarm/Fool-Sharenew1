@@ -3805,6 +3805,7 @@ export async function registerRoutes(
         status: room.status,
         isOwner,
         ownerName: owner?.companyName || owner?.firstName || "Unknown",
+        ownerEmail: owner?.email || null,
         folder: folder ? { id: folder.id, name: folder.name, requiresNda: folder.requiresNda, requiresSignature: folder.requiresSignature, shareId: folder.shareId } : null,
         documents,
         commitments: visibleCommitments,

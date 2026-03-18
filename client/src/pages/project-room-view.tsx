@@ -425,6 +425,7 @@ interface PublicProjectRoom {
   colorTheme: string;
   status: string;
   ownerName: string;
+  ownerEmail: string | null;
   folder: { id: string; name: string; requiresNda: boolean; requiresSignature: boolean; shareId: string } | null;
   documents: { id: string; title: string; originalFilename: string; shareId?: string; requiresNda: boolean; requiresSignature: boolean; fileSize: number; mimeType: string; gated?: boolean }[];
   isOwner: boolean;
@@ -2416,6 +2417,12 @@ export default function ProjectRoomViewPage() {
                   <div data-testid="sidebar-contact">
                     <p className="text-xs text-muted-foreground mb-0.5">Primary Contact</p>
                     <p className="text-sm font-medium">{room.ownerName}</p>
+                    {room.ownerEmail && (
+                      <a href={`mailto:${room.ownerEmail}`} className="text-sm text-primary hover:underline flex items-center gap-1 mt-1" data-testid="link-contact-email">
+                        <Mail className="w-3.5 h-3.5" />
+                        {room.ownerEmail}
+                      </a>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -2501,6 +2508,12 @@ export default function ProjectRoomViewPage() {
               <div>
                 <p className="text-xs text-muted-foreground mb-0.5">Primary Contact</p>
                 <p className="text-sm font-medium">{room.ownerName}</p>
+                {room.ownerEmail && (
+                  <a href={`mailto:${room.ownerEmail}`} className="text-sm text-primary hover:underline flex items-center gap-1 mt-1" data-testid="link-contact-email-mobile">
+                    <Mail className="w-3.5 h-3.5" />
+                    {room.ownerEmail}
+                  </a>
+                )}
               </div>
             </CardContent>
           </Card>
