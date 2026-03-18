@@ -22,6 +22,13 @@
       "when": 1773832102390,
       "tag": "0002_wealthy_virginia_dare",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1773853235433,
+      "tag": "0003_breezy_wrecker",
+      "breakpoints": true
     }
   ]
 }

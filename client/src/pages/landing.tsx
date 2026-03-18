@@ -12,14 +12,12 @@ import {
   Lock,
   BarChart3,
   LayoutDashboard,
-  FolderOpen,
   PenTool,
   Shield,
   Globe,
   Clock,
   Rocket,
   Send,
-  Bot,
   Eye,
   Zap,
   Menu,
@@ -32,12 +30,6 @@ import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 
 import heroDashboardImg from "../assets/images/hero-dashboard.png";
-import featureSecurityImg from "../assets/images/feature-security.png";
-import featureAnalyticsImg from "../assets/images/feature-analytics.png";
-import featureDataroomImg from "../assets/images/feature-dataroom.png";
-import featureNdaImg from "../assets/images/feature-nda.png";
-import featureFundraisingImg from "../assets/images/feature-fundraising.png";
-import featureAiAgentImg from "../assets/images/feature-ai-agent.png";
 
 function useScrollReveal({
   threshold = 0.15,
@@ -95,60 +87,6 @@ function ScrollReveal({
   const { ref, style } = useScrollReveal({ delay, direction, threshold });
   return (
     <div ref={ref} style={style} className={className}>
-      {children}
-    </div>
-  );
-}
-
-function useParallax(speed = 0.05) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [offset, setOffset] = useState(0);
-  const isMobileRef = useRef(false);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      isMobileRef.current = window.innerWidth < 768;
-    };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-
-    let ticking = false;
-    const handleScroll = () => {
-      if (isMobileRef.current) return;
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(() => {
-          if (ref.current) {
-            const rect = ref.current.getBoundingClientRect();
-            const center = rect.top + rect.height / 2;
-            const viewCenter = window.innerHeight / 2;
-            setOffset((center - viewCenter) * speed);
-          }
-          ticking = false;
-        });
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", checkMobile);
-    };
-  }, [speed]);
-
-  const style: React.CSSProperties = {
-    transform: `translateY(${offset}px)`,
-    willChange: "transform",
-  };
-
-  return { ref, style };
-}
-
-function ParallaxImage({ children, speed = 0.03 }: { children: React.ReactNode; speed?: number }) {
-  const { ref, style } = useParallax(speed);
-  return (
-    <div ref={ref} style={style}>
       {children}
     </div>
   );
@@ -703,311 +641,101 @@ export default function LandingPage() {
       <main>
         <HeroSection user={user} scrollToSection={scrollToSection} />
 
-        <section id="funzionalita" className="py-28 px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-20">
-              <Badge variant="secondary" className="mb-4">
-                Funzionalita
-              </Badge>
+        <section id="funzionalita" className="py-24 px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-14">
               <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ letterSpacing: "-0.02em" }}>
                 Tutto cio di cui hai bisogno
               </h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Strumenti professionali per condividere documenti, proteggere informazioni sensibili e gestire il tuo fundraising in modo strutturato.
+                Condividi documenti in modo sicuro, monitora chi li visualizza e gestisci il tuo fundraising.
               </p>
             </div>
 
-            <div className="space-y-24">
-              <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <ScrollReveal direction="left">
-                <div>
-                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
-                    <Lock className="w-6 h-6" />
+            <div className="grid md:grid-cols-3 gap-8">
+              <ScrollReveal delay={0}>
+              <Card className="h-full">
+                <CardContent className="p-6">
+                  <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center mb-4">
+                    <Lock className="w-5 h-5" />
                   </div>
-                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    Condivisione Sicura
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    Proteggi i tuoi documenti con NDA digitali, firme elettroniche e accesso controllato.
-                    Ogni file viene condiviso con un link unico e tracciabile, accessibile solo agli utenti autorizzati.
+                  <h3 className="text-lg font-semibold mb-2">Condivisione Sicura</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Link protetti, NDA digitali con firma elettronica, accesso per email e blocco download.
                   </p>
-                  <ul className="space-y-2.5">
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Link protetti con password
+                  <ul className="space-y-1.5">
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      Password e accesso per email
                     </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Accesso limitato per email
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      Firma NDA certificata IT/EN
                     </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
                       Blocco download e copia
                     </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Condivisione documenti sicura
+                  </ul>
+                </CardContent>
+              </Card>
+              </ScrollReveal>
+
+              <ScrollReveal delay={150}>
+              <Card className="h-full">
+                <CardContent className="p-6">
+                  <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center mb-4">
+                    <BarChart3 className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-lg font-semibold mb-2">Analytics & Data Room</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Monitora visualizzazioni in tempo reale. Organizza documenti in cartelle con permessi granulari.
+                  </p>
+                  <ul className="space-y-1.5">
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      Grafici e geolocalizzazione
+                    </li>
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      Cartelle con permessi dedicati
+                    </li>
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      AI Agent per ricerca documenti
                     </li>
                   </ul>
-                </div>
-                </ScrollReveal>
-                <ScrollReveal direction="right" delay={150}>
-                <ParallaxImage>
-                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
-                  <img
-                    src={featureSecurityImg}
-                    alt="Condivisione documenti sicura"
-                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
-                    data-testid="img-feature-security"
-                  />
-                </div>
-                </ParallaxImage>
-                </ScrollReveal>
-              </div>
+                </CardContent>
+              </Card>
+              </ScrollReveal>
 
-              <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <ScrollReveal direction="left" delay={150} className="order-2 lg:order-1">
-                <ParallaxImage>
-                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
-                  <img
-                    src={featureAnalyticsImg}
-                    alt="Analytics avanzati per documenti"
-                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
-                    data-testid="img-feature-analytics"
-                  />
-                </div>
-                </ParallaxImage>
-                </ScrollReveal>
-                <ScrollReveal direction="right" className="order-1 lg:order-2">
-                <div>
-                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
-                    <BarChart3 className="w-6 h-6" />
+              <ScrollReveal delay={300}>
+              <Card className="h-full">
+                <CardContent className="p-6">
+                  <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center mb-4">
+                    <Rocket className="w-5 h-5" />
                   </div>
-                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    Analytics Avanzati
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    Monitora chi visualizza i tuoi documenti, per quanto tempo e da dove.
-                    Ottieni insight strategici per ottimizzare presentazioni e fundraising.
+                  <h3 className="text-lg font-semibold mb-2">Fundraising & M&A</h3>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Project Room dedicata con data room integrata, soft commitment tracking e pagina pubblica.
                   </p>
-                  <ul className="space-y-2.5">
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Visualizzazioni in tempo reale
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Grafici giornalieri e settimanali
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Geolocalizzazione visitatori
-                    </li>
-                  </ul>
-                </div>
-                </ScrollReveal>
-              </div>
-
-              <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <ScrollReveal direction="left">
-                <div>
-                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
-                    <FolderOpen className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    Data Room Professionale
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    Organizza i tuoi documenti in cartelle strutturate con permessi granulari.
-                    Perfetto per due diligence, investor relations e partnership.
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Cartelle con link dedicati
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Permessi per cartella
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Organizzazione con tag
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Data room per documentazione aziendale
-                    </li>
-                  </ul>
-                </div>
-                </ScrollReveal>
-                <ScrollReveal direction="right" delay={150}>
-                <ParallaxImage>
-                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
-                  <img
-                    src={featureDataroomImg}
-                    alt="Data room per organizzazione documenti"
-                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
-                    data-testid="img-feature-dataroom"
-                  />
-                </div>
-                </ParallaxImage>
-                </ScrollReveal>
-              </div>
-
-              <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <ScrollReveal direction="left" delay={150} className="order-2 lg:order-1">
-                <ParallaxImage>
-                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
-                  <img
-                    src={featureNdaImg}
-                    alt="Firma NDA digitale legalmente vincolante"
-                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
-                    data-testid="img-feature-nda"
-                  />
-                </div>
-                </ParallaxImage>
-                </ScrollReveal>
-                <ScrollReveal direction="right" className="order-1 lg:order-2">
-                <div>
-                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
-                    <PenTool className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    Firma NDA Digitale
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    Richiedi la firma di NDA legalmente vincolanti prima dell'accesso ai documenti.
-                    Template standard IT/EN incluso o caricamento di NDA personalizzati.
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Template NDA bilingue incluso
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Caricamento NDA personalizzato
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Firma elettronica certificata
-                    </li>
-                  </ul>
-                </div>
-                </ScrollReveal>
-              </div>
-
-              <div className="grid lg:grid-cols-2 gap-12 items-center">
-                <ScrollReveal direction="left">
-                <div>
-                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
-                    <Rocket className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    Fundraising & M&A
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    Apri una Project Room dedicata, presenta la tua startup e gestisci il fundraising in modo professionale.
-                    Trasforma la condivisione documentale in uno strumento operativo per raccogliere capitali o per vendere la tua Startup.
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Pagina progetto personalizzata
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Data Room integrata
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
+                  <ul className="space-y-1.5">
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
                       Raccolta soft commitment
                     </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Tracking dei ticket
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      Tracking provvigioni advisor
                     </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Barra di avanzamento verso il target
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Investitori visibili o anonimi
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Tracking Provvigioni Advisor
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      M&A Project per vendere Startup
+                    <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      M&A per vendere la tua startup
                     </li>
                   </ul>
-                </div>
-                </ScrollReveal>
-                <ScrollReveal direction="right" delay={150}>
-                <ParallaxImage>
-                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
-                  <img
-                    src={featureFundraisingImg}
-                    alt="Fundraising & M&A"
-                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
-                    data-testid="img-feature-fundraising"
-                  />
-                </div>
-                </ParallaxImage>
-                </ScrollReveal>
-              </div>
-
-              <div className="grid lg:grid-cols-2 gap-12 items-center mt-20">
-                <ScrollReveal direction="left">
-                <div>
-                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center mb-5">
-                    <Bot className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-2xl font-semibold mb-3" style={{ letterSpacing: "-0.01em" }}>
-                    AI Agent Integrato
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed mb-6">
-                    Un assistente AI sempre disponibile che analizza automaticamente tutti i tuoi documenti caricati.
-                    Chiedi qualsiasi cosa: contenuti, dati, posizioni dei file. L'AI conosce tutto dei tuoi documenti
-                    e ti aiuta a trovare le informazioni che cerchi in pochi secondi.
-                  </p>
-                  <ul className="space-y-2.5">
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Analisi automatica dei documenti caricati
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Risposte immediate sui contenuti
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Ricerca intelligente tra tutti i file
-                    </li>
-                    <li className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 shrink-0" />
-                      Sempre disponibile nella dashboard
-                    </li>
-                  </ul>
-                </div>
-                </ScrollReveal>
-                <ScrollReveal direction="right" delay={150}>
-                <ParallaxImage>
-                <div className="rounded-md border bg-card/50 p-3 overflow-hidden">
-                  <img
-                    src={featureAiAgentImg}
-                    alt="AI Agent Integrato"
-                    className="w-full rounded-md transition-transform duration-500 md:hover:scale-[1.02]"
-                    data-testid="img-feature-ai-agent"
-                  />
-                </div>
-                </ParallaxImage>
-                </ScrollReveal>
-              </div>
+                </CardContent>
+              </Card>
+              </ScrollReveal>
             </div>
           </div>
         </section>

@@ -346,6 +346,8 @@ export async function registerRoutes(
       const limitBytes = STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
       
       res.json({
+        used: usedBytes,
+        limit: limitBytes,
         usedBytes,
         limitBytes,
         tier,
