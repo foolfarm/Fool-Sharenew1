@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -153,25 +152,6 @@ function ParallaxImage({ children, speed = 0.03 }: { children: React.ReactNode; 
       {children}
     </div>
   );
-}
-
-interface PublicProject {
-  id: string;
-  name: string;
-  oneLiner: string | null;
-  sector: string | null;
-  stage: string | null;
-  shareId: string;
-  targetRaise: number | null;
-  totalCommitted: number;
-  totalCommitments: number;
-  instrument: string | null;
-  valuation: number | null;
-  valuationType: string | null;
-  currency: string;
-  createdAt: Date;
-  status: string;
-  commitmentDeadline: string | null;
 }
 
 function scrollToSection(id: string) {
@@ -534,11 +514,6 @@ export default function LandingPage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
 
-  const { data: publicProjects = [] } = useQuery<PublicProject[]>({
-    queryKey: ["/api/project-rooms/public"],
-  });
-  const featuredRealProjects = publicProjects.slice(0, 6);
-
   const freeFeatures = [
     "Upload 1 documento",
     "Link condivisibili",
@@ -727,151 +702,6 @@ export default function LandingPage() {
 
       <main>
         <HeroSection user={user} scrollToSection={scrollToSection} />
-
-        <section className="relative py-28 px-6 overflow-hidden">
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: "linear-gradient(180deg, hsl(var(--primary) / 0.04) 0%, transparent 30%, transparent 70%, hsl(var(--primary) / 0.04) 100%)",
-            }}
-          />
-          <div className="absolute top-0 left-0 right-0 h-px" style={{ background: "linear-gradient(90deg, transparent, hsl(var(--primary) / 0.2), transparent)" }} />
-          <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: "linear-gradient(90deg, transparent, hsl(var(--primary) / 0.2), transparent)" }} />
-
-          <div className="relative max-w-5xl mx-auto">
-            <ScrollReveal>
-            <div className="text-center mb-6">
-              <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full mb-6" style={{ background: "hsl(var(--primary) / 0.08)", border: "1px solid hsl(var(--primary) / 0.15)" }}>
-                <Rocket className="w-4 h-4" style={{ color: "hsl(var(--primary))" }} />
-                <span className="text-sm font-semibold" style={{ color: "hsl(var(--primary))" }}>Fundraising OS</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-5" style={{ letterSpacing: "-0.03em" }}>
-                Il Marketplace delle Startup
-                <br />
-                <span className="text-muted-foreground">in Fundraising</span>
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
-                Esplora le startup italiane che stanno raccogliendo fondi su FoolShare.
-                Data room sicure, NDA digitali e soft commitment tracking integrati.
-              </p>
-              <div className="flex items-center justify-center gap-4 flex-wrap">
-                <Link href={user ? "/progetti" : "/auth"}>
-                  <Button size="lg" className="h-12 px-8 rounded-full font-semibold shadow-lg" data-testid="button-explore-projects">
-                    <Eye className="w-4 h-4 mr-2" />
-                    Esplora tutti i progetti
-                  </Button>
-                </Link>
-                <Link href={user ? "/project-rooms/new" : "/auth"}>
-                  <Button variant="outline" size="lg" className="h-12 px-8 rounded-full" data-testid="button-cta-projects">
-                    Pubblica il tuo progetto
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-            </ScrollReveal>
-
-            {featuredRealProjects.length > 0 && (
-              <>
-                <div className="grid md:grid-cols-3 gap-6 mt-16">
-                  {featuredRealProjects.map((project, index) => {
-                    const targetCents = project.targetRaise || 0;
-                    const progressPct = targetCents > 0 ? Math.round((project.totalCommitted / targetCents) * 100) : 0;
-                    const stageColors: Record<string, string> = {
-                      "Pre-Seed": "hsl(217 91% 60%)",
-                      "Seed": "hsl(142 76% 36%)",
-                      "Series A": "hsl(262 83% 58%)",
-                      "Series B": "hsl(25 95% 53%)",
-                    };
-                    const stageColor = stageColors[project.stage || ""] || "hsl(var(--primary))";
-                    const fmtAmount = (cents: number) => {
-                      const v = cents / 100;
-                      if (v >= 1_000_000) return `\u20AC${(v / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-                      if (v >= 1_000) return `\u20AC${(v / 1_000).toFixed(0)}K`;
-                      return `\u20AC${v.toFixed(0)}`;
-                    };
-                    return (
-                      <ScrollReveal key={project.id} delay={index * 150}>
-                        <Link href={user ? `/p/${project.shareId}` : "/auth"} className="block h-full">
-                          <Card className="rounded-xl flex flex-col cursor-pointer h-full transition-all duration-300 md:hover:-translate-y-2 md:hover:shadow-xl border-2 border-transparent md:hover:border-primary/20">
-                            <CardContent className="p-0 flex flex-col flex-1">
-                              <div className="p-5 pb-0">
-                                <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                                  {project.stage && (
-                                    <span
-                                      className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white"
-                                      style={{ background: stageColor }}
-                                      data-testid={`badge-stage-${index}`}
-                                    >
-                                      {project.stage}
-                                    </span>
-                                  )}
-                                  {project.sector && (
-                                    <span className="text-xs text-muted-foreground font-medium">{project.sector}</span>
-                                  )}
-                                </div>
-                                <h3 className="text-xl font-bold mb-2" style={{ letterSpacing: "-0.02em" }} data-testid={`text-project-name-${index}`}>
-                                  {project.name}
-                                </h3>
-                                {project.oneLiner && (
-                                  <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
-                                    {project.oneLiner}
-                                  </p>
-                                )}
-                              </div>
-                              {targetCents > 0 && (
-                                <div className="px-5 py-4 bg-muted/30 border-y">
-                                  <div className="flex items-center justify-between gap-2 flex-wrap text-sm mb-2">
-                                    <span className="text-muted-foreground">Raccolti</span>
-                                    <span className="font-bold text-base">
-                                      {fmtAmount(project.totalCommitted)}
-                                      <span className="text-muted-foreground font-normal text-sm"> / {fmtAmount(targetCents)}</span>
-                                    </span>
-                                  </div>
-                                  <div className="w-full bg-muted rounded-full h-2.5 mb-2">
-                                    <div
-                                      className="h-2.5 rounded-full transition-all"
-                                      style={{ width: `${Math.min(100, progressPct)}%`, background: stageColor }}
-                                    />
-                                  </div>
-                                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold" style={{ color: stageColor }}>{progressPct}% raggiunto</span>
-                                    <span className="text-xs text-muted-foreground">
-                                      {project.instrument || ""}
-                                      {project.instrument && project.totalCommitments > 0 ? " \u00B7 " : ""}
-                                      {project.totalCommitments > 0 ? `${project.totalCommitments} investitori` : ""}
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-                              <div className="px-5 py-4 flex-1 flex items-end">
-                                <div className="flex items-center justify-between w-full">
-                                  <span className="text-xs text-muted-foreground">Scopri di piu</span>
-                                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </Link>
-                      </ScrollReveal>
-                    );
-                  })}
-                </div>
-
-                <ScrollReveal delay={300}>
-                  <div className="text-center mt-12">
-                    <Link href={user ? "/progetti" : "/auth"}>
-                      <Button variant="ghost" className="text-base" data-testid="button-view-all-projects">
-                        Vedi tutti i progetti in funding
-                        <ArrowRight className="w-4 h-4 ml-1" />
-                      </Button>
-                    </Link>
-                  </div>
-                </ScrollReveal>
-              </>
-            )}
-          </div>
-        </section>
 
         <section id="funzionalita" className="py-28 px-6">
           <div className="max-w-6xl mx-auto">

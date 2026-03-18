@@ -181,7 +181,20 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
       });
 
       if (!saveResponse.ok) {
-        throw new Error("Impossibile salvare il documento");
+        const errorData = await saveResponse.json().catch(() => null);
+        if (errorData?.redirectTo) {
+          toast({
+            title: errorData.message || "Spazio di archiviazione esaurito",
+            description: "Passa a un piano di storage superiore per caricare altri documenti.",
+            variant: "destructive",
+          });
+          setUploadState("error");
+          setTimeout(() => {
+            window.location.href = errorData.redirectTo;
+          }, 1500);
+          return;
+        }
+        throw new Error(errorData?.message || "Impossibile salvare il documento");
       }
 
       setProgress(100);
