@@ -4985,7 +4985,9 @@ export async function registerRoutes(
       const roomVotes = await db.select().from(votes).where(eq(votes.votingRoomId, room.id)).orderBy(desc(votes.createdAt));
       const ownerResult = await db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, room.userId));
       const ownerName = ownerResult[0] ? `${ownerResult[0].firstName || ""} ${ownerResult[0].lastName || ""}`.trim() : "Utente";
-      res.json({ ...room, votes: roomVotes, ownerName });
+      const currentUserId = (req as any).user?.id || null;
+      const safeVotes = roomVotes.map(v => ({ id: v.id, userName: v.userName, choice: v.choice, createdAt: v.createdAt, isCurrentUser: v.userId === currentUserId }));
+      res.json({ ...room, userId: undefined, votes: safeVotes, ownerName });
     } catch (error) {
       console.error("Error fetching public voting room:", error);
       res.status(500).json({ error: "Failed to fetch voting room" });
@@ -4998,7 +5000,9 @@ export async function registerRoutes(
       if (!room) return res.status(404).json({ error: "Voting room not found" });
       if (room.status !== "active") return res.status(400).json({ error: "Voting is closed" });
       const { choice } = req.body;
-      if (!choice) return res.status(400).json({ error: "Choice is required" });
+      if (!choice || typeof choice !== "string") return res.status(400).json({ error: "Choice is required" });
+      const allowedOptions = room.voteType === "yes_no" ? ["Sì", "No"] : (room.options ? JSON.parse(room.options) : []);
+      if (!allowedOptions.includes(choice)) return res.status(400).json({ error: "Invalid choice" });
       const userName = `${req.user.firstName || ""} ${req.user.lastName || ""}`.trim() || req.user.username || "Utente";
       const existing = await db.select().from(votes).where(and(eq(votes.votingRoomId, room.id), eq(votes.userId, req.user.id)));
       if (existing.length > 0) {

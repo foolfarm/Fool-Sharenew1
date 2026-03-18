@@ -71,7 +71,7 @@ export default function VotingRoomViewPage() {
     room.votes.forEach((v: any) => { counts[v.choice] = (counts[v.choice] || 0) + 1; });
   }
 
-  const userVote = user && room.votes ? room.votes.find((v: any) => v.userId === user.id) : null;
+  const userVote = user && room.votes ? room.votes.find((v: any) => v.isCurrentUser) : null;
 
   return (
     <div className="min-h-screen bg-background">

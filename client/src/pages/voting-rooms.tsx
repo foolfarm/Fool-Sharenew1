@@ -49,6 +49,9 @@ export default function VotingRoomsPage() {
       setCustomOptions(["", ""]);
       toast({ title: "Voting Room creata" });
     },
+    onError: () => {
+      toast({ title: "Errore nella creazione", variant: "destructive" });
+    },
   });
 
   const deleteMutation = useMutation({
@@ -59,6 +62,9 @@ export default function VotingRoomsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/voting-rooms"] });
       setSelectedRoom(null);
       toast({ title: "Voting Room eliminata" });
+    },
+    onError: () => {
+      toast({ title: "Errore nell'eliminazione", variant: "destructive" });
     },
   });
 
@@ -71,6 +77,9 @@ export default function VotingRoomsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/voting-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["/api/voting-rooms", selectedRoom] });
       toast({ title: "Stato aggiornato" });
+    },
+    onError: () => {
+      toast({ title: "Errore nell'aggiornamento", variant: "destructive" });
     },
   });
 

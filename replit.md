@@ -43,6 +43,8 @@ Preferred communication style: Simple, everyday language.
 - **M&A Projects**: projectType="ma" with fields: askingPrice, saleType (asset_sale/equity_sale/technology_license/acquihire), monthlyRevenue, monthlyProfit, revenueMultiple, employeeCount, foundedYear, reasonForSale, assets, equityPercentage, anonymousDescription. Public marketplace shows anonymous listings only (no company name).
 - **ProjectBrokers**: Manages fundraising intermediaries and their referral codes/commissions.
 - **DocumentViews**: Logs individual document view events for analytics.
+- **VotingRooms**: Shareable voting pages with configurable vote types (Sì/No or custom options), status management (active/closed), and public share links (`/v/:shareId`).
+- **Votes**: Individual vote records linked to voting rooms, one vote per user per room, with ability to change vote.
 
 ## External Dependencies
 
