@@ -194,7 +194,7 @@ export default function LandingPage() {
             <div className="flex items-center justify-center gap-3 mb-4">
               <Link href={user ? "/dashboard" : "/auth"}>
                 <Button size="lg" className="h-12 px-8 text-base font-medium rounded-lg" data-testid="button-cta-hero">
-                  {user ? "Vai alla Dashboard" : "Inizia gratis"}
+                  Provalo Gratis 7 giorni
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
@@ -375,7 +375,7 @@ export default function LandingPage() {
             </p>
             <Link href={user ? "/dashboard" : "/auth"}>
               <Button size="lg" className="h-12 px-8 rounded-lg" data-testid="button-cta-bottom">
-                {user ? "Vai alla Dashboard" : "Registrati gratis"}
+                Provalo Gratis 7 giorni
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
