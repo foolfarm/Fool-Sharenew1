@@ -472,8 +472,11 @@ export default function ProjectRoomViewPage() {
   const [gateEmail, setGateEmail] = useState("");
   const [gateLoading, setGateLoading] = useState(false);
   const [gateError, setGateError] = useState("");
-  const [ndaName, setNdaName] = useState("");
-  const [ndaEmail, setNdaEmail] = useState("");
+  const [ndaName, setNdaName] = useState(() => {
+    if (authUser) return `${authUser.firstName || ""} ${authUser.lastName || ""}`.trim();
+    return "";
+  });
+  const [ndaEmail, setNdaEmail] = useState(() => authUser?.email || "");
   const [ndaPhone, setNdaPhone] = useState("");
   const [ndaCheckbox, setNdaCheckbox] = useState(false);
   const [ndaToken, setNdaToken] = useState<string | null>(null);
@@ -494,6 +497,14 @@ export default function ProjectRoomViewPage() {
   const [offerBuyerEmail, setOfferBuyerEmail] = useState("");
   const [offerAmount, setOfferAmount] = useState("");
   const [offerNote, setOfferNote] = useState("");
+
+  useEffect(() => {
+    if (authUser) {
+      const fullName = `${authUser.firstName || ""} ${authUser.lastName || ""}`.trim();
+      if (fullName && !ndaName) setNdaName(fullName);
+      if (authUser.email) setNdaEmail(authUser.email);
+    }
+  }, [authUser]);
 
   const searchParams = new URLSearchParams(window.location.search);
   const brokerRef = searchParams.get("ref") || "";
@@ -915,7 +926,9 @@ export default function ProjectRoomViewPage() {
               <Input
                 type="email"
                 value={ndaEmail}
-                onChange={(e) => setNdaEmail(e.target.value)}
+                readOnly={!!authUser?.email}
+                className={authUser?.email ? "bg-muted cursor-not-allowed" : ""}
+                onChange={(e) => { if (!authUser?.email) setNdaEmail(e.target.value); }}
                 placeholder="mario@example.com"
                 data-testid="input-nda-email"
               />
