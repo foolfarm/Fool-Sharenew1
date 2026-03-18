@@ -854,17 +854,37 @@ export default function ProjectRoomViewPage() {
   if (accessGate === "auth") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="w-full max-w-md text-center">
-          <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-6 h-6" />
+        <div className="w-full max-w-md">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+              <Lock className="w-7 h-7 text-primary" />
+            </div>
+            <h1 className="text-2xl font-semibold mb-2">{gateRoomName}</h1>
+            <p className="text-muted-foreground leading-relaxed">
+              Questo contenuto è riservato agli utenti registrati su FoolShare.
+            </p>
           </div>
-          <h1 className="text-xl font-medium mb-2">{gateRoomName}</h1>
-          <p className="text-sm text-muted-foreground mb-6">
-            Per accedere a questa Project Room devi essere registrato sulla piattaforma.
+          <div className="rounded-xl border bg-card p-6 space-y-4">
+            <div className="space-y-1.5">
+              <h2 className="text-base font-medium">Per continuare è necessario un account</h2>
+              <p className="text-sm text-muted-foreground">
+                Registrati gratuitamente per accedere a questa Project Room e a tutte le funzionalità della piattaforma.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <Button className="w-full" onClick={() => window.location.href = "/auth?tab=register"} data-testid="button-pr-register">
+                <UserPlus className="w-4 h-4 mr-2" />
+                Crea un account gratuito
+              </Button>
+              <Button variant="outline" className="w-full" onClick={() => window.location.href = "/auth"} data-testid="button-pr-login">
+                <LogIn className="w-4 h-4 mr-2" />
+                Ho già un account
+              </Button>
+            </div>
+          </div>
+          <p className="text-xs text-center text-muted-foreground mt-4">
+            La registrazione è gratuita e richiede meno di un minuto.
           </p>
-          <Button onClick={() => window.location.href = "/auth"} data-testid="button-pr-login">
-            Accedi o Registrati
-          </Button>
         </div>
       </div>
     );
