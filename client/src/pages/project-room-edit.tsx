@@ -1185,6 +1185,7 @@ export default function ProjectRoomEditPage() {
   const [newEmail, setNewEmail] = useState("");
   const [showCommitments, setShowCommitments] = useState(true);
   const [allowDisplayPreference, setAllowDisplayPreference] = useState(true);
+  const [allowCommitmentSelfManage, setAllowCommitmentSelfManage] = useState(true);
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
   const [projectType, setProjectType] = useState(typeFromUrl === "ma" ? "ma" : "funding");
@@ -1280,6 +1281,7 @@ export default function ProjectRoomEditPage() {
       if (room.allowedEmails) setAllowedEmails(room.allowedEmails);
       setShowCommitments(room.showCommitments ?? true);
       setAllowDisplayPreference(room.allowDisplayPreference ?? true);
+      setAllowCommitmentSelfManage(room.allowCommitmentSelfManage ?? true);
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
       setProblem(room.problem || "");
@@ -1383,6 +1385,7 @@ export default function ProjectRoomEditPage() {
         showCommitments,
         commitmentVisibility,
         allowDisplayPreference,
+        allowCommitmentSelfManage,
         requiresNda,
         requiresSignature,
         ndaText: ndaText || null,
@@ -3098,6 +3101,20 @@ export default function ProjectRoomEditPage() {
                         checked={allowDisplayPreference}
                         onCheckedChange={setAllowDisplayPreference}
                         data-testid="switch-allow-display-preference"
+                      />
+                    </div>
+                  )}
+
+                  {showCommitments && (
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label>Consenti modifica/cancellazione</Label>
+                        <p className="text-sm text-muted-foreground">Gli investitori possono modificare o cancellare il proprio commitment</p>
+                      </div>
+                      <Switch
+                        checked={allowCommitmentSelfManage}
+                        onCheckedChange={setAllowCommitmentSelfManage}
+                        data-testid="switch-allow-commitment-self-manage"
                       />
                     </div>
                   )}

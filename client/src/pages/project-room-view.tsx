@@ -309,6 +309,7 @@ interface PublicProjectRoom {
   showCommitments: boolean;
   commitmentVisibility: string;
   allowDisplayPreference: boolean;
+  allowCommitmentSelfManage: boolean;
   status: string;
   ownerName: string;
   folder: { id: string; name: string; requiresNda: boolean; requiresSignature: boolean; shareId: string } | null;
@@ -1958,7 +1959,7 @@ export default function ProjectRoomViewPage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 {getCommitmentStatusBadge(c.status)}
-                                {c.isOwnCommitment && c.cancellationToken && (
+                                {c.isOwnCommitment && c.cancellationToken && room.allowCommitmentSelfManage && (
                                   <div className="flex items-center gap-1">
                                     <Button
                                       size="sm"

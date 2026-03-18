@@ -3636,6 +3636,7 @@ export async function registerRoutes(
         showCommitments: room.showCommitments,
         commitmentVisibility: room.commitmentVisibility,
         allowDisplayPreference: room.allowDisplayPreference,
+        allowCommitmentSelfManage: room.allowCommitmentSelfManage,
         requiresNda: room.requiresNda,
         requiresSignature: room.requiresSignature,
         ndaText: room.ndaText,
@@ -4191,6 +4192,11 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Cannot modify a cancelled commitment" });
       }
 
+      const room = await storage.getProjectRoom(commitment.projectRoomId);
+      if (room && !room.allowCommitmentSelfManage) {
+        return res.status(403).json({ error: "La modifica dei commitment non è consentita per questo progetto" });
+      }
+
       await db.update(projectCommitments).set({
         amount,
         updatedAt: new Date(),
@@ -4216,6 +4222,11 @@ export async function registerRoutes(
       }
       if (commitment.status === "cancelled") {
         return res.status(400).json({ error: "Commitment already cancelled" });
+      }
+
+      const room = await storage.getProjectRoom(commitment.projectRoomId);
+      if (room && !room.allowCommitmentSelfManage) {
+        return res.status(403).json({ error: "La cancellazione dei commitment non è consentita per questo progetto" });
       }
 
       await db.update(projectCommitments).set({
