@@ -1030,23 +1030,7 @@ export default function ProjectRoomViewPage() {
   const curr = room.currency || "EUR";
   const fmt = (cents: number) => formatCurrency(cents, curr);
 
-  const commitDialog = (
-    <>
-    {!authUser && (
-      <Button size="sm" data-testid="button-interested-login" variant="outline" onClick={() => { window.location.href = "/auth"; }}>
-        <DollarSign className="w-4 h-4 mr-1" />
-        Accedi per esprimere interesse
-      </Button>
-    )}
-    <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
-      {authUser && (
-        <DialogTrigger asChild>
-          <Button size="sm" className={isThemed ? `${theme.accent} ${theme.accentText}` : ""} data-testid="button-interested" disabled={isDeadlineExpired}>
-            <DollarSign className="w-4 h-4 mr-1" />
-            Investi
-          </Button>
-        </DialogTrigger>
-      )}
+  const commitDialogContent = (
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Esprimi Interesse</DialogTitle>
@@ -1100,6 +1084,26 @@ export default function ProjectRoomViewPage() {
           </Button>
         </DialogFooter>
       </DialogContent>
+  );
+
+  const commitDialog = (
+    <>
+    {!authUser && (
+      <Button size="sm" data-testid="button-interested-login" variant="outline" onClick={() => { window.location.href = "/auth"; }}>
+        <DollarSign className="w-4 h-4 mr-1" />
+        Accedi per investire
+      </Button>
+    )}
+    <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
+      {authUser && (
+        <DialogTrigger asChild>
+          <Button size="sm" className={isThemed ? `${theme.accent} ${theme.accentText}` : ""} data-testid="button-interested" disabled={isDeadlineExpired}>
+            <DollarSign className="w-4 h-4 mr-1" />
+            Investi
+          </Button>
+        </DialogTrigger>
+      )}
+      {commitDialogContent}
     </Dialog>
 
     <AlertDialog open={confirmCommitOpen} onOpenChange={setConfirmCommitOpen}>
@@ -1581,13 +1585,26 @@ export default function ProjectRoomViewPage() {
               </TabsList>
 
               <TabsContent value="overview" className="space-y-6" data-testid="tab-content-overview">
-                {room.description && (
-                  <div data-testid="text-description" className="prose prose-sm dark:prose-invert max-w-none">
-                    {room.description.split("\n").map((p, i) => (
-                      <p key={i} className="text-sm text-muted-foreground leading-relaxed">
-                        {p}
-                      </p>
-                    ))}
+                {room.status === "active" && (
+                  <div className="flex justify-center">
+                    <div className="w-full max-w-md">
+                      {!authUser ? (
+                        <Button size="lg" className="w-full text-lg py-6 font-semibold" variant="outline" onClick={() => { window.location.href = "/auth"; }} data-testid="button-interested-login-top">
+                          <DollarSign className="w-5 h-5 mr-2" />
+                          Accedi per Investire
+                        </Button>
+                      ) : (
+                        <Dialog open={commitDialogOpen} onOpenChange={setCommitDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button size="lg" className={`w-full text-lg py-6 font-semibold ${isThemed ? `${theme.accent} ${theme.accentText}` : ""}`} data-testid="button-interested-top" disabled={isDeadlineExpired}>
+                              <DollarSign className="w-5 h-5 mr-2" />
+                              Investi Ora
+                            </Button>
+                          </DialogTrigger>
+                          {commitDialogContent}
+                        </Dialog>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -1604,6 +1621,16 @@ export default function ProjectRoomViewPage() {
                       ))}
                     </CardContent>
                   </Card>
+                )}
+
+                {room.description && (
+                  <div data-testid="text-description" className="prose prose-sm dark:prose-invert max-w-none">
+                    {room.description.split("\n").map((p, i) => (
+                      <p key={i} className="text-sm text-muted-foreground leading-relaxed">
+                        {p}
+                      </p>
+                    ))}
+                  </div>
                 )}
 
                 {(room.problem || room.solution || room.businessModel || room.market) && (
