@@ -508,6 +508,29 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
     });
   };
 
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingCommitmentId, setDeletingCommitmentId] = useState<string | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: async (commitmentId: string) => {
+      await apiRequest("DELETE", `/api/project-rooms/${roomId}/commitments/${commitmentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "analytics"] });
+      toast({ title: "Commitment eliminato" });
+      setDeleteDialogOpen(false);
+      setDeletingCommitmentId(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const openDeleteDialog = (commitmentId: string) => {
+    setDeletingCommitmentId(commitmentId);
+    setDeleteDialogOpen(true);
+  };
+
   const openCancelDialog = (commitmentId: string) => {
     setCancellingCommitmentId(commitmentId);
     setCancellationReason("");
@@ -628,58 +651,80 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
                       </td>
                       <td className="py-2 pr-3">
                         {!isCancelled ? (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button size="icon" variant="ghost" data-testid={`button-commitment-actions-${c.id}`}>
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => openEditDialog(c)}
-                                data-testid={`button-edit-commitment-${c.id}`}
-                              >
-                                <Pencil className="h-4 w-4 mr-2" />
-                                Modifica
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "interested" })}
-                                data-testid={`button-status-interested-${c.id}`}
-                              >
-                                Interested
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "soft_committed" })}
-                                data-testid={`button-status-soft-committed-${c.id}`}
-                              >
-                                Soft Committed
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "confirmed" })}
-                                data-testid={`button-status-confirmed-${c.id}`}
-                              >
-                                Confirmed
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive"
-                                onClick={() => openCancelDialog(c.id)}
-                                data-testid={`button-cancel-commitment-${c.id}`}
-                              >
-                                <Ban className="h-4 w-4 mr-2" />
-                                Cancella
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEditDialog(c)}
+                              data-testid={`button-edit-commitment-${c.id}`}
+                              title="Modifica"
+                            >
+                              <Pencil className="h-3.5 w-3.5 mr-1" />
+                              Modifica
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="outline" data-testid={`button-status-change-${c.id}`} title="Cambia stato">
+                                  <MoreHorizontal className="h-3.5 w-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "interested" })} data-testid={`button-status-interested-${c.id}`}>
+                                  Interested
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "soft_committed" })} data-testid={`button-status-soft-committed-${c.id}`}>
+                                  Soft Committed
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "confirmed" })} data-testid={`button-status-confirmed-${c.id}`}>
+                                  Confirmed
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-amber-600 hover:text-amber-700 border-amber-300"
+                              onClick={() => openCancelDialog(c.id)}
+                              data-testid={`button-cancel-commitment-${c.id}`}
+                              title="Cancella con motivazione"
+                            >
+                              <Ban className="h-3.5 w-3.5 mr-1" />
+                              Cancella
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-destructive hover:text-destructive border-destructive/30"
+                              onClick={() => openDeleteDialog(c.id)}
+                              data-testid={`button-delete-commitment-${c.id}`}
+                              title="Elimina definitivamente"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 mr-1" />
+                              Elimina
+                            </Button>
+                          </div>
                         ) : (
-                          <div className="flex flex-col gap-1">
-                            <Badge variant="outline" className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-xs" data-testid={`badge-cancelled-${c.id}`}>
-                              cancellato
-                            </Badge>
-                            {c.cancellationReason && (
-                              <span className="text-xs text-muted-foreground" data-testid={`text-cancellation-reason-${c.id}`}>
-                                {c.cancellationReason}
-                              </span>
-                            )}
+                          <div className="flex items-center gap-2">
+                            <div className="flex flex-col gap-1">
+                              <Badge variant="outline" className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-xs" data-testid={`badge-cancelled-${c.id}`}>
+                                cancellato
+                              </Badge>
+                              {c.cancellationReason && (
+                                <span className="text-xs text-muted-foreground" data-testid={`text-cancellation-reason-${c.id}`}>
+                                  {c.cancellationReason}
+                                </span>
+                              )}
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-destructive hover:text-destructive border-destructive/30"
+                              onClick={() => openDeleteDialog(c.id)}
+                              data-testid={`button-delete-commitment-cancelled-${c.id}`}
+                              title="Elimina definitivamente"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
                           </div>
                         )}
                       </td>
@@ -758,6 +803,27 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
               {cancelMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Conferma Cancellazione
             </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={(open) => { if (!open) { setDeleteDialogOpen(false); setDeletingCommitmentId(null); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle data-testid="text-delete-dialog-title">Elimina Commitment</AlertDialogTitle>
+            <AlertDialogDescription>Sei sicuro di voler eliminare definitivamente questo commitment? Questa azione è irreversibile.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-delete-dialog-cancel">Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (deletingCommitmentId) deleteMutation.mutate(deletingCommitmentId); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteMutation.isPending}
+              data-testid="button-delete-dialog-confirm"
+            >
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Elimina definitivamente
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
