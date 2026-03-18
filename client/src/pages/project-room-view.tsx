@@ -1642,29 +1642,54 @@ export default function ProjectRoomViewPage() {
                 )}
 
                 {room.fundingObjective && (
-                  <Card className={`${isThemed ? `${theme.cardBg} ${theme.cardBorder}` : "bg-primary/[0.03] border-primary/10"}`} data-testid="card-funding-objective">
+                  <Card className={`overflow-hidden ${isThemed ? `${theme.cardBg} ${theme.cardBorder}` : "border-primary/15"}`} data-testid="card-funding-objective">
+                    <div className={`px-6 py-4 border-b ${isThemed ? theme.cardBorder : "border-primary/10 bg-primary/[0.04]"}`}>
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-1.5 h-6 rounded-full ${isThemed ? "bg-current opacity-60" : "bg-primary"}`} />
+                        <h3 className={`text-lg font-bold ${isThemed ? theme.text : "text-foreground"}`}>
+                          {room.fundingObjectiveTitle || "Obiettivo del Finanziamento"}
+                        </h3>
+                      </div>
+                    </div>
                     <CardContent className="p-6">
-                      <h3 className={`text-lg font-bold mb-3 ${isThemed ? theme.text : ""}`}>
-                        {room.fundingObjectiveTitle || "Obiettivo del Finanziamento"}
-                      </h3>
-                      {room.fundingObjective.split("\n").map((p: string, i: number) => (
-                        <p key={i} className={`text-base leading-relaxed mb-2 ${isThemed ? theme.textMuted : "text-foreground/80"}`}>
-                          {p}
-                        </p>
-                      ))}
+                      <div className="space-y-3">
+                        {room.fundingObjective.split("\n").filter((p: string) => p.trim()).map((p: string, i: number) => {
+                          const isNote = p.trim().toLowerCase().startsWith("nota");
+                          if (isNote) {
+                            return (
+                              <div key={i} className={`flex gap-3 rounded-lg p-3 ${isThemed ? "bg-black/5 dark:bg-white/5" : "bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/30"}`}>
+                                <span className="text-amber-500 text-sm mt-0.5 shrink-0">&#9432;</span>
+                                <p className={`text-sm leading-relaxed ${isThemed ? theme.textMuted : "text-amber-900/80 dark:text-amber-200/80"}`}>{p}</p>
+                              </div>
+                            );
+                          }
+                          return (
+                            <p key={i} className={`text-[15px] leading-[1.75] ${isThemed ? theme.textMuted : "text-foreground/80"}`}>
+                              {p}
+                            </p>
+                          );
+                        })}
+                      </div>
                     </CardContent>
                   </Card>
                 )}
 
                 {room.description && (
-                  <Card data-testid="card-description">
-                    <CardContent className="p-4">
-                      <h3 className="text-sm font-semibold mb-2">Descrizione</h3>
-                      {room.description.split("\n").map((p, i) => (
-                        <p key={i} className="text-sm text-muted-foreground leading-relaxed">
-                          {p}
-                        </p>
-                      ))}
+                  <Card className="overflow-hidden" data-testid="card-description">
+                    <div className="px-6 py-4 border-b border-border/50 bg-muted/30">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-1.5 h-6 rounded-full bg-muted-foreground/30" />
+                        <h3 className="text-lg font-bold">Descrizione</h3>
+                      </div>
+                    </div>
+                    <CardContent className="p-6">
+                      <div className="space-y-3">
+                        {room.description.split("\n").filter((p: string) => p.trim()).map((p: string, i: number) => (
+                          <p key={i} className="text-[15px] text-foreground/80 leading-[1.75]">
+                            {p}
+                          </p>
+                        ))}
+                      </div>
                     </CardContent>
                   </Card>
                 )}
