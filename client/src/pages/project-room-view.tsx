@@ -371,6 +371,7 @@ interface PublicProjectRoom {
   oneLiner: string | null;
   description: string | null;
   fundingObjective: string | null;
+  fundingObjectiveTitle: string | null;
   problem: string | null;
   solution: string | null;
   businessModel: string | null;
@@ -1007,7 +1008,7 @@ export default function ProjectRoomViewPage() {
         <DialogTrigger asChild>
           <Button size="sm" className={isThemed ? `${theme.accent} ${theme.accentText}` : ""} data-testid="button-interested" disabled={isDeadlineExpired}>
             <DollarSign className="w-4 h-4 mr-1" />
-            I'm Interested
+            Investi
           </Button>
         </DialogTrigger>
       )}
@@ -1577,11 +1578,13 @@ export default function ProjectRoomViewPage() {
                 )}
 
                 {room.fundingObjective && (
-                  <Card data-testid="card-funding-objective">
-                    <CardContent className="p-4">
-                      <h3 className="text-sm font-semibold mb-2">Obiettivo del Finanziamento</h3>
+                  <Card className={`${isThemed ? `${theme.cardBg} ${theme.cardBorder}` : "bg-primary/[0.03] border-primary/10"}`} data-testid="card-funding-objective">
+                    <CardContent className="p-6">
+                      <h3 className={`text-lg font-bold mb-3 ${isThemed ? theme.text : ""}`}>
+                        {room.fundingObjectiveTitle || "Obiettivo del Finanziamento"}
+                      </h3>
                       {room.fundingObjective.split("\n").map((p: string, i: number) => (
-                        <p key={i} className="text-sm text-muted-foreground leading-relaxed">
+                        <p key={i} className={`text-base leading-relaxed mb-2 ${isThemed ? theme.textMuted : "text-foreground/80"}`}>
                           {p}
                         </p>
                       ))}

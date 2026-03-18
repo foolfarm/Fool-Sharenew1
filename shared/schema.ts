@@ -288,6 +288,7 @@ export const projectRooms = pgTable("project_rooms", {
   oneLiner: text("one_liner"),
   description: text("description"),
   fundingObjective: text("funding_objective"),
+  fundingObjectiveTitle: text("funding_objective_title"),
   problem: text("problem"),
   solution: text("solution"),
   businessModel: text("business_model"),

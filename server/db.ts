@@ -23,6 +23,7 @@ export async function runStartupMigrations() {
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS allow_display_preference boolean NOT NULL DEFAULT true",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS allow_commitment_self_manage boolean NOT NULL DEFAULT true",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS color_theme text NOT NULL DEFAULT 'default'",
+      "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS funding_objective_title text",
     ];
     for (const sql of migrations) {
       await client.query(sql);

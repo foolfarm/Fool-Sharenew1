@@ -1151,6 +1151,7 @@ export default function ProjectRoomEditPage() {
   const [oneLiner, setOneLiner] = useState("");
   const [description, setDescription] = useState("");
   const [fundingObjective, setFundingObjective] = useState("");
+  const [fundingObjectiveTitle, setFundingObjectiveTitle] = useState("");
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [kpis, setKpis] = useState<KPI[]>([]);
 
@@ -1266,6 +1267,7 @@ export default function ProjectRoomEditPage() {
       setOneLiner(room.oneLiner || "");
       setDescription(room.description || "");
       setFundingObjective(room.fundingObjective || "");
+      setFundingObjectiveTitle(room.fundingObjectiveTitle || "");
       setTeamMembers(parseJsonField<TeamMember[]>(room.teamMembers, []));
       setKpis(parseJsonField<KPI[]>(room.kpis, []));
       setTargetRaise(centsToEur(room.targetRaise));
@@ -1370,6 +1372,7 @@ export default function ProjectRoomEditPage() {
         oneLiner: oneLiner || null,
         description: description || null,
         fundingObjective: fundingObjective || null,
+        fundingObjectiveTitle: fundingObjectiveTitle || null,
         teamMembers: teamMembers.length > 0 ? JSON.stringify(teamMembers) : null,
         kpis: kpis.length > 0 ? JSON.stringify(kpis) : null,
         targetRaise: eurToCents(targetRaise),
@@ -1722,7 +1725,17 @@ export default function ProjectRoomEditPage() {
                   <CardTitle>Obiettivo</CardTitle>
                   <CardDescription>Descrivi le motivazioni e le ragioni della richiesta di finanziamento.</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="fundingObjectiveTitle">Titolo dell'obiettivo</Label>
+                    <Input
+                      id="fundingObjectiveTitle"
+                      value={fundingObjectiveTitle}
+                      onChange={(e) => setFundingObjectiveTitle(e.target.value)}
+                      placeholder="es. Perché investire in questo progetto"
+                      data-testid="input-funding-objective-title"
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="fundingObjective">Motivazioni del finanziamento</Label>
                     <Textarea
