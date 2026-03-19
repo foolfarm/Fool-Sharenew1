@@ -612,6 +612,7 @@ class DatabaseStorage implements IStorage {
       .where(and(
         eq(projectRooms.status, "active"),
         eq(projectRooms.projectType, "funding"),
+        eq(projectRooms.showInMarketplace, true),
       ))
       .orderBy(desc(projectRooms.createdAt));
   }
@@ -621,6 +622,7 @@ class DatabaseStorage implements IStorage {
       .where(and(
         eq(projectRooms.status, "active"),
         eq(projectRooms.projectType, "ma"),
+        eq(projectRooms.showInMarketplace, true),
       ))
       .orderBy(desc(projectRooms.createdAt));
   }

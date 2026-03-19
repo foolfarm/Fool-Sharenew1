@@ -351,6 +351,7 @@ export const projectRooms = pgTable("project_rooms", {
   ndaText: text("nda_text"),
   status: text("status").notNull().default("draft"), // draft, active, closed, funded
   commitmentDeadline: timestamp("commitment_deadline"),
+  showInMarketplace: boolean("show_in_marketplace").notNull().default(true),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -556,6 +557,7 @@ export const votingRooms = pgTable("voting_rooms", {
   options: text("options"),
   shareId: varchar("share_id").notNull().unique(),
   status: varchar("status", { length: 20 }).notNull().default("active"),
+  showInMarketplace: boolean("show_in_marketplace").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

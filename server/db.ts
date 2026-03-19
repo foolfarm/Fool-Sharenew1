@@ -31,6 +31,8 @@ export async function runStartupMigrations() {
       "CREATE TABLE IF NOT EXISTS votes (id varchar PRIMARY KEY DEFAULT gen_random_uuid(), voting_room_id varchar NOT NULL, user_id varchar NOT NULL, user_name text NOT NULL, choice text NOT NULL, created_at timestamp DEFAULT now())",
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_votes_room_user ON votes(voting_room_id, user_id)",
       "ALTER TABLE users ADD COLUMN IF NOT EXISTS storage_tier varchar DEFAULT 'default'",
+      "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS show_in_marketplace boolean NOT NULL DEFAULT true",
+      "ALTER TABLE voting_rooms ADD COLUMN IF NOT EXISTS show_in_marketplace boolean NOT NULL DEFAULT true",
     ];
     for (const sql of migrations) {
       await client.query(sql);

@@ -4165,7 +4165,8 @@ export async function registerRoutes(
         "requiresNda", "requiresSignature", "ndaText",
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
-        "pitchDeckId", "youtubeUrl", "videoLinks", "commitmentDeadline"
+        "pitchDeckId", "youtubeUrl", "videoLinks", "commitmentDeadline",
+        "showInMarketplace"
       ];
       
       const updateData: Record<string, any> = {};
@@ -5051,10 +5052,17 @@ export async function registerRoutes(
       const [room] = await db.select().from(votingRooms).where(eq(votingRooms.id, req.params.id));
       if (!room) return res.status(404).json({ error: "Voting room not found" });
       if (room.userId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
-      const { status } = req.body;
-      const allowedStatuses = ["active", "closed"];
-      if (!allowedStatuses.includes(status)) return res.status(400).json({ error: "Invalid status" });
-      const [updated] = await db.update(votingRooms).set({ status }).where(eq(votingRooms.id, req.params.id)).returning();
+      const updateData: Record<string, any> = {};
+      if (req.body.status !== undefined) {
+        const allowedStatuses = ["active", "closed"];
+        if (!allowedStatuses.includes(req.body.status)) return res.status(400).json({ error: "Invalid status" });
+        updateData.status = req.body.status;
+      }
+      if (req.body.showInMarketplace !== undefined) {
+        updateData.showInMarketplace = Boolean(req.body.showInMarketplace);
+      }
+      if (Object.keys(updateData).length === 0) return res.status(400).json({ error: "No valid fields to update" });
+      const [updated] = await db.update(votingRooms).set(updateData).where(eq(votingRooms.id, req.params.id)).returning();
       res.json(updated);
     } catch (error) {
       console.error("Error updating voting room:", error);

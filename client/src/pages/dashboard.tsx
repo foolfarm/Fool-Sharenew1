@@ -227,6 +227,7 @@ export default function DashboardPage() {
   const [settingsRequiresNda, setSettingsRequiresNda] = useState(false);
   const [settingsRequiresSignature, setSettingsRequiresSignature] = useState(false);
   const [settingsAccessPassword, setSettingsAccessPassword] = useState("");
+  const [settingsShowInMarketplace, setSettingsShowInMarketplace] = useState(true);
 
   const saveRoomSettingsMutation = useMutation({
     mutationFn: async () => {
@@ -235,6 +236,7 @@ export default function DashboardPage() {
         visibility: settingsVisibility,
         requiresNda: settingsRequiresNda,
         requiresSignature: settingsRequiresSignature && settingsRequiresNda,
+        showInMarketplace: settingsShowInMarketplace,
         ...(settingsVisibility === "private" && settingsAccessPassword ? { accessPassword: settingsAccessPassword } : settingsVisibility !== "private" ? { accessPassword: null } : {}),
       });
       return res.json();
@@ -254,6 +256,7 @@ export default function DashboardPage() {
     setSettingsRequiresNda(room.requiresNda ?? false);
     setSettingsRequiresSignature(room.requiresSignature ?? false);
     setSettingsAccessPassword("");
+    setSettingsShowInMarketplace(room.showInMarketplace ?? true);
     setSettingsRoom(room);
   };
 
@@ -2411,6 +2414,20 @@ export default function DashboardPage() {
                   />
                 </div>
               )}
+            </div>
+            <div className="space-y-4 border-t pt-4">
+              <Label className="text-sm font-semibold">Pubblicazione</Label>
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div className="space-y-0.5 pr-4">
+                  <p className="text-sm font-medium">Mostra in Progetti pubblicati</p>
+                  <p className="text-xs text-muted-foreground">Il progetto sarà visibile nella pagina pubblica dei progetti</p>
+                </div>
+                <Switch
+                  checked={settingsShowInMarketplace}
+                  onCheckedChange={setSettingsShowInMarketplace}
+                  data-testid="switch-room-show-in-marketplace"
+                />
+              </div>
             </div>
           </div>
           <DialogFooter>

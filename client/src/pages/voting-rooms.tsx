@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { ArrowLeft, Plus, Vote, Share2, Copy, Trash2, Users, CheckCircle2, XCircle, X } from "lucide-react";
 import type { VotingRoom } from "@shared/schema";
 
@@ -69,8 +70,8 @@ export default function VotingRoomsPage() {
   });
 
   const closeMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const res = await apiRequest("PATCH", `/api/voting-rooms/${id}`, { status });
+    mutationFn: async ({ id, ...body }: { id: string; status?: string; showInMarketplace?: boolean }) => {
+      const res = await apiRequest("PATCH", `/api/voting-rooms/${id}`, body);
       return res.json();
     },
     onSuccess: () => {
@@ -324,6 +325,20 @@ export default function VotingRoomsPage() {
                       Riapri Votazione
                     </Button>
                   )}
+                </div>
+
+                <div className="flex items-center justify-between rounded-lg border p-3 mb-4">
+                  <div className="space-y-0.5 pr-4">
+                    <p className="text-sm font-medium">Mostra in Progetti pubblicati</p>
+                    <p className="text-xs text-muted-foreground">La votazione sarà visibile nella pagina pubblica dei progetti</p>
+                  </div>
+                  <Switch
+                    checked={roomDetail.showInMarketplace ?? true}
+                    onCheckedChange={(checked) => {
+                      closeMutation.mutate({ id: roomDetail.id, showInMarketplace: checked });
+                    }}
+                    data-testid="switch-voting-show-in-marketplace"
+                  />
                 </div>
 
                 <div className="mb-4">
