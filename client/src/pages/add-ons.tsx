@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Check, Zap, Building2, Info } from "lucide-react";
+import { ArrowLeft, Check, Zap, Building2, Info, Crown } from "lucide-react";
 import { Link, Redirect } from "wouter";
 
 function formatBytes(bytes: number): string {
@@ -18,6 +18,17 @@ function formatBytes(bytes: number): string {
 }
 
 const storagePlans = [
+  {
+    id: "default",
+    name: "Premium",
+    storage: "100 MB",
+    price: "€49",
+    period: "/mese",
+    description: "Tutte le funzionalità avanzate",
+    icon: Crown,
+    features: ["100 MB di storage", "Documenti illimitati", "Analytics avanzate", "Project Room e Fundraising OS"],
+    plan: "premium",
+  },
   {
     id: "plus",
     name: "Storage Plus",
@@ -82,7 +93,7 @@ export default function AddOnsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-3xl mx-auto px-4 py-8">
+      <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="mb-8">
           <Link href="/dashboard">
             <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-dashboard">
@@ -116,26 +127,7 @@ export default function AddOnsPage() {
           </div>
         )}
 
-        {!isPro && (
-          <Card className="mb-6 border-primary/30 bg-primary/5" data-testid="card-premium-upgrade">
-            <CardContent className="p-5 flex items-center justify-between gap-4">
-              <div>
-                <h3 className="font-semibold text-sm">Piano Premium — €49/mese</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">100 MB di storage, documenti illimitati e tutte le funzionalità avanzate.</p>
-              </div>
-              <Button
-                size="sm"
-                onClick={() => upgradeMutation.mutate("premium")}
-                disabled={upgradeMutation.isPending}
-                data-testid="button-upgrade-premium"
-              >
-                {upgradeMutation.isPending ? "Caricamento..." : "Passa a Premium"}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        <div className="grid sm:grid-cols-2 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {storagePlans.map((tier) => {
             const isCurrent = currentTier === tier.id;
             const tierIndex = storagePlans.findIndex(t => t.id === tier.id);
@@ -191,17 +183,7 @@ export default function AddOnsPage() {
                     ))}
                   </ul>
 
-                  {canBuy && !isPro && (
-                    <Button
-                      className="w-full h-10 text-sm font-medium"
-                      onClick={() => upgradeMutation.mutate("premium")}
-                      disabled={upgradeMutation.isPending}
-                      data-testid={`button-upgrade-premium-first`}
-                    >
-                      {upgradeMutation.isPending ? "Caricamento..." : "Prima passa a Premium"}
-                    </Button>
-                  )}
-                  {canBuy && isPro && (
+                  {canBuy && (
                     <Button
                       className="w-full h-10 text-sm font-medium"
                       onClick={() => upgradeMutation.mutate(tier.plan)}
