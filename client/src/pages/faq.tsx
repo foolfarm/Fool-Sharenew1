@@ -18,7 +18,9 @@ import {
   Handshake,
   Shield,
   CreditCard,
+  Monitor,
 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const sections = [
   {
@@ -128,6 +130,11 @@ const sections = [
         q: "Posso aggiungere collaboratori al progetto?",
         a: "Si, puoi invitare collaboratori al tuo progetto con accesso in sola lettura. I collaboratori possono visualizzare tutte le informazioni del progetto e i commitment, ma non possono modificare nulla.",
       },
+      {
+        q: "Posso usare le Funding Room da dispositivi mobili?",
+        a: "No. Per ragioni di sicurezza e per garantire il corretto funzionamento di tutti i servizi, le Data Room e le Funding Room (Project Room) sono disponibili esclusivamente da browser desktop. L'accesso da smartphone e tablet non e supportato. Ti consigliamo di utilizzare un computer per gestire i tuoi progetti e le operazioni di fundraising.",
+        mobileAlert: true,
+      },
     ],
   },
   {
@@ -203,7 +210,7 @@ const sections = [
     items: [
       {
         q: "Quali piani offre FoolShare?",
-        a: "FoolShare offre tre piani:\n\n\u2022 Free: funzionalita base di condivisione documenti con limiti di upload.\n\u2022 Premium (49 EUR/mese): tutte le funzionalita avanzate incluse branding personalizzato, NDA con firma digitale, analytics avanzate e priorita nel supporto.\n\u2022 Project Room (99 EUR/mese): tutto il piano Premium piu la possibilita di creare progetti di fundraising, gestire commitment e broker.\n\nTutti i piani includono 7 giorni di prova gratuita senza carta di credito.",
+        a: "FoolShare offre due piani principali:\n\n\u2022 Free: tutte le funzionalita con 10 MB di storage.\n\u2022 Premium (49 EUR/mese): 100 MB di storage, documenti illimitati, analytics avanzate, Project Room e Fundraising OS.\n\nPer chi ha bisogno di piu spazio, sono disponibili add-on storage:\n\u2022 Storage Plus (99 EUR/mese): 250 MB di storage.\n\u2022 Storage Business (199 EUR/mese): 1 GB di storage.\n\nIl piano Premium include 7 giorni di prova gratuita senza carta di credito.",
       },
       {
         q: "Come funziona la prova gratuita?",
@@ -357,12 +364,21 @@ export default function FaqPage() {
                             {item.q}
                           </AccordionTrigger>
                           <AccordionContent>
-                            <p
-                              className="text-muted-foreground leading-relaxed whitespace-pre-line"
-                              data-testid={`faq-content-${section.id}-${idx}`}
-                            >
-                              {item.a}
-                            </p>
+                            {(item as any).mobileAlert ? (
+                              <Alert className="border-orange-500/30 bg-orange-500/5" data-testid={`faq-content-${section.id}-${idx}`}>
+                                <Monitor className="h-4 w-4 text-orange-500" />
+                                <AlertDescription className="text-muted-foreground leading-relaxed whitespace-pre-line">
+                                  {item.a}
+                                </AlertDescription>
+                              </Alert>
+                            ) : (
+                              <p
+                                className="text-muted-foreground leading-relaxed whitespace-pre-line"
+                                data-testid={`faq-content-${section.id}-${idx}`}
+                              >
+                                {item.a}
+                              </p>
+                            )}
                           </AccordionContent>
                         </AccordionItem>
                       ))}
