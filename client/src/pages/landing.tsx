@@ -20,6 +20,9 @@ import {
   X,
   Users,
   TrendingUp,
+  FolderLock,
+  Handshake,
+  Vote,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -296,9 +299,9 @@ export default function LandingPage() {
               <div className="text-center mb-16 sm:mb-20">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Funzionalità</p>
                 <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-                  Tutto ciò che serve per condividere
+                  Tutto ciò che serve per gestire
                   <br className="hidden sm:block" />
-                  <span className="text-muted-foreground"> documenti in modo professionale</span>
+                  <span className="text-muted-foreground"> documenti, fundraising e operazioni straordinarie</span>
                 </h2>
               </div>
             </FadeIn>
@@ -350,6 +353,55 @@ export default function LandingPage() {
                         <div className="flex items-center gap-1"><Eye className="w-3 h-3 text-muted-foreground" /><span className="text-[10px] text-muted-foreground">1 view</span></div>
                       </div>
                     </div>
+                  </div>
+                </div>
+              </FadeIn>
+
+              <FadeIn>
+                <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-center">
+                  <div className="order-2 md:order-1 relative rounded-xl border bg-muted/30 p-6 sm:p-8" data-testid="feature-block-dataroom">
+                    <div className="space-y-3">
+                      {[
+                        { name: "Due Diligence Q1", docs: 12, nda: true, locked: true },
+                        { name: "Contratti Riservati", docs: 8, nda: false, locked: true },
+                        { name: "Bilanci 2024-2025", docs: 5, nda: true, locked: false },
+                      ].map((folder, i) => (
+                        <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-background border">
+                          <div className="w-8 h-8 rounded-md bg-foreground/5 flex items-center justify-center shrink-0">
+                            <FolderLock className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium truncate">{folder.name}</p>
+                            <p className="text-[10px] text-muted-foreground">{folder.docs} documenti</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {folder.nda && (
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-green-500/10 text-green-600">NDA</span>
+                            )}
+                            {folder.locked && (
+                              <Lock className="w-3 h-3 text-muted-foreground" />
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="order-1 md:order-2">
+                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-foreground/5 mb-5">
+                      <FolderLock className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-3">Data Room Sicure</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed mb-6">
+                      Organizza i tuoi documenti in cartelle sicure con protezione NDA, accesso controllato e permessi granulari. Ideale per due diligence e condivisione con investitori.
+                    </p>
+                    <ul className="space-y-2.5">
+                      {["Cartelle sicure per documenti", "NDA e firma digitale integrati", "Permessi granulari per cartella", "Condivisione con link protetto"].map((item, i) => (
+                        <li key={i} className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0 text-foreground" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               </FadeIn>
@@ -459,6 +511,121 @@ export default function LandingPage() {
                             <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${inv.status === "Confermato" ? "bg-green-500/10 text-green-600" : "bg-amber-500/10 text-amber-600"}`}>{inv.status}</span>
                           </div>
                         ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </FadeIn>
+
+              <FadeIn>
+                <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-center">
+                  <div className="order-2 md:order-1 relative rounded-xl border bg-muted/30 p-6 sm:p-8" data-testid="feature-block-ma">
+                    <div className="space-y-4">
+                      <div className="p-3 rounded-lg bg-background border">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-6 h-6 rounded bg-foreground/5 flex items-center justify-center">
+                            <Handshake className="w-3.5 h-3.5" />
+                          </div>
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600">Anonimo</span>
+                        </div>
+                        <p className="text-xs font-medium mb-0.5">SaaS B2B — Settore Fintech</p>
+                        <p className="text-[10px] text-muted-foreground mb-3">Vendita Equity · 100% quota disponibile</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="p-2 rounded bg-muted/50 text-center">
+                            <p className="text-sm font-bold">€2.5M</p>
+                            <p className="text-[9px] text-muted-foreground">Prezzo richiesto</p>
+                          </div>
+                          <div className="p-2 rounded bg-muted/50 text-center">
+                            <p className="text-sm font-bold">3.2x</p>
+                            <p className="text-[9px] text-muted-foreground">Revenue multiple</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-background border">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground">3 proposte ricevute</span>
+                        </div>
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-green-500/10 text-green-600">1 accettata</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="order-1 md:order-2">
+                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-foreground/5 mb-5">
+                      <Handshake className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-3">M&A Marketplace</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed mb-6">
+                      Vendi la tua azienda in modo riservato attraverso il marketplace anonimo. Gestisci proposte di acquisto, due diligence e broker direttamente dalla piattaforma.
+                    </p>
+                    <ul className="space-y-2.5">
+                      {["Marketplace anonimo per vendita", "Gestione proposte di acquisto", "Data Room per due diligence", "Broker e commissioni automatiche"].map((item, i) => (
+                        <li key={i} className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0 text-foreground" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </FadeIn>
+
+              <FadeIn>
+                <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-center">
+                  <div>
+                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-foreground/5 mb-5">
+                      <Vote className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-3">Voting Room</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed mb-6">
+                      Crea votazioni e sondaggi condivisibili per delibere assembleari, decisioni di team e consultazioni. I partecipanti votano senza registrazione.
+                    </p>
+                    <ul className="space-y-2.5">
+                      {["Votazioni Sì/No e personalizzate", "Link condivisibile senza registrazione", "Risultati in tempo reale", "Gestione apertura e chiusura voto"].map((item, i) => (
+                        <li key={i} className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                          <Check className="w-4 h-4 shrink-0 text-foreground" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="relative rounded-xl border bg-muted/30 p-6 sm:p-8" data-testid="feature-block-voting">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between mb-1">
+                        <p className="text-xs font-semibold">Approvazione Budget 2026</p>
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-green-500/10 text-green-600">Aperta</span>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">12 voti su 15 partecipanti</p>
+                      <div className="space-y-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs font-medium">Sì</span>
+                            <span className="text-xs font-bold text-green-600">75%</span>
+                          </div>
+                          <div className="w-full h-2.5 rounded-full bg-foreground/10">
+                            <div className="h-full rounded-full bg-green-500/40" style={{ width: "75%" }} />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs font-medium">No</span>
+                            <span className="text-xs font-bold text-red-500">25%</span>
+                          </div>
+                          <div className="w-full h-2.5 rounded-full bg-foreground/10">
+                            <div className="h-full rounded-full bg-red-500/40" style={{ width: "25%" }} />
+                          </div>
+                        </div>
+                      </div>
+                      <Separator />
+                      <div className="flex items-center justify-between">
+                        <div className="flex -space-x-1.5">
+                          {[1, 2, 3, 4].map((i) => (
+                            <div key={i} className="w-6 h-6 rounded-full bg-foreground/10 border-2 border-background flex items-center justify-center">
+                              <span className="text-[8px] font-medium">{String.fromCharCode(64 + i)}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">+8 altri</span>
                       </div>
                     </div>
                   </div>
