@@ -68,6 +68,7 @@ export default function AdminPage() {
     lastName: "",
     email: "",
     subscriptionStatus: "free",
+    storageTier: "default",
     isAdmin: "false",
     trialDays: 60,
   });
@@ -173,6 +174,7 @@ export default function AdminPage() {
       lastName: user.lastName || "",
       email: user.email || "",
       subscriptionStatus: user.subscriptionStatus || "free",
+      storageTier: (user as any).storageTier || "default",
       isAdmin: user.isAdmin || "false",
       trialDays: 60,
     });
@@ -183,6 +185,9 @@ export default function AdminPage() {
       const data: any = { ...editForm };
       if (data.subscriptionStatus !== "trial") {
         delete data.trialDays;
+      }
+      if (data.subscriptionStatus === "free") {
+        data.storageTier = "default";
       }
       updateUserMutation.mutate({
         id: editingUser.id,
@@ -243,8 +248,8 @@ export default function AdminPage() {
 
   const stats = {
     total: users?.length || 0,
-    premium: users?.filter(u => u.subscriptionStatus === "premium").length || 0,
-    projectRoom: users?.filter(u => u.subscriptionStatus === "project_room").length || 0,
+    premium: users?.filter(u => u.subscriptionStatus === "premium" || u.subscriptionStatus === "project_room").length || 0,
+    trial: users?.filter(u => u.subscriptionStatus === "trial").length || 0,
     free: users?.filter(u => !u.subscriptionStatus || u.subscriptionStatus === "free").length || 0,
   };
 
@@ -312,9 +317,9 @@ export default function AdminPage() {
           <div className="border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
               <Crown className="w-4 h-4" />
-              <span className="text-xs">Project Room</span>
+              <span className="text-xs">Trial</span>
             </div>
-            <p className="text-2xl font-medium">{stats.projectRoom}</p>
+            <p className="text-2xl font-medium">{stats.trial}</p>
           </div>
           <div className="border rounded-lg p-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -372,15 +377,15 @@ export default function AdminPage() {
                           </span>
                         )}
                       </>
-                    ) : user.subscriptionStatus === "project_room" ? (
-                      <>
-                        <Crown className="w-3 h-3 mr-1" />
-                        Project Room
-                      </>
-                    ) : user.subscriptionStatus === "premium" ? (
+                    ) : user.subscriptionStatus === "premium" || user.subscriptionStatus === "project_room" ? (
                       <>
                         <Crown className="w-3 h-3 mr-1" />
                         Premium
+                        {(user as any).storageTier && (user as any).storageTier !== "default" && (
+                          <span className="ml-1 text-xs opacity-70">
+                            ({(user as any).storageTier === "plus" ? "250MB" : "1GB"})
+                          </span>
+                        )}
                       </>
                     ) : (
                       "Free"
@@ -611,10 +616,9 @@ export default function AdminPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="free">Free (10 MB)</SelectItem>
                   <SelectItem value="trial">Trial (Full Access)</SelectItem>
-                  <SelectItem value="premium">Premium</SelectItem>
-                  <SelectItem value="project_room">Project Room</SelectItem>
+                  <SelectItem value="premium">Premium (€49/mese)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -631,6 +635,25 @@ export default function AdminPage() {
                   className="h-9"
                   data-testid="input-trial-days"
                 />
+              </div>
+            )}
+
+            {(editForm.subscriptionStatus === "premium" || editForm.subscriptionStatus === "project_room" || editForm.subscriptionStatus === "trial") && (
+              <div className="space-y-2">
+                <Label className="text-sm">Storage</Label>
+                <Select
+                  value={editForm.storageTier}
+                  onValueChange={(value) => setEditForm({ ...editForm, storageTier: value })}
+                >
+                  <SelectTrigger className="h-9" data-testid="select-storage-tier">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Default (100 MB)</SelectItem>
+                    <SelectItem value="plus">Plus (250 MB — €99/mese)</SelectItem>
+                    <SelectItem value="business">Business (1 GB — €199/mese)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             )}
 

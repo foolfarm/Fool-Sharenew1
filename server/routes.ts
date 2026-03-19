@@ -2138,6 +2138,7 @@ export async function registerRoutes(
         email: z.string().email().optional(),
         isAdmin: z.string().optional(),
         subscriptionStatus: z.string().optional(),
+        storageTier: z.enum(["default", "plus", "business"]).optional(),
         trialDays: z.number().optional(),
       });
 
