@@ -101,6 +101,7 @@ import {
   Store,
   ChevronDown,
   Zap,
+  HelpCircle,
 } from "lucide-react";
 import type { Document, Folder as FolderType, Tag, ProjectRoom } from "@shared/schema";
 import { useLocation, Link } from "wouter";
@@ -852,6 +853,15 @@ export default function DashboardPage() {
               >
                 <Zap className="w-4 h-4 sm:mr-1.5" />
                 <span className="hidden sm:inline">Upgrade</span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate("/faq")}
+                data-testid="button-faq"
+              >
+                <HelpCircle className="w-4 h-4 sm:mr-1.5" />
+                <span className="hidden sm:inline">FAQ</span>
               </Button>
               <ThemeToggle />
               <Avatar className="w-8 h-8">
