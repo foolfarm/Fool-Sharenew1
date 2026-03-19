@@ -46,7 +46,7 @@ async function buildAll() {
   ];
   const externals = allDeps.filter((dep) => !allowlist.includes(dep));
 
-  await esbuild({
+  const result = await esbuild({
     entryPoints: ["server/index.ts"],
     platform: "node",
     bundle: true,
@@ -59,9 +59,12 @@ async function buildAll() {
     external: externals,
     logLevel: "info",
   });
+
+  console.log("server build complete:", result.errors.length === 0 ? "success" : `${result.errors.length} errors`);
+  console.log("build finished successfully");
 }
 
 buildAll().catch((err) => {
-  console.error(err);
+  console.error("build failed:", err);
   process.exit(1);
 });
