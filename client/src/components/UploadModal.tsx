@@ -68,6 +68,9 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
   const [uploadState, setUploadState] = useState<UploadState>("idle");
   const [progress, setProgress] = useState(0);
   const [dragActive, setDragActive] = useState(false);
+  const [showStorageFullDialog, setShowStorageFullDialog] = useState(false);
+  const [storageFullRedirect, setStorageFullRedirect] = useState("/add-ons");
+  const [storageFullMessage, setStorageFullMessage] = useState("");
   const { toast } = useToast();
 
   const resetState = useCallback(() => {
@@ -182,19 +185,14 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
 
       if (!saveResponse.ok) {
         const errorData = await saveResponse.json().catch(() => null);
-        if (errorData?.redirectTo) {
-          toast({
-            title: errorData.message || "Spazio di archiviazione esaurito",
-            description: "Passa a un piano di storage superiore per caricare altri documenti.",
-            variant: "destructive",
-          });
+        if (errorData?.storageFull || errorData?.redirectTo) {
           setUploadState("error");
-          setTimeout(() => {
-            window.location.href = errorData.redirectTo;
-          }, 1500);
+          setStorageFullRedirect(errorData.redirectTo || "/add-ons");
+          setStorageFullMessage(errorData.error || "Spazio di archiviazione esaurito");
+          setShowStorageFullDialog(true);
           return;
         }
-        throw new Error(errorData?.message || "Impossibile salvare il documento");
+        throw new Error(errorData?.error || errorData?.message || "Impossibile salvare il documento");
       }
 
       setProgress(100);
@@ -364,6 +362,30 @@ export function UploadModal({ open, onOpenChange, onUploadComplete, folderId }: 
           )}
         </div>
       </DialogContent>
+
+      <Dialog open={showStorageFullDialog} onOpenChange={setShowStorageFullDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <div className="w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
+                <Upload className="w-5 h-5 text-destructive" />
+              </div>
+              Spazio esaurito
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{storageFullMessage}</p>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => { setShowStorageFullDialog(false); resetState(); onOpenChange(false); }} data-testid="button-storage-full-close">
+                Chiudi
+              </Button>
+              <Button className="flex-1" onClick={() => { window.location.href = storageFullRedirect; }} data-testid="button-storage-full-upgrade">
+                Upgrade
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

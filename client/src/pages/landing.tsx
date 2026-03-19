@@ -88,14 +88,15 @@ export default function LandingPage() {
   }, []);
 
   const freeFeatures = [
-    "Upload 1 documento",
+    "10 MB di storage incluso",
+    "Tutte le funzionalità incluse",
     "Link condivisibili",
     "Visualizzatore integrato",
-    "Statistiche base",
+    "Analytics base",
   ];
 
   const premiumFeatures = [
-    "20 MB di storage incluso",
+    "100 MB di storage incluso",
     "Documenti illimitati",
     "Cartelle e Data Room",
     "Firme NDA illimitate",

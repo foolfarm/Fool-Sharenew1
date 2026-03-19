@@ -1007,15 +1007,17 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {isPro && storageInfo && (
+        {storageInfo && (
           <div className="mb-4 flex items-center gap-3 p-3 rounded-lg border bg-card" data-testid="storage-indicator">
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-medium text-muted-foreground">
                   Storage: {formatBytes(storageInfo.usedBytes)} / {storageInfo.tierName}
                 </span>
-                <Link href="/add-ons">
-                  <span className="text-xs text-primary hover:underline cursor-pointer" data-testid="link-addons">Gestisci</span>
+                <Link href={isPro ? "/add-ons" : "/pricing"}>
+                  <span className="text-xs text-primary hover:underline cursor-pointer" data-testid="link-addons">
+                    {isPro ? "Gestisci" : "Upgrade"}
+                  </span>
                 </Link>
               </div>
               <div className="w-full bg-muted rounded-full h-2 overflow-hidden">

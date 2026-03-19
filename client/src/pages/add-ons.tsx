@@ -21,12 +21,12 @@ const storagePlans = [
   {
     id: "plus",
     name: "Storage Plus",
-    storage: "200 MB",
+    storage: "250 MB",
     price: "€99",
     period: "/mese",
     description: "Per team con molti documenti",
     icon: Zap,
-    features: ["200 MB di storage", "Supporto prioritario", "Upload documenti illimitati"],
+    features: ["250 MB di storage", "Supporto prioritario", "Upload documenti illimitati"],
     plan: "storage_plus",
   },
   {
@@ -77,11 +77,7 @@ export default function AddOnsPage() {
   const isTrialActive = user?.subscriptionStatus === "trial" && user?.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt) > new Date();
   const isPro = user?.subscriptionStatus === "premium" || user?.subscriptionStatus === "project_room" || !!isTrialActive;
 
-  if (user && !isPro) {
-    return <Redirect to="/pricing" />;
-  }
-
-  const currentTier = storageInfo?.tier || "default";
+  const currentTier = storageInfo?.tier || (isPro ? "default" : "free");
   const usagePercent = storageInfo ? Math.min(100, (storageInfo.usedBytes / storageInfo.limitBytes) * 100) : 0;
 
   return (
@@ -120,13 +116,32 @@ export default function AddOnsPage() {
           </div>
         )}
 
+        {!isPro && (
+          <Card className="mb-6 border-primary/30 bg-primary/5" data-testid="card-premium-upgrade">
+            <CardContent className="p-5 flex items-center justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-sm">Piano Premium — €49/mese</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">100 MB di storage, documenti illimitati e tutte le funzionalità avanzate.</p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => upgradeMutation.mutate("premium")}
+                disabled={upgradeMutation.isPending}
+                data-testid="button-upgrade-premium"
+              >
+                {upgradeMutation.isPending ? "Caricamento..." : "Passa a Premium"}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid sm:grid-cols-2 gap-6">
           {storagePlans.map((tier) => {
             const isCurrent = currentTier === tier.id;
             const tierIndex = storagePlans.findIndex(t => t.id === tier.id);
             const currentIndex = storagePlans.findIndex(t => t.id === currentTier);
             const isUpgrade = currentIndex < tierIndex;
-            const canBuy = !isCurrent && (currentTier === "default" || isUpgrade);
+            const canBuy = !isCurrent && (currentTier === "free" || currentTier === "default" || isUpgrade);
 
             return (
               <Card
@@ -176,7 +191,17 @@ export default function AddOnsPage() {
                     ))}
                   </ul>
 
-                  {canBuy && storageInfo?.isPro && (
+                  {canBuy && !isPro && (
+                    <Button
+                      className="w-full h-10 text-sm font-medium"
+                      onClick={() => upgradeMutation.mutate("premium")}
+                      disabled={upgradeMutation.isPending}
+                      data-testid={`button-upgrade-premium-first`}
+                    >
+                      {upgradeMutation.isPending ? "Caricamento..." : "Prima passa a Premium"}
+                    </Button>
+                  )}
+                  {canBuy && isPro && (
                     <Button
                       className="w-full h-10 text-sm font-medium"
                       onClick={() => upgradeMutation.mutate(tier.plan)}

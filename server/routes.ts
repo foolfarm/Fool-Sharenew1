@@ -90,14 +90,16 @@ const stripe = process.env.STRIPE_SECRET_KEY
   : null;
 
 const STORAGE_LIMITS: Record<string, number> = {
-  default: 20 * 1024 * 1024,
-  plus: 200 * 1024 * 1024,
+  free: 10 * 1024 * 1024,
+  default: 100 * 1024 * 1024,
+  plus: 250 * 1024 * 1024,
   business: 1024 * 1024 * 1024,
 };
 
 const STORAGE_TIER_NAMES: Record<string, string> = {
-  default: "20 MB",
-  plus: "200 MB",
+  free: "10 MB",
+  default: "100 MB",
+  plus: "250 MB",
   business: "1 GB",
 };
 
@@ -107,6 +109,9 @@ function checkIsPro(user: any): boolean {
 }
 
 function getUserStorageLimit(user: any): number {
+  if (!checkIsPro(user)) {
+    return STORAGE_LIMITS.free;
+  }
   const tier = user?.storageTier || "default";
   return STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
 }
@@ -342,18 +347,19 @@ export async function registerRoutes(
       
       const docs = await storage.getDocumentsByUserId(user.id);
       const usedBytes = docs.reduce((sum, doc) => sum + (doc.fileSize || 0), 0);
-      const tier = user.storageTier || "default";
-      const limitBytes = STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
+      const isPro = checkIsPro(user);
+      const limitBytes = getUserStorageLimit(user);
+      const effectiveTier = !isPro ? "free" : (user.storageTier || "default");
       
       res.json({
         used: usedBytes,
         limit: limitBytes,
         usedBytes,
         limitBytes,
-        tier,
-        tierName: STORAGE_TIER_NAMES[tier] || STORAGE_TIER_NAMES.default,
+        tier: effectiveTier,
+        tierName: STORAGE_TIER_NAMES[effectiveTier] || STORAGE_TIER_NAMES.free,
         documentCount: docs.length,
-        isPro: checkIsPro(user),
+        isPro,
       });
     } catch (error) {
       console.error("Error fetching storage info:", error);
@@ -385,20 +391,18 @@ export async function registerRoutes(
       const user = await storage.getUserById(userId);
       const isPro = checkIsPro(user);
       
-      if (!isPro) {
-        const existingDocs = await storage.getDocumentsByUserId(userId);
-        if (existingDocs.length >= 1) {
-          return res.status(403).json({ error: "Piano Free: puoi caricare massimo 1 documento. Passa a Premium per upload illimitati." });
-        }
-      } else {
-        const existingDocs = await storage.getDocumentsByUserId(userId);
-        const currentUsage = existingDocs.reduce((sum, doc) => sum + (doc.fileSize || 0), 0);
-        const newFileSize = req.body?.fileSize || 0;
-        const storageLimit = getUserStorageLimit(user);
-        if (currentUsage + newFileSize > storageLimit) {
-          const tierName = STORAGE_TIER_NAMES[user?.storageTier || "default"];
-          return res.status(403).json({ error: `Hai raggiunto il limite di storage di ${tierName}. Vai alla pagina Add-On per aumentare il tuo spazio.`, redirectTo: "/add-ons" });
-        }
+      const existingDocs = await storage.getDocumentsByUserId(userId);
+      const currentUsage = existingDocs.reduce((sum, doc) => sum + (doc.fileSize || 0), 0);
+      const newFileSize = req.body?.fileSize || 0;
+      const storageLimit = getUserStorageLimit(user);
+      if (currentUsage + newFileSize > storageLimit) {
+        const effectiveTier = !isPro ? "free" : (user?.storageTier || "default");
+        const tierName = STORAGE_TIER_NAMES[effectiveTier];
+        return res.status(413).json({ 
+          error: `Hai raggiunto il limite di storage di ${tierName}. Passa a un piano superiore per caricare altri documenti.`, 
+          redirectTo: isPro ? "/add-ons" : "/pricing",
+          storageFull: true,
+        });
       }
       
       const createDocSchema = z.object({
@@ -756,15 +760,16 @@ export async function registerRoutes(
 
       const replaceUser = await storage.getUserById(userId);
       if (replaceUser) {
-        const tier = replaceUser.storageTier || "default";
-        const limitBytes = STORAGE_LIMITS[tier] || STORAGE_LIMITS.default;
+        const limitBytes = getUserStorageLimit(replaceUser);
         const allDocs = await storage.getDocumentsByUserId(userId);
         const currentUsed = allDocs.reduce((sum, d) => sum + (d.fileSize || 0), 0);
         const newTotal = currentUsed - (doc.fileSize || 0) + parsed.data.fileSize;
         if (newTotal > limitBytes) {
+          const isPro = checkIsPro(replaceUser);
           return res.status(413).json({
-            message: "Spazio di archiviazione esaurito. Aggiorna il tuo piano storage per continuare.",
-            redirectTo: "/add-ons",
+            error: "Spazio di archiviazione esaurito. Aggiorna il tuo piano storage per continuare.",
+            redirectTo: isPro ? "/add-ons" : "/pricing",
+            storageFull: true,
           });
         }
       }

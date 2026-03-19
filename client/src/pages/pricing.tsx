@@ -12,14 +12,15 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 const freeFeatures = [
-  "Upload 1 documento",
+  "10 MB di storage incluso",
+  "Tutte le funzionalità incluse",
   "Link condivisibili",
   "Visualizzatore integrato",
-  "Statistiche base",
+  "Analytics base",
 ];
 
 const premiumFeatures = [
-  "20 MB di storage incluso",
+  "100 MB di storage incluso",
   "Documenti illimitati",
   "Cartelle e Data Room",
   "Firme NDA illimitate",
@@ -166,7 +167,7 @@ export default function PricingPage() {
 
         <div className="mt-8 text-center">
           <p className="text-sm text-muted-foreground">
-            Hai bisogno di più storage? <Link href="/add-ons"><span className="text-primary font-medium hover:underline cursor-pointer">Scopri gli add-on storage</span></Link> a partire da €99/mese.
+            Hai bisogno di più storage? <Link href="/add-ons"><span className="text-primary font-medium hover:underline cursor-pointer">Scopri gli add-on storage</span></Link> — Storage Plus 250 MB (€99/mese) e Storage Business 1 GB (€199/mese).
           </p>
         </div>
       </main>

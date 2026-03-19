@@ -45,8 +45,8 @@ Preferred communication style: Simple, everyday language.
 - **DocumentViews**: Logs individual document view events for analytics.
 - **VotingRooms**: Shareable voting pages with configurable vote types (Sì/No or custom options), status management (active/closed), and public share links (`/v/:shareId`).
 - **Votes**: Individual vote records linked to voting rooms, one vote per user per room, with ability to change vote.
-- **Storage Tiers**: Users have `storageTier` field (default/plus/business). Limits: default=20MB, plus=200MB (€99/mo), business=1GB (€199/mo). Storage add-ons are subscription-based via Stripe, Premium-only. The `checkIsPro()` helper consolidates isPro logic (premium OR project_room OR trial). Project Room features are included in Premium.
-- **Pricing Model**: 2 tiers - Free (1 doc) + Premium (€49/mo, all features). Storage add-on page at `/add-ons`. Env vars for storage prices: `STRIPE_PRICE_ID_STORAGE_PLUS`, `STRIPE_PRICE_ID_STORAGE_BUSINESS`.
+- **Storage Tiers**: Users have `storageTier` field (default/plus/business). Free users get 10MB regardless of tier. Limits: free=10MB, default(Premium)=100MB, plus=250MB (€99/mo), business=1GB (€199/mo). Storage add-ons are subscription-based via Stripe, Premium-only. The `checkIsPro()` helper consolidates isPro logic (premium OR project_room OR trial). Project Room features are included in Premium.
+- **Pricing Model**: 2 tiers - Free (10MB, all features) + Premium (€49/mo, 100MB, 7-day trial). Storage add-on page at `/add-ons`. Env vars for storage prices: `STRIPE_PRICE_ID_STORAGE_PLUS`, `STRIPE_PRICE_ID_STORAGE_BUSINESS`.
 
 ## External Dependencies
 
