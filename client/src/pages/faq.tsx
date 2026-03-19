@@ -19,10 +19,53 @@ import {
   Shield,
   CreditCard,
   Monitor,
+  Globe,
+  Vote,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-const sections = [
+interface FaqItem {
+  q: string;
+  a: string;
+  mobileAlert?: boolean;
+}
+
+interface FaqSection {
+  id: string;
+  title: string;
+  icon: any;
+  items: FaqItem[];
+}
+
+const sections: FaqSection[] = [
+  {
+    id: "piattaforma",
+    title: "Piattaforma e Compatibilita",
+    icon: Globe,
+    items: [
+      {
+        q: "Cos'e FoolShare?",
+        a: "FoolShare e una piattaforma SaaS professionale per la condivisione sicura di documenti riservati, il fundraising e le operazioni di M&A. Progettata per startup, PMI, studi professionali e investitori, offre Data Room sicure, Project Room per il fundraising, marketplace M&A anonimo, Voting Room per delibere e sondaggi, e analytics avanzate su ogni documento condiviso.",
+      },
+      {
+        q: "Da dove posso usare FoolShare?",
+        a: "FoolShare e disponibile via web da qualsiasi browser moderno (Chrome, Safari, Firefox, Edge) su computer desktop e laptop. La piattaforma e accessibile anche da smartphone e tablet per le funzionalita di base come la visualizzazione di documenti, la gestione dell'account e la navigazione della Dashboard.",
+      },
+      {
+        q: "Ci sono limitazioni nell'uso da dispositivi mobili?",
+        a: "Si. Per ragioni di sicurezza e per garantire il corretto funzionamento di tutti i servizi avanzati, le seguenti funzionalita sono disponibili esclusivamente da browser desktop:\n\n\u2022 Funding Room (Project Room per il fundraising)\n\u2022 M&A Room (Progetti di vendita e acquisizione)\n\u2022 Creazione e modifica di Data Room complesse\n\u2022 Gestione dei commitment e delle proposte di acquisto\n\nTi consigliamo di utilizzare un computer per gestire i tuoi progetti, le operazioni di fundraising e M&A.",
+        mobileAlert: true,
+      },
+      {
+        q: "Devo installare un'app per usare FoolShare?",
+        a: "No, FoolShare funziona interamente via web. Non e necessario installare alcuna applicazione. Basta aprire il browser e accedere a foolshare.xyz per iniziare a utilizzare la piattaforma.",
+      },
+      {
+        q: "Come mi registro su FoolShare?",
+        a: "Puoi registrarti gratuitamente in pochi secondi. Dalla homepage, clicca 'Inizia Gratis' e scegli come registrarti:\n\n\u2022 Con la tua email e una password\n\u2022 Con il tuo account Google\n\u2022 Con il tuo account Apple\n\nDopo la registrazione hai subito accesso a tutte le funzionalita con il piano Free (10 MB di storage).",
+      },
+    ],
+  },
   {
     id: "documenti",
     title: "Documenti",
@@ -31,6 +74,10 @@ const sections = [
       {
         q: "Come carico un documento su FoolShare?",
         a: 'Dalla Dashboard, clicca il pulsante "Carica" in alto. Puoi trascinare i file direttamente nell\'area di upload oppure selezionarli dal tuo computer. FoolShare supporta PDF, PPTX, XLSX, DOCX e molti altri formati. I documenti vengono automaticamente convertiti in PDF per una visualizzazione sicura e professionale.',
+      },
+      {
+        q: "Quali formati di file sono supportati?",
+        a: "FoolShare supporta i principali formati documentali:\n\n\u2022 PDF (visualizzazione nativa)\n\u2022 PPTX, PPT (presentazioni PowerPoint)\n\u2022 XLSX, XLS (fogli di calcolo Excel)\n\u2022 DOCX, DOC (documenti Word)\n\nTutti i formati non-PDF vengono automaticamente convertiti in PDF al momento del caricamento per garantire una visualizzazione sicura e professionale su qualsiasi dispositivo.",
       },
       {
         q: "Come condivido un documento?",
@@ -52,6 +99,10 @@ const sections = [
         q: "Posso richiedere la firma di un NDA prima della visualizzazione?",
         a: "Si, puoi attivare la richiesta di NDA per qualsiasi documento. Hai due opzioni:\n\n\u2022 NDA semplice: il visitatore compila un form con nome, email e numero di telefono e accetta i termini dell'NDA.\n\u2022 NDA con firma digitale: il visitatore firma digitalmente l'NDA attraverso il nostro partner SignatureAPI, garantendo valore legale alla firma.\n\nPuoi personalizzare il testo dell'NDA o caricare il tuo template PDF.",
       },
+      {
+        q: "Posso sostituire un documento gia caricato?",
+        a: "Si, puoi sostituire il file di un documento senza perdere il link di condivisione, le statistiche e le impostazioni. Clicca sull'icona di modifica del documento e seleziona 'Sostituisci file'. Il nuovo file prendera il posto del precedente mantenendo lo stesso URL di condivisione.",
+      },
     ],
   },
   {
@@ -65,7 +116,7 @@ const sections = [
       },
       {
         q: "Come creo una Data Room?",
-        a: 'Dalla Dashboard, clicca il pulsante "Nuova Cartella". Assegna un nome alla cartella e configura le impostazioni di visibilita e protezione. Puoi scegliere tra Standard, Pubblica, Privata (con password) o Limitata (solo email autorizzate).',
+        a: 'Dalla Dashboard, clicca il pulsante "Crea Sharing Folder". Assegna un nome alla cartella e configura le impostazioni di visibilita e protezione. Puoi scegliere tra Standard, Pubblica, Privata (con password) o Limitata (solo email autorizzate).',
       },
       {
         q: "Come aggiungo documenti a una Data Room?",
@@ -81,26 +132,30 @@ const sections = [
       },
       {
         q: "Posso controllare i permessi della Data Room?",
-        a: "Si, per ogni Data Room puoi configurare:\n\n\u2022 Permessi di download e stampa\n\u2022 Permessi di copia del testo\n\u2022 Indicizzazione sui motori di ricerca\n\u2022 Richiesta di NDA con o senza firma digitale\n\nQueste impostazioni si applicano a tutti i documenti nella cartella.",
+        a: "Si, per ogni Data Room puoi configurare:\n\n\u2022 Permessi di download e stampa\n\u2022 Permessi di copia del testo\n\u2022 Indicizzazione sui motori di ricerca\n\u2022 Richiesta di NDA con o senza firma digitale\n\u2022 Protezione con password o lista di email autorizzate\n\nQueste impostazioni si applicano a tutti i documenti nella cartella.",
+      },
+      {
+        q: "Posso collegare una Data Room a un progetto di fundraising o M&A?",
+        a: "Si, sia le Funding Room che le M&A Room permettono di collegare una Data Room. I documenti nella cartella saranno accessibili dalla pagina del progetto, con le protezioni NDA e firma digitale applicate automaticamente. E il modo ideale per condividere bilanci, contratti e materiali riservati con investitori o acquirenti.",
       },
     ],
   },
   {
     id: "progetti",
-    title: "Progetti e Fundraising",
+    title: "Funding Room (Fundraising)",
     icon: Rocket,
     items: [
       {
-        q: "Cos'e un Progetto su FoolShare?",
-        a: "Un Progetto (o Project Room) e uno spazio dedicato per presentare la tua startup o iniziativa a potenziali investitori. Include una scheda progetto completa con descrizione, team, KPI, dettagli del round di finanziamento, pitch deck e una pagina pubblica professionale per raccogliere soft commitment dagli investitori.",
+        q: "Cos'e una Funding Room?",
+        a: "Una Funding Room (o Project Room) e uno spazio dedicato per presentare la tua startup o iniziativa a potenziali investitori. Include una scheda progetto completa con descrizione, team, KPI, dettagli del round di finanziamento, pitch deck e una pagina pubblica professionale per raccogliere soft commitment dagli investitori. E il cuore del Fundraising OS di FoolShare.",
       },
       {
-        q: "Come creo un nuovo Progetto?",
-        a: 'Dalla Dashboard, clicca il pulsante "Project Room". Si aprira l\'editor del progetto dove puoi compilare tutte le informazioni. Il progetto viene salvato come bozza finche non lo attivi.',
+        q: "Come creo una Funding Room?",
+        a: 'Dalla Dashboard, clicca il pulsante "Crea Funding Room". Si aprira l\'editor del progetto dove puoi compilare tutte le informazioni. Il progetto viene salvato come bozza finche non lo attivi. Questa funzionalita e inclusa nel piano Premium.',
       },
       {
-        q: "Quali informazioni posso inserire nella scheda del Progetto?",
-        a: "La scheda progetto e molto completa e include:\n\n\u2022 Informazioni base: nome, one-liner, descrizione dettagliata, settore, stage, sito web\n\u2022 Problema e Soluzione: descrivi il problema che risolvi e la tua soluzione\n\u2022 Modello di business: spiega come generi ricavi\n\u2022 Mercato: TAM, SAM, SOM e opportunita di mercato\n\u2022 Traction: metriche e risultati raggiunti\n\u2022 Team: aggiungi i membri del team con nome, ruolo e profilo LinkedIn\n\u2022 KPI: inserisci le metriche chiave della tua startup",
+        q: "Quali informazioni posso inserire nella Funding Room?",
+        a: "La scheda progetto e molto completa e include:\n\n\u2022 Informazioni base: nome, one-liner, descrizione dettagliata, settore, stage, sito web\n\u2022 Problema e Soluzione: descrivi il problema che risolvi e la tua soluzione\n\u2022 Modello di business: spiega come generi ricavi\n\u2022 Mercato: TAM, SAM, SOM e opportunita di mercato\n\u2022 Traction: metriche e risultati raggiunti\n\u2022 Team: aggiungi i membri del team con nome, ruolo e profilo LinkedIn\n\u2022 KPI: inserisci le metriche chiave della tua startup\n\u2022 Pitch deck e documenti allegati tramite Data Room",
       },
       {
         q: "Come configuro il round di finanziamento?",
@@ -111,7 +166,7 @@ const sections = [
         a: "Quando condividi il link del tuo progetto, gli investitori possono esprimere il loro interesse compilando un form con nome, email, importo desiderato e una nota opzionale. Possono scegliere se mostrare il loro nome pubblicamente, restare anonimi o visibili solo al founder. Tu puoi monitorare tutti i commitment dalla Dashboard del progetto, con lo stato aggiornato (interessato, soft committed, confermato).",
       },
       {
-        q: "Come condivido il progetto con gli investitori?",
+        q: "Come condivido la Funding Room con gli investitori?",
         a: "Il progetto ha una pagina pubblica accessibile tramite un link univoco (/p/nome-progetto). Puoi condividere questo link via email, messaggi o social media. La pagina mostra tutte le informazioni del progetto, il countdown alla deadline, il progresso della raccolta e il pulsante per esprimere interesse.",
       },
       {
@@ -128,27 +183,27 @@ const sections = [
       },
       {
         q: "Posso aggiungere collaboratori al progetto?",
-        a: "Si, puoi invitare collaboratori al tuo progetto con accesso in sola lettura. I collaboratori possono visualizzare tutte le informazioni del progetto e i commitment, ma non possono modificare nulla.",
+        a: "Si, puoi invitare collaboratori al tuo progetto con accesso in sola lettura. I collaboratori possono visualizzare tutte le informazioni del progetto e i commitment, ma non possono modificare nulla. Inserisci l'email del collaboratore e ricevera un invito automatico.",
       },
       {
-        q: "Posso usare le Funding Room da dispositivi mobili?",
-        a: "No. Per ragioni di sicurezza e per garantire il corretto funzionamento di tutti i servizi, le Data Room e le Funding Room (Project Room) sono disponibili esclusivamente da browser desktop. L'accesso da smartphone e tablet non e supportato. Ti consigliamo di utilizzare un computer per gestire i tuoi progetti e le operazioni di fundraising.",
+        q: "Le Funding Room sono disponibili da mobile?",
+        a: "No. Per ragioni di sicurezza e per garantire il corretto funzionamento di tutti i servizi, le Funding Room e le M&A Room sono disponibili esclusivamente da browser desktop. L'accesso da smartphone e tablet non e supportato. Ti consigliamo di utilizzare un computer per gestire i tuoi progetti e le operazioni di fundraising.",
         mobileAlert: true,
       },
     ],
   },
   {
     id: "ma",
-    title: "Progetti M&A",
+    title: "M&A Room (Vendita Azienda)",
     icon: Handshake,
     items: [
       {
-        q: "Cos'e un Progetto M&A su FoolShare?",
-        a: "Un Progetto M&A (Mergers & Acquisitions) e uno spazio dedicato per vendere la tua startup o azienda in modo professionale e riservato. Puoi pubblicare un annuncio anonimo nel marketplace pubblico, gestire le proposte di acquisto e coordinare la due diligence con potenziali acquirenti, il tutto dalla stessa piattaforma.",
+        q: "Cos'e una M&A Room su FoolShare?",
+        a: "Una M&A Room (Mergers & Acquisitions) e uno spazio dedicato per vendere la tua startup o azienda in modo professionale e riservato. Puoi pubblicare un annuncio anonimo nel marketplace pubblico, gestire le proposte di acquisto e coordinare la due diligence con potenziali acquirenti, il tutto dalla stessa piattaforma.",
       },
       {
-        q: "Come creo un Progetto M&A?",
-        a: 'Dalla Dashboard, clicca il pulsante "M&A Project" per creare un nuovo progetto di vendita. Si aprira l\'editor dove puoi compilare tutte le informazioni dell\'azienda e i dettagli della vendita.',
+        q: "Come creo una M&A Room?",
+        a: 'Dalla Dashboard, clicca il pulsante "Crea M&A Room" per creare un nuovo progetto di vendita. Si aprira l\'editor dove puoi compilare tutte le informazioni dell\'azienda e i dettagli della vendita. Questa funzionalita e inclusa nel piano Premium.',
       },
       {
         q: "Quali informazioni devo inserire?",
@@ -156,7 +211,7 @@ const sections = [
       },
       {
         q: "Come funziona il marketplace anonimo?",
-        a: "Quando pubblichi un Progetto M&A, questo appare nella pagina 'Progetti in Vendita' in forma completamente anonima. I visitatori vedono solo la descrizione anonima, il settore, il prezzo richiesto e la quota in vendita. Il nome dell'azienda non viene mai mostrato nel marketplace pubblico. Solo chi riceve il link diretto al progetto puo vedere i dettagli completi.",
+        a: "Quando pubblichi una M&A Room, questa appare nella pagina 'Progetti in Vendita' in forma completamente anonima. I visitatori vedono solo la descrizione anonima, il settore, il prezzo richiesto e la quota in vendita. Il nome dell'azienda non viene mai mostrato nel marketplace pubblico. Solo chi riceve il link diretto al progetto puo vedere i dettagli completi.",
       },
       {
         q: "Come funzionano le proposte di acquisto?",
@@ -167,7 +222,7 @@ const sections = [
         a: "Nella tab Vendita del tuo progetto trovi la sezione 'Proposte di Acquisto' con tutte le offerte ricevute. Per ogni proposta puoi:\n\n\u2022 Accettare: l'acquirente riceve un'email automatica con la conferma e l'invito a contattarti per procedere\n\u2022 Rifiutare: la proposta viene archiviata\n\nPuoi vedere nome, email, importo offerto, data e eventuali note di ogni proposta.",
       },
       {
-        q: "Come condivido il mio Progetto M&A?",
+        q: "Come condivido la mia M&A Room?",
         a: "Il progetto ha una pagina pubblica con un link univoco. Puoi copiare il link dalla barra di condivisione in alto nella pagina di modifica, oppure usare il pulsante 'Preview' per visualizzare la pagina come la vedra un potenziale acquirente. Condividi il link via email, messaggi o social media.",
       },
       {
@@ -177,6 +232,42 @@ const sections = [
       {
         q: "Posso usare broker o procacciatori per la vendita?",
         a: "Si, nella tab Procacciatori puoi aggiungere broker con un codice referral personalizzato e una commissione percentuale sul prezzo di vendita. Il sistema traccia automaticamente le proposte arrivate tramite il link del broker e calcola la commissione corrispondente.",
+      },
+      {
+        q: "Le M&A Room sono disponibili da mobile?",
+        a: "No. Come per le Funding Room, le M&A Room sono disponibili esclusivamente da browser desktop per ragioni di sicurezza e funzionalita. Utilizza un computer per gestire le operazioni di vendita e acquisizione.",
+        mobileAlert: true,
+      },
+    ],
+  },
+  {
+    id: "voting",
+    title: "Voting Room",
+    icon: Vote,
+    items: [
+      {
+        q: "Cos'e una Voting Room?",
+        a: "Una Voting Room e uno spazio per creare votazioni e sondaggi condivisibili tramite link. Puoi raccogliere voti da chiunque abbia il link, senza richiedere la registrazione su FoolShare. E ideale per delibere assembleari, sondaggi interni, decisioni di team o qualsiasi situazione in cui serve raccogliere preferenze in modo ordinato.",
+      },
+      {
+        q: "Come creo una Voting Room?",
+        a: 'Dalla Dashboard, clicca il pulsante "Voting Room". Inserisci il titolo della votazione, una descrizione opzionale e configura il tipo di voto. Puoi scegliere tra voto Si/No oppure definire opzioni personalizzate (es. "Opzione A", "Opzione B", "Opzione C").',
+      },
+      {
+        q: "Quali tipi di voto sono disponibili?",
+        a: "FoolShare offre due tipi di votazione:\n\n\u2022 Si/No: il formato classico per approvazioni e delibere. Ogni partecipante vota Si o No.\n\u2022 Opzioni personalizzate: puoi definire fino a 10 opzioni tra cui scegliere. Ideale per sondaggi, elezioni o decisioni con piu alternative.\n\nIn entrambi i casi, ogni partecipante puo votare una sola volta, ma puo cambiare il proprio voto finche la votazione e aperta.",
+      },
+      {
+        q: "Come condivido una Voting Room?",
+        a: "Ogni Voting Room ha un link pubblico univoco. Copia il link dalla pagina della votazione e condividilo via email, chat o social media. I partecipanti possono votare direttamente dal link senza bisogno di registrarsi su FoolShare.",
+      },
+      {
+        q: "Come gestisco una votazione?",
+        a: "Dalla Dashboard della Voting Room puoi:\n\n\u2022 Visualizzare i risultati in tempo reale con conteggio e percentuali\n\u2022 Vedere chi ha votato e come (se hanno fornito il nome)\n\u2022 Chiudere la votazione per impedire nuovi voti\n\u2022 Riaprire una votazione chiusa se necessario\n\nI risultati sono sempre visibili al creatore della votazione.",
+      },
+      {
+        q: "I partecipanti devono registrarsi per votare?",
+        a: "No, i partecipanti non devono registrarsi su FoolShare per votare. Basta che inseriscano il loro nome e esprimano il voto. Ogni persona puo votare una sola volta per votazione e puo modificare il proprio voto finche la votazione resta aperta.",
       },
     ],
   },
@@ -194,35 +285,67 @@ const sections = [
         a: "No, FoolShare non accede, non utilizza e non condivide in alcun modo i contenuti dei tuoi documenti. La piattaforma si limita a fornire il servizio di archiviazione e condivisione sicura. I tuoi documenti rimangono di tua esclusiva proprieta.",
       },
       {
+        q: "Come funziona la protezione con password?",
+        a: "Quando imposti la visibilita 'Privata' su un documento o una Data Room, devi definire una password. Chiunque acceda al link dovra inserire la password corretta per visualizzare i contenuti. Le password sono criptate e non sono mai visibili in chiaro, nemmeno a te dopo averle impostate.",
+      },
+      {
+        q: "Come funziona la protezione con email autorizzate?",
+        a: "Con la visibilita 'Limitata', puoi specificare una lista di indirizzi email autorizzati ad accedere al documento o alla Data Room. Solo le persone con un account FoolShare associato a uno di quegli indirizzi potranno visualizzare i contenuti. Questo garantisce il massimo controllo su chi accede ai tuoi documenti.",
+      },
+      {
+        q: "Come funziona l'NDA con firma digitale?",
+        a: "La firma digitale dell'NDA avviene attraverso il nostro partner SignatureAPI, che garantisce il valore legale della firma elettronica. Il firmatario riceve l'NDA, lo firma digitalmente e il sistema registra la firma con data, ora e indirizzo IP per una completa tracciabilita. Puoi usare il template standard di FoolShare o caricare il tuo template PDF personalizzato.",
+      },
+      {
         q: "FoolShare rispetta il GDPR?",
         a: "Si, FoolShare rispetta pienamente il Regolamento (UE) 2016/679 (GDPR) e la normativa italiana vigente in materia di protezione dei dati personali. Puoi richiedere in qualsiasi momento l'accesso, la rettifica o la cancellazione dei tuoi dati personali.",
       },
       {
-        q: "Come funziona la firma digitale dell'NDA?",
-        a: "La firma digitale dell'NDA avviene attraverso il nostro partner SignatureAPI, che garantisce il valore legale della firma elettronica. Il firmatario riceve l'NDA, lo firma digitalmente e il sistema registra la firma con data, ora e indirizzo IP per una completa tracciabilita.",
+        q: "Dove vengono archiviati i miei documenti?",
+        a: "I documenti sono archiviati su infrastruttura cloud sicura con crittografia in transito e a riposo. I server sono situati in Europa per garantire la conformita al GDPR e alle normative europee sulla protezione dei dati.",
       },
     ],
   },
   {
-    id: "account",
-    title: "Account e Abbonamenti",
+    id: "piani",
+    title: "Piani e Abbonamenti",
     icon: CreditCard,
     items: [
       {
         q: "Quali piani offre FoolShare?",
-        a: "FoolShare offre due piani principali:\n\n\u2022 Free: tutte le funzionalita con 10 MB di storage.\n\u2022 Premium (49 EUR/mese): 100 MB di storage, documenti illimitati, analytics avanzate, Project Room e Fundraising OS.\n\nPer chi ha bisogno di piu spazio, sono disponibili add-on storage:\n\u2022 Storage Plus (99 EUR/mese): 250 MB di storage.\n\u2022 Storage Business (199 EUR/mese): 1 GB di storage.\n\nIl piano Premium include 7 giorni di prova gratuita senza carta di credito.",
+        a: "FoolShare offre due piani principali:\n\n\u2022 Free: tutte le funzionalita con 10 MB di storage. Ideale per provare la piattaforma e gestire pochi documenti.\n\u2022 Premium (49 EUR/mese): 100 MB di storage, documenti illimitati, analytics avanzate, Funding Room, M&A Room, Voting Room, branding personalizzato e tutte le funzionalita avanzate.\n\nEntrambi i piani includono la condivisione documenti, le Data Room, la protezione con NDA, la protezione con password e email autorizzate, e il tracciamento delle visualizzazioni.",
+      },
+      {
+        q: "Cosa include il piano Free?",
+        a: "Il piano Free include tutte le funzionalita di FoolShare con un limite di 10 MB di storage. Puoi caricare documenti, creare Data Room, condividere link protetti, richiedere NDA e tracciare le visualizzazioni. E il modo migliore per iniziare a conoscere la piattaforma senza alcun costo.",
+      },
+      {
+        q: "Cosa include il piano Premium?",
+        a: "Il piano Premium (49 EUR/mese) include tutto cio che e nel piano Free, piu:\n\n\u2022 100 MB di storage (10x rispetto al piano Free)\n\u2022 Funding Room: crea progetti di fundraising professionali\n\u2022 M&A Room: gestisci vendite e acquisizioni con marketplace anonimo\n\u2022 Voting Room: crea votazioni e sondaggi condivisibili\n\u2022 Analytics avanzate su documenti e progetti\n\u2022 Branding personalizzato (logo e colori)\n\u2022 NDA con firma digitale legalmente vincolante\n\u2022 Supporto prioritario",
+      },
+      {
+        q: "Sono disponibili add-on per aumentare lo storage?",
+        a: "Si, per gli utenti Premium che hanno bisogno di piu spazio sono disponibili due add-on storage:\n\n\u2022 Storage Plus (99 EUR/mese): aumenta lo storage a 250 MB. Ideale per team con molti documenti.\n\u2022 Storage Business (199 EUR/mese): aumenta lo storage a 1 GB. Ideale per aziende con grandi volumi di documenti.\n\nGli add-on storage sono disponibili dalla pagina 'Upgrade' nella Dashboard e richiedono un abbonamento Premium attivo.",
       },
       {
         q: "Come funziona la prova gratuita?",
-        a: "Puoi provare FoolShare gratuitamente per 7 giorni con accesso a tutte le funzionalita. Non e richiesta alcuna carta di credito. Al termine del periodo di prova, puoi scegliere il piano piu adatto alle tue esigenze o continuare con il piano Free.",
+        a: "Puoi provare il piano Premium gratuitamente per 7 giorni con accesso a tutte le funzionalita avanzate. Non e richiesta alcuna carta di credito. Al termine del periodo di prova, puoi scegliere se abbonarti al piano Premium o continuare con il piano Free senza perdere i tuoi documenti.",
+      },
+      {
+        q: "Cosa succede se supero il limite di storage?",
+        a: "Se raggiungi il limite di storage del tuo piano, non potrai caricare nuovi documenti finche non liberi spazio eliminando documenti esistenti o passi a un piano con piu storage. I documenti gia caricati restano accessibili e condivisibili normalmente. La Dashboard mostra sempre lo stato attuale del tuo storage con una barra di progresso.",
       },
       {
         q: "Come posso cancellare il mio abbonamento?",
-        a: "Puoi cancellare il tuo abbonamento in qualsiasi momento dalle Impostazioni del tuo account. L'abbonamento restera attivo fino alla scadenza del periodo gia pagato.",
+        a: "Puoi cancellare il tuo abbonamento in qualsiasi momento dalle Impostazioni del tuo account. L'abbonamento restera attivo fino alla scadenza del periodo gia pagato. Dopo la cancellazione, il tuo account tornera al piano Free e i documenti oltre il limite di 10 MB non potranno essere modificati ma resteranno accessibili.",
       },
       {
-        q: 'Come contatto il supporto?',
-        a: 'Puoi contattarci tramite la pagina "Contattaci" o scrivendo direttamente a info@foolshare.com. Il nostro team risponde entro 24 ore lavorative.',
+        q: "Quali metodi di pagamento sono accettati?",
+        a: "FoolShare accetta pagamenti tramite carta di credito e carta di debito (Visa, Mastercard, American Express) attraverso Stripe, il sistema di pagamento piu sicuro al mondo. Tutte le transazioni sono protette da crittografia SSL e non conserviamo mai i dati della tua carta sui nostri server.",
+      },
+      {
+        q: "Come contatto il supporto?",
+        a: 'Puoi contattarci tramite la pagina "Contattaci" o scrivendo direttamente a info@foolshare.com. Il nostro team risponde entro 24 ore lavorative. Gli utenti Premium hanno accesso al supporto prioritario.',
       },
     ],
   },
@@ -230,11 +353,11 @@ const sections = [
 
 export default function FaqPage() {
   usePageMeta(
-    "FAQ | FoolShare",
-    "Domande frequenti su FoolShare: documenti, data room, fundraising, sicurezza e abbonamenti."
+    "Guida e FAQ | FoolShare",
+    "Guida completa a FoolShare: documenti, data room, fundraising, M&A, voting, sicurezza, piani e abbonamenti."
   );
 
-  const [activeSection, setActiveSection] = useState("documenti");
+  const [activeSection, setActiveSection] = useState("piattaforma");
 
   useEffect(() => {
     const handleScroll = () => {
@@ -287,11 +410,12 @@ export default function FaqPage() {
               className="text-3xl sm:text-4xl font-bold tracking-tight"
               data-testid="text-faq-title"
             >
-              Domande Frequenti
+              Guida e FAQ
             </h1>
-            <p className="text-muted-foreground max-w-lg mx-auto">
-              Trova le risposte alle domande piu comuni su FoolShare, dalle
-              funzionalita di base alle opzioni avanzate.
+            <p className="text-muted-foreground max-w-xl mx-auto">
+              La guida completa a FoolShare. Scopri come utilizzare tutte le
+              funzionalita della piattaforma, dalla condivisione documenti al
+              fundraising, dalle M&A Room alle Voting Room.
             </p>
           </div>
 
@@ -364,7 +488,7 @@ export default function FaqPage() {
                             {item.q}
                           </AccordionTrigger>
                           <AccordionContent>
-                            {(item as any).mobileAlert ? (
+                            {item.mobileAlert ? (
                               <Alert className="border-orange-500/30 bg-orange-500/5" data-testid={`faq-content-${section.id}-${idx}`}>
                                 <Monitor className="h-4 w-4 text-orange-500" />
                                 <AlertDescription className="text-muted-foreground leading-relaxed whitespace-pre-line">
