@@ -2,6 +2,12 @@ import { useState, useEffect, useRef } from "react";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
 import {
@@ -23,6 +29,7 @@ import {
   FolderLock,
   Handshake,
   Vote,
+  ChevronDown,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation, Link } from "wouter";
@@ -139,6 +146,29 @@ export default function LandingPage() {
               >
                 Prezzi
               </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="default" size="sm" className="text-[13px] font-semibold gap-1.5" data-testid="nav-progetti-pubblicati">
+                    <Rocket className="w-3.5 h-3.5" />
+                    Progetti pubblicati
+                    <ChevronDown className="w-3 h-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href="/progetti" className="cursor-pointer" data-testid="nav-progetti-funding">
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      Progetti Funding
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/ma-marketplace" className="cursor-pointer" data-testid="nav-progetti-vendita">
+                      <Handshake className="w-4 h-4 mr-2" />
+                      Progetti in Vendita
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Link href="/faq" className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors" data-testid="nav-faq">
                 FAQ
               </Link>
@@ -185,6 +215,17 @@ export default function LandingPage() {
               <button onClick={() => { scrollToSection("funzionalita"); setMobileMenuOpen(false); }} className="text-sm py-2.5 text-left text-muted-foreground" data-testid="mobile-nav-funzionalita">Funzionalità</button>
               <button onClick={() => { scrollToSection("sicurezza"); setMobileMenuOpen(false); }} className="text-sm py-2.5 text-left text-muted-foreground" data-testid="mobile-nav-sicurezza">Sicurezza</button>
               <button onClick={() => { scrollToSection("prezzi"); setMobileMenuOpen(false); }} className="text-sm py-2.5 text-left text-muted-foreground" data-testid="mobile-nav-prezzi">Prezzi</button>
+              <div className="py-2">
+                <p className="text-xs font-semibold text-foreground mb-1.5">Progetti pubblicati</p>
+                <Link href="/progetti" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-sm py-2 pl-3 text-muted-foreground" data-testid="mobile-nav-progetti-funding">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  Progetti Funding
+                </Link>
+                <Link href="/ma-marketplace" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-sm py-2 pl-3 text-muted-foreground" data-testid="mobile-nav-progetti-vendita">
+                  <Handshake className="w-3.5 h-3.5" />
+                  Progetti in Vendita
+                </Link>
+              </div>
               <Link href="/faq" onClick={() => setMobileMenuOpen(false)} className="text-sm py-2.5 text-muted-foreground" data-testid="mobile-nav-faq">FAQ</Link>
             </div>
           </div>
