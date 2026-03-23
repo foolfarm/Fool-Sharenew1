@@ -748,6 +748,9 @@ export default function DashboardPage() {
       case "downloadCount":
         comparison = (a.downloadCount || 0) - (b.downloadCount || 0);
         break;
+      case "fileSize":
+        comparison = (a.fileSize || 0) - (b.fileSize || 0);
+        break;
       case "isFavorite":
         comparison = (a.isFavorite ? 1 : 0) - (b.isFavorite ? 1 : 0);
         break;
@@ -1982,6 +1985,16 @@ export default function DashboardPage() {
                             <SortIcon column="createdAt" />
                           </button>
                         </TableHead>
+                        <TableHead className="w-24 text-center">
+                          <button
+                            className="flex items-center justify-center text-xs font-medium hover:text-foreground transition-colors w-full"
+                            onClick={() => handleSort("fileSize")}
+                            data-testid="sort-size"
+                          >
+                            Dimensione
+                            <SortIcon column="fileSize" />
+                          </button>
+                        </TableHead>
                         <TableHead className="w-20 text-center">
                           <button
                             className="flex items-center justify-center text-xs font-medium hover:text-foreground transition-colors w-full"
@@ -2071,6 +2084,9 @@ export default function DashboardPage() {
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {formatDate(doc.createdAt)}
+                          </TableCell>
+                          <TableCell className="text-center text-sm text-muted-foreground">
+                            {formatBytes(doc.fileSize)}
                           </TableCell>
                           <TableCell className="text-center text-sm text-muted-foreground">
                             {doc.viewCount}
