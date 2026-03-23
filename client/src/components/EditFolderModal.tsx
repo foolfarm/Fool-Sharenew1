@@ -95,10 +95,10 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
         allowCopying,
         allowEmbedding,
         requiresNda,
-        requiresSignature,
+        requiresSignature: false,
         ndaText: requiresNda ? ndaText : null,
-        ndaDocumentPath: requiresSignature ? ndaDocumentPath : null,
-        signatureFields: requiresSignature && ndaDocumentPath && sigFields.length > 0 ? JSON.stringify(sigFields) : null,
+        ndaDocumentPath: null,
+        signatureFields: null,
       });
     },
     onSuccess: () => {
@@ -354,23 +354,22 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
               />
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between opacity-50">
               <div>
-                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma NDA</Label>
+                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma elettronica <span className="text-[10px] ml-1 text-muted-foreground">(Coming soon)</span></Label>
                 <p className="text-xs text-muted-foreground">Firma elettronica legalmente valida tramite SignatureAPI</p>
               </div>
               <Switch
                 id="requires-signature"
-                checked={requiresSignature}
-                onCheckedChange={setRequiresSignature}
-                disabled={!requiresNda}
+                checked={false}
+                disabled
                 data-testid="switch-requires-signature"
               />
             </div>
 
             {requiresSignature && (
-              <div className="p-3 border rounded-lg space-y-3">
-                <Label>Documento NDA (PDF)</Label>
+              <div className="p-3 border rounded-lg space-y-3 opacity-50 pointer-events-none">
+                <Label>Documento NDA (PDF) <span className="text-[10px] ml-1 text-muted-foreground">(Coming soon)</span></Label>
                 <p className="text-xs text-muted-foreground">
                   Carica il tuo documento NDA in formato PDF. Aggiungi il testo [[signer_signature]] nel PDF dove vuoi che appaia la firma.
                 </p>

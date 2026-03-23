@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { FoolShareLogo } from "@/components/FoolShareLogo";
-import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText, ZoomIn, ZoomOut, Maximize, Minimize, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { FileText, Download, ArrowLeft, Copy, Eye, Shield, Lock, Mail, PenTool, LogIn, UserPlus, ShieldX, Send, CheckCircle, Info, ScrollText, ZoomIn, ZoomOut, Maximize, Minimize, ChevronLeft, ChevronRight, X, Printer } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { SignatureModal } from "@/components/SignatureModal";
@@ -753,24 +753,34 @@ export default function DocumentViewPage() {
   };
 
   useEffect(() => {
-    if (!document?.allowCopying) {
+    if (document && !document.allowCopying) {
       const handleContextMenu = (e: MouseEvent) => e.preventDefault();
       const handleCopyKeyDown = (e: KeyboardEvent) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "c") {
           e.preventDefault();
         }
       };
+      const handleSelectStart = (e: Event) => e.preventDefault();
+      const handleDragStart = (e: Event) => e.preventDefault();
+      const style = window.document.createElement("style");
+      style.textContent = "body { user-select: none !important; -webkit-user-select: none !important; }";
+      window.document.head.appendChild(style);
       window.addEventListener("contextmenu", handleContextMenu);
       window.addEventListener("keydown", handleCopyKeyDown);
+      window.addEventListener("selectstart", handleSelectStart);
+      window.addEventListener("dragstart", handleDragStart);
       return () => {
         window.removeEventListener("contextmenu", handleContextMenu);
         window.removeEventListener("keydown", handleCopyKeyDown);
+        window.removeEventListener("selectstart", handleSelectStart);
+        window.removeEventListener("dragstart", handleDragStart);
+        if (style.parentNode) style.parentNode.removeChild(style);
       };
     }
   }, [document?.allowCopying]);
 
   useEffect(() => {
-    if (!document?.allowPrint) {
+    if (document && !document.allowPrint) {
       const handlePrintKeyDown = (e: KeyboardEvent) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "p") {
           e.preventDefault();
@@ -1548,6 +1558,11 @@ Se non accetti integralmente questi termini, ti invitiamo a non procedere.`}
               >
                 <Copy className="w-4 h-4" />
               </Button>
+              {document.allowPrint && (
+                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handlePrint} data-testid="button-print">
+                  <Printer className="w-4 h-4" />
+                </Button>
+              )}
               {document.allowDownload && (
                 <Button size="sm" onClick={handleDownload} data-testid="button-download">
                   <Download className="w-4 h-4 mr-1" />

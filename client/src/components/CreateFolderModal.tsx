@@ -63,7 +63,7 @@ export function CreateFolderModal({ open, onOpenChange, parentFolderId }: Create
         allowCopying,
         allowEmbedding,
         requiresNda,
-        requiresSignature,
+        requiresSignature: false,
         ndaText: requiresNda ? ndaText : null,
       });
     },
@@ -276,16 +276,15 @@ export function CreateFolderModal({ open, onOpenChange, parentFolderId }: Create
               />
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between opacity-50">
               <div>
-                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma NDA</Label>
+                <Label htmlFor="requires-signature" className="cursor-pointer">Richiedi firma elettronica <span className="text-[10px] ml-1 text-muted-foreground">(Coming soon)</span></Label>
                 <p className="text-xs text-muted-foreground">Firma elettronica legalmente valida tramite SignatureAPI</p>
               </div>
               <Switch
                 id="requires-signature"
-                checked={requiresSignature}
-                onCheckedChange={setRequiresSignature}
-                disabled={!requiresNda}
+                checked={false}
+                disabled
                 data-testid="switch-requires-signature"
               />
             </div>

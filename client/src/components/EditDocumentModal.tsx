@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -258,10 +258,10 @@ export function EditDocumentModal({
   };
 
   const handleSubmit = (data: UpdateDocumentData) => {
-    if (!data.requiresSignature || !data.ndaDocumentPath) {
-      data.signatureFields = null;
-      data.ndaTemplateFields = null;
-    }
+    data.requiresSignature = false;
+    data.signatureFields = null;
+    data.ndaTemplateFields = null;
+    data.ndaDocumentPath = null;
     onSave(data);
   };
 
@@ -503,20 +503,17 @@ export function EditDocumentModal({
               control={form.control}
               name="requiresSignature"
               render={({ field }) => (
-                <FormItem className="flex items-center justify-between p-3 border rounded-lg">
+                <FormItem className="flex items-center justify-between p-3 border rounded-lg opacity-50">
                   <div>
-                    <FormLabel className="text-base">Richiedi firma NDA</FormLabel>
+                    <FormLabel className="text-base">Richiedi firma NDA <Badge variant="outline" className="ml-2 text-[10px]">Coming soon</Badge></FormLabel>
                     <FormDescription className="text-xs">
                       Firma elettronica legalmente valida tramite SignatureAPI
                     </FormDescription>
                   </div>
                   <FormControl>
                     <Switch
-                      checked={field.value}
-                      onCheckedChange={(checked) => {
-                        field.onChange(checked);
-                        if (checked) form.setValue("requiresNda", false);
-                      }}
+                      checked={false}
+                      disabled
                       data-testid="switch-requires-signature"
                     />
                   </FormControl>
@@ -525,8 +522,8 @@ export function EditDocumentModal({
             />
 
             {requiresSignature && (
-              <div className="p-3 border rounded-lg space-y-3">
-                <Label>Documento NDA personalizzato (opzionale)</Label>
+              <div className="p-3 border rounded-lg space-y-3 opacity-50 pointer-events-none">
+                <Label>Documento NDA personalizzato (opzionale) <Badge variant="outline" className="ml-2 text-[10px]">Coming soon</Badge></Label>
                 <p className="text-xs text-muted-foreground">
                   Se non carichi un documento, verrà utilizzato il template NDA standard bilingue (IT/EN) con i dati della tua azienda compilati automaticamente dalle impostazioni del profilo. Puoi caricare un tuo PDF personalizzato con il testo [[signer_signature]] dove vuoi che appaia la firma.
                 </p>
