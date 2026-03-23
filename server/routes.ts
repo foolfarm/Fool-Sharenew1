@@ -1660,7 +1660,7 @@ export async function registerRoutes(
       const responseData = {
         ...docWithoutPassword,
         visibility: effectiveSettings.visibility,
-        allowDownload: effectiveSettings.allowDownload,
+        allowDownload: effectiveSettings.visibility === "link_only" ? true : effectiveSettings.allowDownload,
         allowPrint: effectiveSettings.allowPrint,
         allowIndexing: effectiveSettings.allowIndexing,
         allowCopying: effectiveSettings.allowCopying,

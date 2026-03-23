@@ -27,7 +27,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Core Features
 - **Document Management**: CRUD operations for documents, supporting various file types with automatic PDF conversion.
-- **Sharing & Access Control**: Shareable links, public/private visibility, NDA enforcement with time-limited tokens, password/email access tokens.
+- **Sharing & Access Control**: Shareable links, public/private/link_only visibility, NDA enforcement with time-limited tokens, password/email access tokens. Link Only mode allows download-only sharing (no document preview).
 - **Electronic Signatures**: Integration with SignatureAPI for legally binding MNDAs, supporting standard templates, custom PDF uploads with auto-detection of signature fields, and template field filling.
 - **Project Rooms (Fundraising OS)**: A feature combining secure document sharing with soft commitment tracking for startup fundraising, including founder-defined project details, investor commitment tracking, and analytics.
 - **Analytics**: Tracking of document views, downloads, and user interactions.
