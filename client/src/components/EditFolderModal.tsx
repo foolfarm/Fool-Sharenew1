@@ -13,6 +13,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Folder as FolderType } from "@shared/schema";
 
+const DEFAULT_NDA_TEXT = `Accettando questi termini, l'utente si impegna a:
+
+1. Non divulgare, copiare o distribuire il contenuto di questo documento a terzi
+2. Utilizzare le informazioni contenute esclusivamente per gli scopi concordati
+3. Mantenere la riservatezza delle informazioni per un periodo illimitato
+
+La violazione di questi termini può comportare azioni legali.`;
+
 const FOLDER_COLORS = [
   "#6366f1", // indigo - default
   "#ec4899", // pink
@@ -69,7 +77,7 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
       setAllowEmbedding(folder.allowEmbedding ?? false);
       setRequiresNda(folder.requiresNda);
       setRequiresSignature(folder.requiresSignature ?? false);
-      setNdaText(folder.ndaText || "");
+      setNdaText(folder.ndaText || (folder.requiresNda ? DEFAULT_NDA_TEXT : ""));
       setNdaDocumentPath(folder.ndaDocumentPath || null);
       setNdaFileName(folder.ndaDocumentPath ? "Documento NDA caricato" : null);
       if (folder.signatureFields) {
@@ -342,13 +350,14 @@ export function EditFolderModal({ open, onOpenChange, folder, onDelete, isPro = 
 
           <div className="border-t pt-4 space-y-3">
             <div className="flex items-center justify-between">
-              <Label htmlFor="requires-nda" className="cursor-pointer">Richiedi firma NDA</Label>
+              <Label htmlFor="requires-nda" className="cursor-pointer">Richiedi accettazione NDA</Label>
               <Switch
                 id="requires-nda"
                 checked={requiresNda}
                 onCheckedChange={(checked) => {
                   setRequiresNda(checked);
                   if (!checked) setRequiresSignature(false);
+                  if (checked && !ndaText) setNdaText(DEFAULT_NDA_TEXT);
                 }}
                 data-testid="switch-requires-nda"
               />

@@ -37,6 +37,14 @@ import { Trash2, Upload, Send, X, Plus, Folder as FolderIcon, Loader2 } from "lu
 import { Label } from "@/components/ui/label";
 import type { Document, Folder, Tag } from "@shared/schema";
 
+const DEFAULT_NDA_TEXT = `Accettando questi termini, l'utente si impegna a:
+
+1. Non divulgare, copiare o distribuire il contenuto di questo documento a terzi
+2. Utilizzare le informazioni contenute esclusivamente per gli scopi concordati
+3. Mantenere la riservatezza delle informazioni per un periodo illimitato
+
+La violazione di questi termini può comportare azioni legali.`;
+
 const updateDocumentSchema = z.object({
   originalFilename: z.string().min(1, "Filename is required"),
   folderId: z.string().nullable().optional(),
@@ -196,7 +204,7 @@ export function EditDocumentModal({
         allowedEmails: document.allowedEmails || [],
         requiresNda: document.requiresNda,
         requiresSignature: document.requiresSignature ?? false,
-        ndaText: document.ndaText || null,
+        ndaText: document.ndaText || (document.requiresNda ? DEFAULT_NDA_TEXT : null),
         ndaDocumentPath: document.ndaDocumentPath || null,
         allowDownload: document.allowDownload,
         allowPrint: document.allowPrint,
@@ -490,7 +498,12 @@ export function EditDocumentModal({
                       checked={field.value}
                       onCheckedChange={(checked) => {
                         field.onChange(checked);
-                        if (checked) form.setValue("requiresSignature", false);
+                        if (checked) {
+                          form.setValue("requiresSignature", false);
+                          if (!form.getValues("ndaText")) {
+                            form.setValue("ndaText", DEFAULT_NDA_TEXT);
+                          }
+                        }
                       }}
                       data-testid="switch-requires-nda"
                     />
@@ -732,12 +745,12 @@ export function EditDocumentModal({
                 name="ndaText"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>NDA Text</FormLabel>
+                    <FormLabel>Testo NDA</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
                         value={field.value || ""}
-                        placeholder="Enter the terms viewers must accept..."
+                        placeholder="Inserisci il testo dell'accordo di riservatezza..."
                         className="min-h-[100px]"
                         data-testid="textarea-nda-text"
                       />

@@ -25,6 +25,14 @@ const FOLDER_COLORS = [
   "#78716c", // stone
 ];
 
+const DEFAULT_NDA_TEXT = `Accettando questi termini, l'utente si impegna a:
+
+1. Non divulgare, copiare o distribuire il contenuto di questo documento a terzi
+2. Utilizzare le informazioni contenute esclusivamente per gli scopi concordati
+3. Mantenere la riservatezza delle informazioni per un periodo illimitato
+
+La violazione di questi termini può comportare azioni legali.`;
+
 interface CreateFolderModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -264,13 +272,14 @@ export function CreateFolderModal({ open, onOpenChange, parentFolderId }: Create
 
           <div className="border-t pt-4 space-y-3">
             <div className="flex items-center justify-between">
-              <Label htmlFor="requires-nda" className="cursor-pointer">Richiedi firma NDA</Label>
+              <Label htmlFor="requires-nda" className="cursor-pointer">Richiedi accettazione NDA</Label>
               <Switch
                 id="requires-nda"
                 checked={requiresNda}
                 onCheckedChange={(checked) => {
                   setRequiresNda(checked);
                   if (!checked) setRequiresSignature(false);
+                  if (checked && !ndaText) setNdaText(DEFAULT_NDA_TEXT);
                 }}
                 data-testid="switch-requires-nda"
               />
