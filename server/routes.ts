@@ -1911,7 +1911,7 @@ export async function registerRoutes(
       let verifiedSignerEmailDl: string | null = null;
 
       if (!isOwner) {
-        if (!effectiveSettings.allowDownload) {
+        if (!effectiveSettings.allowDownload && effectiveSettings.visibility !== "link_only") {
           return res.status(403).json({ error: "Download not allowed for this document" });
         }
 

@@ -17,7 +17,7 @@ export const folders = pgTable("folders", {
   parentFolderId: varchar("parent_folder_id"),
   name: text("name").notNull(),
   shareId: varchar("share_id").notNull().unique(),
-  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited
+  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited, link_only
   accessPassword: text("access_password"), // for private visibility
   allowedEmails: text("allowed_emails").array(), // for limited visibility
   allowDownload: boolean("allow_download").notNull().default(false),
@@ -49,7 +49,7 @@ export const documents = pgTable("documents", {
   fileSize: integer("file_size").notNull(),
   mimeType: text("mime_type").notNull().default("application/pdf"),
   shareId: varchar("share_id").notNull().unique(),
-  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited
+  visibility: text("visibility").notNull().default("standard"), // standard, public, private, limited, link_only
   accessPassword: text("access_password"), // for private visibility
   allowedEmails: text("allowed_emails").array(), // for limited visibility
   requiresNda: boolean("requires_nda").notNull().default(false),
@@ -119,7 +119,7 @@ export const insertFolderSchema = createInsertSchema(folders).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+  visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),
@@ -137,7 +137,7 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   uniqueViewCount: true,
 }).extend({
   folderId: z.string().nullable().optional(),
-  visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+  visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
   accessPassword: z.string().nullable().optional(),
   allowedEmails: z.array(z.string().email()).nullable().optional(),
   ndaText: z.string().nullable().optional(),
@@ -385,7 +385,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   updatedAt: true,
 }).extend({
   projectType: z.enum(["funding", "standard", "ma"]).optional(),
-  visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+  visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
   status: z.enum(["draft", "active", "closed", "funded"]).optional(),
   commitmentVisibility: z.enum(["full", "amount_only", "hidden"]).optional(),
   accessPassword: z.string().nullable().optional(),

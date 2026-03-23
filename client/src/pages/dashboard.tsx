@@ -143,6 +143,13 @@ function VisibilityBadge({ visibility }: { visibility: string | null }) {
       </Badge>
     );
   }
+  if (visibility === "link_only") {
+    return (
+      <Badge variant="secondary" className="bg-purple-500/15 text-purple-600 dark:text-purple-400">
+        Link Only
+      </Badge>
+    );
+  }
   if (visibility === "limited") {
     return (
       <Badge variant="secondary" className="bg-blue-500/15 text-blue-600 dark:text-blue-400">
@@ -1396,6 +1403,7 @@ export default function DashboardPage() {
                 <SelectItem value="all">Tutti</SelectItem>
                 <SelectItem value="standard">Standard</SelectItem>
                 <SelectItem value="public">Public</SelectItem>
+                <SelectItem value="link_only">Link Only</SelectItem>
                 <SelectItem value="private">Private</SelectItem>
                 <SelectItem value="limited">Limited</SelectItem>
               </SelectContent>
@@ -1897,6 +1905,9 @@ export default function DashboardPage() {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { visibility: "standard" } })} data-testid="bulk-visibility-standard">
                       Standard
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { visibility: "link_only" } })} data-testid="bulk-visibility-link-only">
+                      Link Only
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), update: { visibility: "private" } })} data-testid="bulk-visibility-private">
                       Private

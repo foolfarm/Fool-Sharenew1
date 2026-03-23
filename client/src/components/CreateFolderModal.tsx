@@ -43,7 +43,7 @@ export function CreateFolderModal({ open, onOpenChange, parentFolderId }: Create
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [color, setColor] = useState("#6366f1");
-  const [visibility, setVisibility] = useState<"standard" | "public" | "private" | "limited">("standard");
+  const [visibility, setVisibility] = useState<"standard" | "public" | "private" | "limited" | "link_only">("standard");
   const [accessPassword, setAccessPassword] = useState("");
   const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
   const [emailInput, setEmailInput] = useState("");
@@ -165,6 +165,7 @@ export function CreateFolderModal({ open, onOpenChange, parentFolderId }: Create
               <SelectContent>
                 <SelectItem value="standard">Standard - Richiede registrazione (Sicurezza Base)</SelectItem>
                 <SelectItem value="public">Public - Chiunque con il link (Meno Sicuro)</SelectItem>
+                <SelectItem value="link_only">Link Only - Solo download, no visualizzazione</SelectItem>
                 <SelectItem value="private">Private - Protetto da password (Sicurezza Media)</SelectItem>
                 <SelectItem value="limited">Limited - Solo email specifiche (Massima Sicurezza)</SelectItem>
               </SelectContent>

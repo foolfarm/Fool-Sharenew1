@@ -25,6 +25,14 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url
 ).href;
 
+function formatFileSize(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
 function FieldInput({
   field,
   value,
@@ -847,6 +855,39 @@ export default function DocumentViewPage() {
   }
 
   const isOwner = isOwnerPreview && user && document.userId === user.id;
+
+  // Show download-only page for link_only visibility
+  if (document.visibility === "link_only" && !isOwner) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur-sm">
+          <div className="max-w-5xl mx-auto px-6">
+            <div className="flex items-center justify-between h-14 gap-4">
+              <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
+            </div>
+          </div>
+        </header>
+        <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
+          <div className="w-full max-w-md text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+              <Download className="w-7 h-7 text-primary" />
+            </div>
+            <h1 className="text-2xl font-semibold mb-2" data-testid="text-link-only-title">{document.title}</h1>
+            <p className="text-muted-foreground leading-relaxed mb-6" data-testid="text-link-only-description">
+              Questo documento è disponibile solo per il download.
+            </p>
+            <p className="text-sm text-muted-foreground mb-6">
+              {document.originalFilename} &middot; {formatFileSize(document.fileSize)}
+            </p>
+            <Button size="lg" onClick={handleDownload} className="w-full" data-testid="button-link-only-download">
+              <Download className="w-5 h-5 mr-2" />
+              Scarica documento
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   // Show auth gate for standard visibility (requires registration)
   if ((document as any).requiresAuth && document.visibility === "standard" && !isAuthenticated) {
