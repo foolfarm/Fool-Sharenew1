@@ -65,6 +65,14 @@ Preferred communication style: Simple, everyday language.
 - **SignatureAPI**: For electronic signatures (MNDA).
 - **SendGrid**: For sending commitment confirmation emails.
 
+### Caching
+- **In-Memory Cache** (`server/cache.ts`): Server-side cache for public API responses. TTL-based with automatic cleanup every 60s. Cache invalidation on data mutations.
+  - Public project listings (`/api/project-rooms/public`, `/api/project-rooms/ma/public`): 2-minute TTL
+  - Shared document metadata (`/api/documents/share/:shareId`): 1-minute TTL
+  - Cache is invalidated on project room PATCH/DELETE, document PATCH/DELETE, and commitment creation
+  - `X-Cache` response header indicates HIT/MISS for debugging
+- **showInMarketplace**: Boolean field on `projectRooms` and `votingRooms` tables (default true). Controls visibility on public `/progetti` and `/ma-marketplace` pages. Toggle available in project room settings dialog and voting room detail dialog.
+
 ### Security
 - **Helmet**: HTTP security headers (CSP, HSTS, X-Frame-Options DENY, noSniff, Referrer-Policy).
 - **CSRF Protection**: Double-submit cookie pattern with `x-csrf-token` header validation on all mutating `/api` routes, plus Origin header verification. Frontend automatically injects token via global fetch interceptor. Exempts Stripe webhooks and Apple callbacks.

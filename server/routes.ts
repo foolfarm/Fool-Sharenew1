@@ -18,6 +18,7 @@ import { extractTextFromPdf } from "./pdf-text-extractor";
 import OpenAI from "openai";
 import { objectStorageClient } from "./replit_integrations/object_storage/objectStorage";
 import { db } from "./db";
+import { cache, CACHE_TTL, CACHE_KEYS } from "./cache";
 import { eq, and, gt, desc, isNull, isNotNull, inArray, sql } from "drizzle-orm";
 import { users } from "@shared/models/auth";
 import { documents, folders, projectRooms, projectBookmarks, votingRooms, votes } from "@shared/schema";
@@ -713,6 +714,7 @@ export async function registerRoutes(
         }
       }
 
+      if (doc.shareId) cache.invalidate(CACHE_KEYS.sharedDocument(doc.shareId));
       res.json(normalizeDocumentResponse(updated));
     } catch (error) {
       console.error("Error updating document:", error);
@@ -853,6 +855,7 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Forbidden" });
       }
 
+      if (doc.shareId) cache.invalidate(CACHE_KEYS.sharedDocument(doc.shareId));
       await storage.deleteDocument(req.params.id);
       res.status(204).send();
     } catch (error) {
@@ -1617,16 +1620,18 @@ export async function registerRoutes(
 
   app.get("/api/documents/share/:shareId", async (req, res) => {
     try {
+      const cacheKey = CACHE_KEYS.sharedDocument(req.params.shareId);
+      const isAuthed = !!(req as any).user;
+
       const doc = await storage.getDocumentByShareId(req.params.shareId);
 
       if (!doc) {
         return res.status(404).json({ error: "Document not found" });
       }
 
-      // Get effective settings (from folder if applicable)
       const effectiveSettings = await getEffectiveSettings(doc);
 
-      if (effectiveSettings.visibility === "standard" && !req.user) {
+      if (effectiveSettings.visibility === "standard" && !isAuthed) {
         return res.json({
           id: doc.id,
           title: doc.title,
@@ -1634,6 +1639,13 @@ export async function registerRoutes(
           visibility: effectiveSettings.visibility,
           requiresAuth: true,
         });
+      }
+
+      const cached = cache.get<any>(cacheKey);
+      if (cached) {
+        res.setHeader("X-Cache", "HIT");
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        return res.json(cached);
       }
 
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -1645,7 +1657,7 @@ export async function registerRoutes(
         res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
       }
       const { accessPassword: _ap, ...docWithoutPassword } = doc;
-      res.json({
+      const responseData = {
         ...docWithoutPassword,
         visibility: effectiveSettings.visibility,
         allowDownload: effectiveSettings.allowDownload,
@@ -1658,7 +1670,10 @@ export async function registerRoutes(
         ndaText: effectiveSettings.ndaText,
         ndaTemplateFields: (doc as any).ndaTemplateFields || (effectiveSettings as any).ndaTemplateFields || null,
         useStandardTemplate: effectiveSettings.requiresSignature && !effectiveSettings.ndaDocumentPath,
-      });
+      };
+      cache.set(cacheKey, responseData, CACHE_TTL.SHARED_DOCUMENT);
+      res.setHeader("X-Cache", "MISS");
+      res.json(responseData);
     } catch (error) {
       console.error("Error fetching shared document:", error);
       res.status(500).json({ error: "Failed to fetch document" });
@@ -3620,6 +3635,12 @@ export async function registerRoutes(
 
   app.get("/api/project-rooms/public", async (_req, res) => {
     try {
+      const cached = cache.get<any[]>(CACHE_KEYS.PUBLIC_PROJECTS);
+      if (cached) {
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+
       await ensureDemoProjectsExist();
       const rooms = await storage.getPublicActiveProjectRooms();
       const commitmentsByRoom = await Promise.all(
@@ -3648,6 +3669,8 @@ export async function registerRoutes(
           };
         })
       );
+      cache.set(CACHE_KEYS.PUBLIC_PROJECTS, commitmentsByRoom, CACHE_TTL.PUBLIC_PROJECTS);
+      res.setHeader("X-Cache", "MISS");
       res.json(commitmentsByRoom);
     } catch (error) {
       console.error("Error fetching public project rooms:", error);
@@ -3657,6 +3680,12 @@ export async function registerRoutes(
 
   app.get("/api/project-rooms/ma/public", async (_req, res) => {
     try {
+      const cached = cache.get<any[]>(CACHE_KEYS.PUBLIC_MA);
+      if (cached) {
+        res.setHeader("X-Cache", "HIT");
+        return res.json(cached);
+      }
+
       await ensureDemoMaProjectsExist();
       const rooms = await storage.getPublicActiveMaRooms();
       const result = rooms.map((room) => ({
@@ -3677,6 +3706,8 @@ export async function registerRoutes(
         createdAt: room.createdAt,
         status: room.status,
       }));
+      cache.set(CACHE_KEYS.PUBLIC_MA, result, CACHE_TTL.PUBLIC_MA);
+      res.setHeader("X-Cache", "MISS");
       res.json(result);
     } catch (error) {
       console.error("Error fetching public M&A rooms:", error);
@@ -4212,6 +4243,9 @@ export async function registerRoutes(
 
       await hashAccessPasswordIfPresent(updateData);
       const updated = await storage.updateProjectRoom(req.params.id, updateData);
+      cache.invalidate(CACHE_KEYS.PUBLIC_PROJECTS);
+      cache.invalidate(CACHE_KEYS.PUBLIC_MA);
+      if (room.shareId) cache.invalidate(CACHE_KEYS.projectRoomShare(room.shareId));
       res.json(stripAccessPassword(updated || {}));
     } catch (error) {
       console.error("Error updating project room:", error);
@@ -4227,6 +4261,9 @@ export async function registerRoutes(
       if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
 
       await storage.deleteProjectRoom(req.params.id);
+      cache.invalidate(CACHE_KEYS.PUBLIC_PROJECTS);
+      cache.invalidate(CACHE_KEYS.PUBLIC_MA);
+      if (room.shareId) cache.invalidate(CACHE_KEYS.projectRoomShare(room.shareId));
       res.json({ success: true });
     } catch (error) {
       console.error("Error deleting project room:", error);
@@ -4465,6 +4502,7 @@ export async function registerRoutes(
         console.error("Error notifying owner of commitment:", ownerEmailError);
       }
 
+      cache.invalidate(CACHE_KEYS.PUBLIC_PROJECTS);
       res.status(201).json(commitment);
     } catch (error: any) {
       console.error("Error creating commitment:", error);
