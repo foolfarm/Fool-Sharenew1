@@ -858,6 +858,7 @@ export default function DocumentViewPage() {
 
   // Show download-only page for link_only visibility
   if (document.visibility === "link_only" && !isOwner) {
+    const needsNda = document.requiresNda && !ndaToken;
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b bg-background/95 backdrop-blur-sm">
@@ -868,21 +869,63 @@ export default function DocumentViewPage() {
           </div>
         </header>
         <main className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] px-4">
-          <div className="w-full max-w-md text-center">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
-              <Download className="w-7 h-7 text-primary" />
+          <div className="w-full max-w-md">
+            <div className="text-center">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+                {needsNda ? <Shield className="w-7 h-7 text-primary" /> : <Download className="w-7 h-7 text-primary" />}
+              </div>
+              <h1 className="text-2xl font-semibold mb-2" data-testid="text-link-only-title">{document.title}</h1>
+              <p className="text-muted-foreground leading-relaxed mb-6" data-testid="text-link-only-description">
+                {needsNda ? "Per scaricare questo documento è necessario accettare l'accordo di riservatezza." : "Questo documento è disponibile solo per il download."}
+              </p>
             </div>
-            <h1 className="text-2xl font-semibold mb-2" data-testid="text-link-only-title">{document.title}</h1>
-            <p className="text-muted-foreground leading-relaxed mb-6" data-testid="text-link-only-description">
-              Questo documento è disponibile solo per il download.
-            </p>
-            <p className="text-sm text-muted-foreground mb-6">
-              {document.originalFilename} &middot; {formatFileSize(document.fileSize)}
-            </p>
-            <Button size="lg" onClick={handleDownload} className="w-full" data-testid="button-link-only-download">
-              <Download className="w-5 h-5 mr-2" />
-              Scarica documento
-            </Button>
+
+            {needsNda ? (
+              <div className="space-y-4">
+                <Card>
+                  <CardContent className="pt-4 space-y-3">
+                    <h3 className="font-semibold text-sm">Accordo di Riservatezza (NDA)</h3>
+                    <div className="text-xs text-muted-foreground whitespace-pre-wrap max-h-32 overflow-y-auto border rounded p-3 bg-muted/30">
+                      {document.ndaText || "Accettando questi termini, l'utente si impegna a non divulgare il contenuto di questo documento."}
+                    </div>
+                    <div className="space-y-2">
+                      <Input placeholder="Nome completo" value={ndaName} onChange={(e) => setNdaName(e.target.value)} data-testid="input-nda-name-link" />
+                      <Input placeholder="Email" type="email" value={ndaEmail} onChange={(e) => setNdaEmail(e.target.value)} data-testid="input-nda-email-link" />
+                      <Input placeholder="Telefono" type="tel" value={ndaPhone} onChange={(e) => setNdaPhone(e.target.value)} data-testid="input-nda-phone-link" />
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id="nda-accept-link"
+                        checked={ndaAccepted}
+                        onCheckedChange={(v) => setNdaAccepted(v === true)}
+                        data-testid="checkbox-nda-accept-link"
+                      />
+                      <Label htmlFor="nda-accept-link" className="text-xs leading-tight cursor-pointer">
+                        Ho letto e accetto i termini dell'accordo di riservatezza
+                      </Label>
+                    </div>
+                    <Button
+                      className="w-full"
+                      onClick={handleAcceptNda}
+                      disabled={!ndaAccepted || !ndaName.trim() || !ndaEmail.trim() || !ndaPhone.trim() || acceptNdaMutation.isPending}
+                      data-testid="button-nda-accept-link"
+                    >
+                      {acceptNdaMutation.isPending ? "Accettazione..." : "Accetta NDA"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            ) : (
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground mb-6">
+                  {document.originalFilename} &middot; {formatFileSize(document.fileSize)}
+                </p>
+                <Button size="lg" onClick={handleDownload} className="w-full" data-testid="button-link-only-download">
+                  <Download className="w-5 h-5 mr-2" />
+                  Scarica documento
+                </Button>
+              </div>
+            )}
           </div>
         </main>
       </div>

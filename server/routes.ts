@@ -560,7 +560,7 @@ export async function registerRoutes(
         ids: z.array(z.string()).min(1).max(100),
         update: z.object({
           folderId: z.string().nullable().optional(),
-          visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+          visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
           requiresNda: z.boolean().optional(),
           ndaText: z.string().nullable().optional(),
         }),
@@ -626,7 +626,7 @@ export async function registerRoutes(
         title: z.string().min(1).optional(),
         originalFilename: z.string().min(1).optional(),
         folderId: z.string().nullable().optional(),
-        visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+        visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         requiresNda: z.boolean().optional(),
@@ -950,7 +950,7 @@ export async function registerRoutes(
       const folderSchema = z.object({
         name: z.string().min(1),
         parentFolderId: z.string().nullable().optional(),
-        visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+        visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         allowDownload: z.boolean().optional(),
@@ -1023,7 +1023,7 @@ export async function registerRoutes(
 
       const updateSchema = z.object({
         name: z.string().min(1).optional(),
-        visibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+        visibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
         accessPassword: z.string().nullable().optional(),
         allowedEmails: z.array(z.string().email()).nullable().optional(),
         allowDownload: z.boolean().optional(),
@@ -2624,7 +2624,7 @@ export async function registerRoutes(
       
       const updateSchema = z.object({
         // Default upload settings (Pro)
-        defaultVisibility: z.enum(["standard", "public", "private", "limited"]).optional(),
+        defaultVisibility: z.enum(["standard", "public", "private", "limited", "link_only"]).optional(),
         defaultAllowDownload: z.enum(["true", "false"]).optional(),
         defaultAllowIndexing: z.enum(["true", "false"]).optional(),
         defaultAllowCopying: z.enum(["true", "false"]).optional(),
