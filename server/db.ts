@@ -33,6 +33,7 @@ export async function runStartupMigrations() {
       "ALTER TABLE users ADD COLUMN IF NOT EXISTS storage_tier varchar DEFAULT 'default'",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS show_in_marketplace boolean NOT NULL DEFAULT true",
       "ALTER TABLE voting_rooms ADD COLUMN IF NOT EXISTS show_in_marketplace boolean NOT NULL DEFAULT true",
+      "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS gallery_images text",
     ];
     for (const sql of migrations) {
       await client.query(sql);

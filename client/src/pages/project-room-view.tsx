@@ -202,6 +202,7 @@ function PitchDeckViewer({ pdfUrl }: { pdfUrl: string }) {
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [rendering, setRendering] = useState(false);
   const pdfDocRef = useRef<any>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -210,6 +211,7 @@ function PitchDeckViewer({ pdfUrl }: { pdfUrl: string }) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(false);
     const loadPdf = async () => {
       try {
         const resp = await fetch(pdfUrl);
@@ -224,7 +226,10 @@ function PitchDeckViewer({ pdfUrl }: { pdfUrl: string }) {
         }
       } catch (e) {
         console.error("PitchDeckViewer PDF load error:", e);
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoadError(true);
+          setLoading(false);
+        }
       }
     };
     loadPdf();
@@ -267,6 +272,15 @@ function PitchDeckViewer({ pdfUrl }: { pdfUrl: string }) {
     return (
       <div className="w-full" style={{ aspectRatio: "16/9" }}>
         <Skeleton className="w-full h-full rounded-md" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="w-full py-8 text-center text-muted-foreground">
+        <Presentation className="w-8 h-8 mx-auto mb-2 opacity-50" />
+        <p className="text-sm">Impossibile caricare il pitch deck.</p>
       </div>
     );
   }
