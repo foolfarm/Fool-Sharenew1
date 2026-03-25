@@ -91,6 +91,7 @@ import {
   BookmarkCheck,
   UserPlus,
   LogIn,
+  ImageIcon,
 } from "lucide-react";
 import { SiLinkedin, SiX, SiWhatsapp } from "react-icons/si";
 
@@ -2420,6 +2421,41 @@ export default function ProjectRoomViewPage() {
                               </a>
                             );
                           })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : null;
+                })()}
+
+                {(() => {
+                  let parsedGallery: {url: string; caption?: string}[] = [];
+                  try {
+                    parsedGallery = room.galleryImages ? JSON.parse(room.galleryImages) : [];
+                    if (!Array.isArray(parsedGallery)) parsedGallery = [];
+                  } catch { parsedGallery = []; }
+                  return parsedGallery.length > 0 ? (
+                    <Card data-testid="section-gallery-images">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                          <ImageIcon className="w-4 h-4 text-blue-600" />
+                          Gallery
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-2 gap-3">
+                          {parsedGallery.map((img, index) => (
+                            <div key={index} className="rounded-lg border overflow-hidden" data-testid={`gallery-view-image-${index}`}>
+                              <img
+                                src={img.url}
+                                alt={img.caption || `Immagine ${index + 1}`}
+                                className="w-full h-40 object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                                onClick={() => window.open(img.url, "_blank")}
+                              />
+                              {img.caption && (
+                                <p className="text-xs text-muted-foreground p-2 text-center">{img.caption}</p>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </CardContent>
                     </Card>

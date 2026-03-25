@@ -44,6 +44,8 @@ import {
   Phone,
   Pencil,
   Ban,
+  ImagePlus,
+  GripVertical,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -1216,6 +1218,8 @@ export default function ProjectRoomEditPage() {
   const [videoLinks, setVideoLinks] = useState<{url: string; title: string}[]>([]);
   const [newVideoUrl, setNewVideoUrl] = useState("");
   const [newVideoTitle, setNewVideoTitle] = useState("");
+  const [galleryImages, setGalleryImages] = useState<{url: string; caption: string}[]>([]);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [requiresNda, setRequiresNda] = useState(false);
   const [requiresSignature, setRequiresSignature] = useState(false);
   const [ndaText, setNdaText] = useState("");
@@ -1347,6 +1351,12 @@ export default function ProjectRoomEditPage() {
       } catch {
         setVideoLinks([]);
       }
+      try {
+        const parsedGallery = room.galleryImages ? JSON.parse(room.galleryImages) : [];
+        setGalleryImages(Array.isArray(parsedGallery) ? parsedGallery : []);
+      } catch {
+        setGalleryImages([]);
+      }
       setRequiresNda(room.requiresNda ?? false);
       setRequiresSignature(room.requiresSignature ?? false);
       setNdaText(room.ndaText || "");
@@ -1433,6 +1443,7 @@ export default function ProjectRoomEditPage() {
         commitmentDeadline: commitmentDeadline ? new Date(commitmentDeadline).toISOString() : null,
         youtubeUrl: youtubeUrl || null,
         videoLinks: videoLinks.length > 0 ? JSON.stringify(videoLinks) : null,
+        galleryImages: galleryImages.length > 0 ? JSON.stringify(galleryImages) : null,
         askingPrice: eurToCents(askingPrice),
         saleType: saleType || null,
         monthlyRevenue: eurToCents(monthlyRevenue),
@@ -2817,6 +2828,148 @@ export default function ProjectRoomEditPage() {
                 {videoLinks.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-2">
                     Nessun video aggiunto. Usa il form sopra per aggiungere link YouTube.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="mt-4">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ImagePlus className="h-5 w-5 text-blue-600" />
+                  Immagini Gallery
+                </CardTitle>
+                <CardDescription>
+                  Carica fino a 4 immagini da mostrare nella sezione Documenti (screenshot, foto prodotto, ecc.)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {galleryImages.length < 4 && (
+                  <div>
+                    <Label
+                      htmlFor="gallery-upload"
+                      className="flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-6 cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors"
+                    >
+                      {uploadingImage ? (
+                        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      ) : (
+                        <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                      )}
+                      <span className="text-sm text-muted-foreground">
+                        {uploadingImage ? "Caricamento..." : `Carica immagine (${galleryImages.length}/4)`}
+                      </span>
+                    </Label>
+                    <input
+                      id="gallery-upload"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="hidden"
+                      disabled={uploadingImage || galleryImages.length >= 4}
+                      data-testid="input-gallery-upload"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          toast({ title: "Immagine troppo grande", description: "Massimo 5MB per immagine", variant: "destructive" });
+                          e.target.value = "";
+                          return;
+                        }
+                        setUploadingImage(true);
+                        try {
+                          const res = await apiRequest("POST", "/api/uploads/request-url", {
+                            name: file.name,
+                            size: file.size,
+                            contentType: file.type,
+                          });
+                          const { uploadURL, objectPath } = await res.json();
+                          await fetch(uploadURL, {
+                            method: "PUT",
+                            body: file,
+                            headers: { "Content-Type": file.type },
+                          });
+                          setGalleryImages(prev => [...prev, { url: objectPath, caption: "" }]);
+                          toast({ title: "Immagine caricata" });
+                        } catch (err) {
+                          toast({ title: "Errore nel caricamento", variant: "destructive" });
+                        } finally {
+                          setUploadingImage(false);
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                {galleryImages.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3">
+                    {galleryImages.map((img, index) => (
+                      <div key={index} className="relative group rounded-lg border overflow-hidden" data-testid={`gallery-image-${index}`}>
+                        <img
+                          src={img.url}
+                          alt={img.caption || `Immagine ${index + 1}`}
+                          className="w-full h-32 object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="secondary"
+                            className="h-8 w-8"
+                            disabled={index === 0}
+                            onClick={() => {
+                              const newImages = [...galleryImages];
+                              [newImages[index - 1], newImages[index]] = [newImages[index], newImages[index - 1]];
+                              setGalleryImages(newImages);
+                            }}
+                            data-testid={`button-move-image-up-${index}`}
+                          >
+                            <ArrowLeft className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="destructive"
+                            className="h-8 w-8"
+                            onClick={() => setGalleryImages(galleryImages.filter((_, i) => i !== index))}
+                            data-testid={`button-remove-image-${index}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="secondary"
+                            className="h-8 w-8"
+                            disabled={index === galleryImages.length - 1}
+                            onClick={() => {
+                              const newImages = [...galleryImages];
+                              [newImages[index], newImages[index + 1]] = [newImages[index + 1], newImages[index]];
+                              setGalleryImages(newImages);
+                            }}
+                            data-testid={`button-move-image-down-${index}`}
+                          >
+                            <ArrowLeft className="h-4 w-4 rotate-180" />
+                          </Button>
+                        </div>
+                        <Input
+                          className="rounded-none border-0 border-t text-xs h-8"
+                          placeholder="Didascalia (opzionale)"
+                          value={img.caption}
+                          onChange={(e) => {
+                            const newImages = [...galleryImages];
+                            newImages[index] = { ...newImages[index], caption: e.target.value };
+                            setGalleryImages(newImages);
+                          }}
+                          data-testid={`input-image-caption-${index}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {galleryImages.length === 0 && !uploadingImage && (
+                  <p className="text-sm text-muted-foreground text-center py-2">
+                    Nessuna immagine caricata. Usa il pulsante sopra per aggiungerne.
                   </p>
                 )}
               </CardContent>

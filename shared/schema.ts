@@ -320,6 +320,7 @@ export const projectRooms = pgTable("project_rooms", {
   pitchDeckId: varchar("pitch_deck_id").references(() => documents.id, { onDelete: "set null" }),
   youtubeUrl: text("youtube_url"),
   videoLinks: text("video_links"), // JSON string: [{url, title?}]
+  galleryImages: text("gallery_images"), // JSON string: [{url, caption?}] max 4
   
   // M&A fields
   askingPrice: integer("asking_price"), // in cents

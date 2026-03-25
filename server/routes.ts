@@ -3989,6 +3989,7 @@ export async function registerRoutes(
         pitchDeckId: room.pitchDeckId ?? null,
         youtubeUrl: room.youtubeUrl ?? null,
         videoLinks: room.videoLinks ?? null,
+        galleryImages: room.galleryImages ?? null,
         commitmentDeadline: room.commitmentDeadline ? room.commitmentDeadline.toISOString() : null,
         shareId: room.shareId,
         showCommitments: room.showCommitments,
@@ -4158,6 +4159,19 @@ export async function registerRoutes(
           }
         } catch { data.videoLinks = null; }
       }
+      if (data.galleryImages) {
+        try {
+          const parsed = JSON.parse(data.galleryImages);
+          if (Array.isArray(parsed)) {
+            const validImages = parsed.slice(0, 4).filter((item: any) =>
+              item && typeof item.url === "string" && item.url.startsWith("/objects/")
+            ).map((item: any) => ({ url: item.url, caption: item.caption ? String(item.caption).slice(0, 200) : "" }));
+            data.galleryImages = validImages.length > 0 ? JSON.stringify(validImages) : null;
+          } else {
+            data.galleryImages = null;
+          }
+        } catch { data.galleryImages = null; }
+      }
       if (data.commitmentDeadline) {
         data.commitmentDeadline = new Date(data.commitmentDeadline);
       }
@@ -4196,7 +4210,7 @@ export async function registerRoutes(
         "requiresNda", "requiresSignature", "ndaText",
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
-        "pitchDeckId", "youtubeUrl", "videoLinks", "commitmentDeadline",
+        "pitchDeckId", "youtubeUrl", "videoLinks", "galleryImages", "commitmentDeadline",
         "showInMarketplace"
       ];
       
@@ -4229,6 +4243,24 @@ export async function registerRoutes(
           updateData.videoLinks = validLinks.length > 0 ? JSON.stringify(validLinks) : null;
         } catch {
           return res.status(400).json({ error: "videoLinks must be valid JSON" });
+        }
+      }
+      if (updateData.galleryImages !== undefined) {
+        if (updateData.galleryImages === null || updateData.galleryImages === "") {
+          updateData.galleryImages = null;
+        } else {
+          try {
+            const parsed = JSON.parse(updateData.galleryImages);
+            if (!Array.isArray(parsed)) {
+              return res.status(400).json({ error: "galleryImages must be a JSON array" });
+            }
+            const validImages = parsed.slice(0, 4).filter((item: any) =>
+              item && typeof item.url === "string" && item.url.startsWith("/objects/")
+            ).map((item: any) => ({ url: item.url, caption: item.caption ? String(item.caption).slice(0, 200) : "" }));
+            updateData.galleryImages = validImages.length > 0 ? JSON.stringify(validImages) : null;
+          } catch {
+            return res.status(400).json({ error: "galleryImages must be valid JSON" });
+          }
         }
       }
       if (updateData.commitmentDeadline) {
