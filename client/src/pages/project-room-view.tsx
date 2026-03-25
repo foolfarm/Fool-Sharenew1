@@ -1629,6 +1629,33 @@ export default function ProjectRoomViewPage() {
           );
         })()}
 
+        {(() => {
+          let parsedGallery: {url: string; caption?: string}[] = [];
+          try {
+            parsedGallery = room.galleryImages ? JSON.parse(room.galleryImages) : [];
+            if (!Array.isArray(parsedGallery)) parsedGallery = [];
+          } catch { parsedGallery = []; }
+          return parsedGallery.length > 0 ? (
+            <div className="mb-6" data-testid="section-hero-gallery">
+              <div className="grid grid-cols-2 gap-3">
+                {parsedGallery.map((img, index) => (
+                  <div key={index} className="rounded-lg border overflow-hidden bg-background" data-testid={`hero-gallery-image-${index}`}>
+                    <img
+                      src={img.url}
+                      alt={img.caption || `Immagine ${index + 1}`}
+                      className="w-full h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => window.open(img.url, "_blank")}
+                    />
+                    {img.caption && (
+                      <p className="text-xs text-muted-foreground p-2 text-center">{img.caption}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null;
+        })()}
+
         <div className="flex gap-6 items-start">
           <div className="flex-1 min-w-0">
             <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="tabs-navigation">
