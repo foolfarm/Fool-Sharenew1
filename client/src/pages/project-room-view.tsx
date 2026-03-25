@@ -1526,7 +1526,7 @@ export default function ProjectRoomViewPage() {
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-1.5">
                     <HandCoins className="w-4 h-4" />
-                    Ultimi interessi
+                    Ultimi Soft Commitment Ricevuti
                   </h3>
                   <span className="text-xs text-muted-foreground">{room.commitments.length} totali</span>
                 </div>
