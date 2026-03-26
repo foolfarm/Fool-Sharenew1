@@ -310,6 +310,7 @@ export default function DashboardPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/storage"] });
       toast({ title: "Documento eliminato" });
     },
     onError: () => {
@@ -676,15 +677,27 @@ export default function DashboardPage() {
 
   const confirmDelete = async () => {
     const ids = deleteConfirm.ids;
+    let successCount = 0;
+    let failCount = 0;
     for (const id of ids) {
       try {
         await apiRequest("DELETE", `/api/documents/${id}`);
-      } catch {}
+        successCount++;
+      } catch {
+        failCount++;
+      }
     }
     queryClient.invalidateQueries({ queryKey: ["/api/documents"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/user/storage"] });
     setSelectedIds(new Set());
     setDeleteConfirm({ open: false, ids: [] });
-    toast({ title: ids.length === 1 ? "Documento eliminato" : `${ids.length} documenti eliminati` });
+    if (failCount > 0 && successCount === 0) {
+      toast({ title: "Errore", description: "Impossibile eliminare il documento", variant: "destructive" });
+    } else if (failCount > 0) {
+      toast({ title: "Attenzione", description: `${successCount} eliminati, ${failCount} non eliminati`, variant: "destructive" });
+    } else {
+      toast({ title: ids.length === 1 ? "Documento eliminato" : `${ids.length} documenti eliminati` });
+    }
   };
 
   const handleDeleteFolder = (id: string) => {

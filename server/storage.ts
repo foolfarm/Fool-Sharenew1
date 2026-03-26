@@ -174,6 +174,8 @@ class DatabaseStorage implements IStorage {
   }
 
   async deleteDocument(id: string): Promise<boolean> {
+    await db.delete(documentViews).where(eq(documentViews.documentId, id));
+    await db.delete(documentDownloads).where(eq(documentDownloads.documentId, id));
     const result = await db.delete(documents).where(eq(documents.id, id)).returning();
     return result.length > 0;
   }
