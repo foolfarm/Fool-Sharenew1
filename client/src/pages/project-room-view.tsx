@@ -639,9 +639,12 @@ export default function ProjectRoomViewPage() {
 
   const cancelCommitmentMutation = useMutation({
     mutationFn: async () => {
+      const csrfMatch = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (csrfMatch) headers["x-csrf-token"] = csrfMatch[1];
       const res = await fetch(`/api/project-rooms/cancel-commitment/${cancelToken}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ reason: cancelReason }),
       });
       if (!res.ok) {
@@ -664,9 +667,12 @@ export default function ProjectRoomViewPage() {
   const modifyCommitmentMutation = useMutation({
     mutationFn: async () => {
       const amountCents = Math.round(parseEurToNumber(modifyAmount) * 100);
+      const csrfMatch = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+      const hdrs: Record<string, string> = { "Content-Type": "application/json" };
+      if (csrfMatch) hdrs["x-csrf-token"] = csrfMatch[1];
       const res = await fetch(`/api/project-rooms/modify-commitment/${modifyToken}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: hdrs,
         body: JSON.stringify({ amount: amountCents }),
       });
       if (!res.ok) {

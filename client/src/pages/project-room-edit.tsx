@@ -618,143 +618,123 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
         )}
 
         {sortedCommitments.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-2 pr-3">Investitore</th>
-                  <th className="py-2 pr-3">Email</th>
-                  <th className="py-2 pr-3">Importo</th>
-                  <th className="py-2 pr-3">Stato</th>
-                  <th className="py-2 pr-3">Procacciatore</th>
-                  <th className="py-2 pr-3">Commissione</th>
-                  <th className="py-2 pr-3">Data</th>
-                  <th className="py-2 pr-3">Azioni</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedCommitments.map((c) => {
-                  const broker = c.brokerId ? brokersMap.get(c.brokerId) : null;
-                  const commission = broker ? (broker.commissionPercent * c.amount / 100 / 100) : 0;
-                  const isCancelled = c.status === "cancelled";
+          <div className="space-y-3">
+            {sortedCommitments.map((c) => {
+              const broker = c.brokerId ? brokersMap.get(c.brokerId) : null;
+              const commission = broker ? (broker.commissionPercent * c.amount / 100 / 100) : 0;
+              const isCancelled = c.status === "cancelled";
 
-                  return (
-                    <tr
-                      key={c.id}
-                      className={`border-b ${isCancelled ? "opacity-60" : ""}`}
-                      data-testid={`commitment-row-${c.id}`}
-                    >
-                      <td className={`py-2 pr-3 ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-name-${c.id}`}>
-                        {c.investorName}
-                      </td>
-                      <td className={`py-2 pr-3 ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-email-${c.id}`}>
-                        {c.investorEmail}
-                      </td>
-                      <td className="py-2 pr-3" data-testid={`text-commitment-amount-${c.id}`}>
-                        {formatAmount(c.amount, currency)}
-                      </td>
-                      <td className="py-2 pr-3">
+              return (
+                <div
+                  key={c.id}
+                  className={`border rounded-lg p-3 ${isCancelled ? "opacity-60" : ""}`}
+                  data-testid={`commitment-row-${c.id}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className={`font-medium text-sm ${isCancelled ? "line-through" : ""}`} data-testid={`text-commitment-name-${c.id}`}>
+                          {c.investorName}
+                        </span>
                         <Badge
                           variant="outline"
-                          className={statusColors[c.status] || ""}
+                          className={`text-xs ${statusColors[c.status] || ""}`}
                           data-testid={`badge-commitment-status-${c.id}`}
                         >
                           {statusLabels[c.status] || c.status}
                         </Badge>
-                      </td>
-                      <td className="py-2 pr-3" data-testid={`text-commitment-broker-${c.id}`}>
-                        {broker?.name || "—"}
-                      </td>
-                      <td className="py-2 pr-3" data-testid={`text-commitment-commission-${c.id}`}>
-                        {broker ? formatAmount(Math.round(commission * 100), currency) : "—"}
-                      </td>
-                      <td className="py-2 pr-3" data-testid={`text-commitment-date-${c.id}`}>
-                        {new Date(c.createdAt).toLocaleDateString("it-IT")}
-                      </td>
-                      <td className="py-2 pr-3">
-                        {!isCancelled ? (
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => openEditDialog(c)}
-                              data-testid={`button-edit-commitment-${c.id}`}
-                              title="Modifica"
-                            >
-                              <Pencil className="h-3.5 w-3.5 mr-1" />
-                              Modifica
-                            </Button>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button size="sm" variant="outline" data-testid={`button-status-change-${c.id}`} title="Cambia stato">
-                                  <MoreHorizontal className="h-3.5 w-3.5" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "interested" })} data-testid={`button-status-interested-${c.id}`}>
-                                  Interested
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "soft_committed" })} data-testid={`button-status-soft-committed-${c.id}`}>
-                                  Soft Committed
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "confirmed" })} data-testid={`button-status-confirmed-${c.id}`}>
-                                  Confirmed
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-amber-600 hover:text-amber-700 border-amber-300"
-                              onClick={() => openCancelDialog(c.id)}
-                              data-testid={`button-cancel-commitment-${c.id}`}
-                              title="Cancella con motivazione"
-                            >
-                              <Ban className="h-3.5 w-3.5 mr-1" />
-                              Cancella
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-destructive hover:text-destructive border-destructive/30"
-                              onClick={() => openDeleteDialog(c.id)}
-                              data-testid={`button-delete-commitment-${c.id}`}
-                              title="Elimina definitivamente"
-                            >
-                              <Trash2 className="h-3.5 w-3.5 mr-1" />
-                              Elimina
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <div className="flex flex-col gap-1">
-                              <Badge variant="outline" className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-xs" data-testid={`badge-cancelled-${c.id}`}>
-                                cancellato
-                              </Badge>
-                              {c.cancellationReason && (
-                                <span className="text-xs text-muted-foreground" data-testid={`text-cancellation-reason-${c.id}`}>
-                                  {c.cancellationReason}
-                                </span>
-                              )}
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-destructive hover:text-destructive border-destructive/30"
-                              onClick={() => openDeleteDialog(c.id)}
-                              data-testid={`button-delete-commitment-cancelled-${c.id}`}
-                              title="Elimina definitivamente"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className={isCancelled ? "line-through" : ""} data-testid={`text-commitment-email-${c.id}`}>
+                          {c.investorEmail}
+                        </span>
+                        <span className="font-medium text-foreground" data-testid={`text-commitment-amount-${c.id}`}>
+                          {formatAmount(c.amount, currency)}
+                        </span>
+                        <span data-testid={`text-commitment-date-${c.id}`}>
+                          {new Date(c.createdAt).toLocaleDateString("it-IT")}
+                        </span>
+                        {broker && (
+                          <>
+                            <span data-testid={`text-commitment-broker-${c.id}`}>Broker: {broker.name}</span>
+                            <span data-testid={`text-commitment-commission-${c.id}`}>Comm: {formatAmount(Math.round(commission * 100), currency)}</span>
+                          </>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                      {isCancelled && c.cancellationReason && (
+                        <p className="text-xs text-muted-foreground mt-1" data-testid={`text-cancellation-reason-${c.id}`}>
+                          Motivo: {c.cancellationReason}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      {!isCancelled ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openEditDialog(c)}
+                            data-testid={`button-edit-commitment-${c.id}`}
+                            title="Modifica"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button size="sm" variant="outline" data-testid={`button-status-change-${c.id}`} title="Cambia stato">
+                                <MoreHorizontal className="h-3.5 w-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "interested" })} data-testid={`button-status-interested-${c.id}`}>
+                                Interested
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "soft_committed" })} data-testid={`button-status-soft-committed-${c.id}`}>
+                                Soft Committed
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateStatusMutation.mutate({ commitmentId: c.id, status: "confirmed" })} data-testid={`button-status-confirmed-${c.id}`}>
+                                Confirmed
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-amber-600 hover:text-amber-700 border-amber-300"
+                            onClick={() => openCancelDialog(c.id)}
+                            data-testid={`button-cancel-commitment-${c.id}`}
+                            title="Cancella con motivazione"
+                          >
+                            <Ban className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-destructive hover:text-destructive border-destructive/30"
+                            onClick={() => openDeleteDialog(c.id)}
+                            data-testid={`button-delete-commitment-${c.id}`}
+                            title="Elimina definitivamente"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-destructive hover:text-destructive border-destructive/30"
+                          onClick={() => openDeleteDialog(c.id)}
+                          data-testid={`button-delete-commitment-cancelled-${c.id}`}
+                          title="Elimina definitivamente"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
