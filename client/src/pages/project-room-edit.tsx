@@ -1316,6 +1316,7 @@ export default function ProjectRoomEditPage() {
   const [showCommitments, setShowCommitments] = useState(true);
   const [allowDisplayPreference, setAllowDisplayPreference] = useState(true);
   const [allowCommitmentSelfManage, setAllowCommitmentSelfManage] = useState(true);
+  const [customSlug, setCustomSlug] = useState("");
   const [colorTheme, setColorTheme] = useState("default");
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
@@ -1417,6 +1418,7 @@ export default function ProjectRoomEditPage() {
       setShowCommitments(room.showCommitments ?? true);
       setAllowDisplayPreference(room.allowDisplayPreference ?? true);
       setAllowCommitmentSelfManage(room.allowCommitmentSelfManage ?? true);
+      setCustomSlug(room.customSlug || "");
       setColorTheme(room.colorTheme || "default");
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
@@ -1530,6 +1532,7 @@ export default function ProjectRoomEditPage() {
         allowDisplayPreference,
         allowCommitmentSelfManage,
         colorTheme,
+        customSlug: customSlug.trim() || null,
         requiresNda,
         requiresSignature: false,
         ndaText: ndaText || null,
@@ -1686,7 +1689,7 @@ export default function ProjectRoomEditPage() {
               {isEditing && room?.shareId && (
                 <Button
                   variant="outline"
-                  onClick={() => window.open(`/p/${room.shareId}`, "_blank")}
+                  onClick={() => window.open(`/p/${room.customSlug || room.shareId}`, "_blank")}
                   data-testid="button-preview-landing"
                 >
                   <Eye className="h-4 w-4 mr-2" />
@@ -1723,7 +1726,7 @@ export default function ProjectRoomEditPage() {
               <div className="flex-1 flex items-center gap-2">
                 <Input
                   readOnly
-                  value={`${window.location.origin}/p/${room.shareId}`}
+                  value={`${window.location.origin}/p/${room.customSlug || room.shareId}`}
                   className="font-mono text-sm h-8"
                   data-testid="input-share-link-top"
                 />
@@ -1731,7 +1734,7 @@ export default function ProjectRoomEditPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/p/${room.shareId}`);
+                    navigator.clipboard.writeText(`${window.location.origin}/p/${room.customSlug || room.shareId}`);
                     toast({ title: "Link copiato!" });
                   }}
                   data-testid="button-copy-share-link-top"
@@ -3210,13 +3213,42 @@ export default function ProjectRoomEditPage() {
 
           {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
             <TabsContent value="brokers" className="mt-6">
-              <BrokersSection roomId={id || ""} shareId={room?.shareId || ""} />
+              <BrokersSection roomId={id || ""} shareId={room?.customSlug || room?.shareId || ""} />
             </TabsContent>
           )}
 
           {!isCollaborator && (
           <TabsContent value="settings" className="mt-6">
             <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Indirizzo Personalizzato</CardTitle>
+                  <CardDescription>Scegli un nome breve per il link del tuo progetto, così sarà più facile da condividere.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="customSlug">Slug personalizzato</Label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground whitespace-nowrap">{window.location.origin}/p/</span>
+                      <Input
+                        id="customSlug"
+                        value={customSlug}
+                        onChange={(e) => setCustomSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                        placeholder="nome-progetto"
+                        className="font-mono text-sm"
+                        data-testid="input-custom-slug"
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Minimo 3 caratteri. Usa solo lettere minuscole, numeri e trattini. {customSlug && customSlug.length >= 3 && (
+                        <span className="text-green-600 dark:text-green-400 font-medium">
+                          Il tuo link sarà: {window.location.origin}/p/{customSlug.replace(/-+/g, "-").replace(/^-|-$/g, "")}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
               <Card>
                 <CardHeader>
                   <CardTitle>Visibility & Access</CardTitle>

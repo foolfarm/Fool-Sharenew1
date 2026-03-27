@@ -130,7 +130,7 @@ function ProjectCard({ project, index }: { project: PublicProject; index: number
 
   return (
     <div ref={ref} style={style}>
-      <Link href={`/p/${project.shareId}`}>
+      <Link href={`/p/${project.customSlug || project.shareId}`}>
         <Card
           className="hover-elevate cursor-pointer transition-shadow duration-300 h-full"
           data-testid={`card-project-${project.id}`}

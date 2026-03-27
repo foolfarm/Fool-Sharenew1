@@ -353,6 +353,7 @@ export const projectRooms = pgTable("project_rooms", {
   status: text("status").notNull().default("draft"), // draft, active, closed, funded
   commitmentDeadline: timestamp("commitment_deadline"),
   showInMarketplace: boolean("show_in_marketplace").notNull().default(true),
+  customSlug: text("custom_slug").unique(),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -427,6 +428,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   equityPercentage: z.string().nullable().optional(),
   anonymousDescription: z.string().nullable().optional(),
   acceptsOffers: z.boolean().optional(),
+  customSlug: z.string().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;

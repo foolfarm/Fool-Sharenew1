@@ -1190,7 +1190,7 @@ export default function DashboardPage() {
                       className="h-7 text-xs hover:bg-primary/10 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
-                        const url = `${window.location.origin}/p/${room.shareId}`;
+                        const url = `${window.location.origin}/p/${(room as any).customSlug || room.shareId}`;
                         navigator.clipboard.writeText(url);
                         toast({ title: "Link copiato" });
                       }}
@@ -1205,7 +1205,7 @@ export default function DashboardPage() {
                       className="h-7 text-xs hover:bg-primary/10 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
-                        window.open(`/p/${room.shareId}`, "_blank");
+                        window.open(`/p/${(room as any).customSlug || room.shareId}`, "_blank");
                       }}
                       data-testid={`button-view-project-${room.id}`}
                     >
@@ -1248,7 +1248,7 @@ export default function DashboardPage() {
               {collaborativeRooms.map((room: any) => (
                 <Link
                   key={room.id}
-                  href={`/p/${room.shareId}`}
+                  href={`/p/${room.customSlug || room.shareId}`}
                   className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-violet-500/20 transition-all duration-200 cursor-pointer group block no-underline text-foreground"
                   data-testid={`collaborative-room-${room.id}`}
                 >
@@ -1292,7 +1292,7 @@ export default function DashboardPage() {
                       className="h-7 text-xs"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/p/${room.shareId}`);
+                        navigate(`/p/${room.customSlug || room.shareId}`);
                       }}
                       data-testid={`button-view-collab-project-${room.id}`}
                     >
@@ -1321,7 +1321,7 @@ export default function DashboardPage() {
               {bookmarkedRooms.map((room: any) => (
                 <Link
                   key={room.id}
-                  href={`/p/${room.shareId}`}
+                  href={`/p/${room.customSlug || room.shareId}`}
                   className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-amber-500/20 transition-all duration-200 cursor-pointer group block no-underline text-foreground"
                   data-testid={`bookmarked-room-${room.id}`}
                 >

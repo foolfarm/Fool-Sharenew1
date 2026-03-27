@@ -38,7 +38,7 @@ Preferred communication style: Simple, everyday language.
 - **Documents**: Core entity with metadata, storage paths, sharing configurations, permissions, and analytics.
 - **Tags**: User-defined tags for document organization.
 - **SignatureRecords & NdaTokens**: Tracking for MNDA signatures and NDA acceptance tokens.
-- **ProjectRooms**: Comprehensive model for fundraising projects, including project details, funding specifics, KPIs, team members, and linked document folders.
+- **ProjectRooms**: Comprehensive model for fundraising projects, including project details, funding specifics, KPIs, team members, and linked document folders. Supports `customSlug` for friendly URLs (`/p/nome-progetto` instead of `/p/<shareId>`). Slugs: min 3 chars, lowercase alphanumeric + hyphens, unique, validated against reserved words. Set in Settings tab.
 - **ProjectCommitments**: Tracks investor soft commitments with status, amount, and display preferences.
 - **M&A Projects**: projectType="ma" with fields: askingPrice, saleType (asset_sale/equity_sale/technology_license/acquihire), monthlyRevenue, monthlyProfit, revenueMultiple, employeeCount, foundedYear, reasonForSale, assets, equityPercentage, anonymousDescription. Public marketplace shows anonymous listings only (no company name).
 - **ProjectBrokers**: Manages fundraising intermediaries and their referral codes/commissions.

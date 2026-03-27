@@ -3656,6 +3656,7 @@ export async function registerRoutes(
             sector: room.sector,
             stage: room.stage,
             shareId: room.shareId,
+            customSlug: room.customSlug,
             targetRaise: room.targetRaise,
             totalCommitted,
             totalCommitments: commitments.filter(c => c.status === "soft_committed" || c.status === "confirmed").length,
@@ -3992,6 +3993,7 @@ export async function registerRoutes(
         galleryImages: room.galleryImages ?? null,
         commitmentDeadline: room.commitmentDeadline ? room.commitmentDeadline.toISOString() : null,
         shareId: room.shareId,
+        customSlug: room.customSlug,
         showCommitments: room.showCommitments,
         commitmentVisibility: room.commitmentVisibility,
         allowDisplayPreference: room.allowDisplayPreference,
@@ -4211,7 +4213,7 @@ export async function registerRoutes(
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
         "pitchDeckId", "youtubeUrl", "videoLinks", "galleryImages", "commitmentDeadline",
-        "showInMarketplace"
+        "showInMarketplace", "customSlug"
       ];
       
       const updateData: Record<string, any> = {};
@@ -4273,11 +4275,33 @@ export async function registerRoutes(
         }
       }
 
+      if ("customSlug" in updateData) {
+        if (updateData.customSlug === null || updateData.customSlug === "") {
+          updateData.customSlug = null;
+        } else {
+          const slug = String(updateData.customSlug).toLowerCase().trim()
+            .replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+          if (slug.length < 3) {
+            return res.status(400).json({ error: "Lo slug deve avere almeno 3 caratteri" });
+          }
+          const reserved = ["new", "edit", "share", "api", "admin", "login", "register", "dashboard", "settings", "progetti", "funding", "ma-marketplace", "voting", "commit", "bookmarks", "verify-password", "verify-email", "accept-nda", "brokers", "public", "ma", "offers"];
+          if (reserved.includes(slug)) {
+            return res.status(400).json({ error: "Questo indirizzo è riservato" });
+          }
+          const existing = await storage.getProjectRoomByShareId(slug);
+          if (existing && existing.id !== req.params.id) {
+            return res.status(400).json({ error: "Questo indirizzo è già in uso" });
+          }
+          updateData.customSlug = slug;
+        }
+      }
+
       await hashAccessPasswordIfPresent(updateData);
       const updated = await storage.updateProjectRoom(req.params.id, updateData);
       cache.invalidate(CACHE_KEYS.PUBLIC_PROJECTS);
       cache.invalidate(CACHE_KEYS.PUBLIC_MA);
       if (room.shareId) cache.invalidate(CACHE_KEYS.projectRoomShare(room.shareId));
+      if (room.customSlug) cache.invalidate(CACHE_KEYS.projectRoomShare(room.customSlug));
       res.json(stripAccessPassword(updated || {}));
     } catch (error) {
       console.error("Error updating project room:", error);

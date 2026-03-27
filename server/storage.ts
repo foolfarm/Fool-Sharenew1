@@ -640,7 +640,9 @@ class DatabaseStorage implements IStorage {
 
   async getProjectRoomByShareId(shareId: string): Promise<ProjectRoom | undefined> {
     const [room] = await db.select().from(projectRooms).where(eq(projectRooms.shareId, shareId));
-    return room;
+    if (room) return room;
+    const [bySlug] = await db.select().from(projectRooms).where(eq(projectRooms.customSlug, shareId));
+    return bySlug;
   }
 
   async createProjectRoom(room: InsertProjectRoom): Promise<ProjectRoom> {

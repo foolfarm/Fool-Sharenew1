@@ -1339,7 +1339,7 @@ export default function ProjectRoomViewPage() {
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem
                   onClick={() => {
-                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    const pageUrl = `${window.location.origin}/p/${room.customSlug || room.shareId}`;
                     navigator.clipboard.writeText(pageUrl);
                     setLinkCopied(true);
                     toast({ title: "Link copiato" });
@@ -1352,7 +1352,7 @@ export default function ProjectRoomViewPage() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    const pageUrl = `${window.location.origin}/p/${room.customSlug || room.shareId}`;
                     window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`, "_blank");
                   }}
                   data-testid="button-share-linkedin"
@@ -1362,7 +1362,7 @@ export default function ProjectRoomViewPage() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    const pageUrl = `${window.location.origin}/p/${room.customSlug || room.shareId}`;
                     window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(room.name + ' - ' + (room.oneLiner || ''))}`, "_blank");
                   }}
                   data-testid="button-share-twitter"
@@ -1372,7 +1372,7 @@ export default function ProjectRoomViewPage() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    const pageUrl = `${window.location.origin}/p/${room.customSlug || room.shareId}`;
                     window.open(`https://wa.me/?text=${encodeURIComponent(room.name + ': ' + pageUrl)}`, "_blank");
                   }}
                   data-testid="button-share-whatsapp"
@@ -1382,7 +1382,7 @@ export default function ProjectRoomViewPage() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    const pageUrl = `${window.location.origin}/p/${room.shareId}`;
+                    const pageUrl = `${window.location.origin}/p/${room.customSlug || room.shareId}`;
                     window.location.href = `mailto:?subject=${encodeURIComponent(room.name)}&body=${encodeURIComponent((room.oneLiner || '') + '\n\n' + pageUrl)}`;
                   }}
                   data-testid="button-share-email"
@@ -2376,7 +2376,7 @@ export default function ProjectRoomViewPage() {
                         {room.documents.map((doc) => {
                           const IconComponent = getFileIcon(doc.mimeType);
                           const isGated = doc.gated;
-                          const docHref = doc.shareId ? `/d/${doc.shareId}?from=${encodeURIComponent(`/p/${room.shareId}`)}` : "#";
+                          const docHref = doc.shareId ? `/d/${doc.shareId}?from=${encodeURIComponent(`/p/${room.customSlug || room.shareId}`)}` : "#";
                           return (
                             <Link
                               key={doc.id}
