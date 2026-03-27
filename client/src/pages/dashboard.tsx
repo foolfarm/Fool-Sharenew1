@@ -1253,7 +1253,7 @@ export default function DashboardPage() {
                 <div
                   key={vr.id}
                   className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-orange-500/20 transition-all duration-200 cursor-pointer group"
-                  onClick={() => navigate(`/voting-rooms/${vr.id}`)}
+                  onClick={() => navigate(`/voting-rooms`)}
                   data-testid={`voting-room-${vr.id}`}
                 >
                   <div className="flex items-start justify-between gap-2">
