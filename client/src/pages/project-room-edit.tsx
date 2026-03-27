@@ -46,6 +46,7 @@ import {
   Ban,
   ImagePlus,
   GripVertical,
+  Plus,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -456,10 +457,19 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
   });
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editingCommitment, setEditingCommitment] = useState<{ id: string; investorName: string; investorEmail: string; amount: number } | null>(null);
+  const [editingCommitment, setEditingCommitment] = useState<{ id: string; investorName: string; investorEmail: string; amount: number; displayPreference: string } | null>(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editAmount, setEditAmount] = useState("");
+  const [editDisplayPref, setEditDisplayPref] = useState("full_name");
+
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [addName, setAddName] = useState("");
+  const [addEmail, setAddEmail] = useState("");
+  const [addAmount, setAddAmount] = useState("");
+  const [addDisplayPref, setAddDisplayPref] = useState("full_name");
+  const [addStatus, setAddStatus] = useState("interested");
+  const [addNote, setAddNote] = useState("");
 
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancellingCommitmentId, setCancellingCommitmentId] = useState<string | null>(null);
@@ -479,7 +489,7 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
   });
 
   const editMutation = useMutation({
-    mutationFn: async ({ commitmentId, data }: { commitmentId: string; data: { investorName: string; investorEmail: string; amount: number } }) => {
+    mutationFn: async ({ commitmentId, data }: { commitmentId: string; data: { investorName: string; investorEmail: string; amount: number; displayPreference: string } }) => {
       await apiRequest("PATCH", `/api/project-rooms/${roomId}/commitments/${commitmentId}`, data);
     },
     onSuccess: () => {
@@ -509,11 +519,27 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
     },
   });
 
+  const addMutation = useMutation({
+    mutationFn: async (data: { investorName: string; investorEmail: string; amount: number; displayPreference: string; status: string; note: string }) => {
+      await apiRequest("POST", `/api/project-rooms/${roomId}/commitments`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/project-rooms", roomId, "analytics"] });
+      toast({ title: "Commitment aggiunto" });
+      setAddDialogOpen(false);
+      setAddName(""); setAddEmail(""); setAddAmount(""); setAddDisplayPref("full_name"); setAddStatus("interested"); setAddNote("");
+    },
+    onError: (error: Error) => {
+      toast({ title: "Errore", description: error.message, variant: "destructive" });
+    },
+  });
+
   const openEditDialog = (c: AnalyticsCommitment) => {
-    setEditingCommitment({ id: c.id, investorName: c.investorName, investorEmail: c.investorEmail, amount: c.amount });
+    setEditingCommitment({ id: c.id, investorName: c.investorName, investorEmail: c.investorEmail, amount: c.amount, displayPreference: c.displayPreference });
     setEditName(c.investorName);
     setEditEmail(c.investorEmail);
     setEditAmount(formatEurInput((c.amount / 100).toString()));
+    setEditDisplayPref(c.displayPreference || "full_name");
     setEditDialogOpen(true);
   };
 
@@ -526,7 +552,23 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
     }
     editMutation.mutate({
       commitmentId: editingCommitment.id,
-      data: { investorName: editName.trim(), investorEmail: editEmail.trim(), amount: cents },
+      data: { investorName: editName.trim(), investorEmail: editEmail.trim(), amount: cents, displayPreference: editDisplayPref },
+    });
+  };
+
+  const handleAddSubmit = () => {
+    const cents = eurToCents(addAmount);
+    if (!addName.trim() || !addEmail.trim() || !cents || cents <= 0) {
+      toast({ title: "Errore", description: "Compila tutti i campi correttamente.", variant: "destructive" });
+      return;
+    }
+    addMutation.mutate({
+      investorName: addName.trim(),
+      investorEmail: addEmail.trim(),
+      amount: cents,
+      displayPreference: addDisplayPref,
+      status: addStatus,
+      note: addNote.trim(),
     });
   };
 
@@ -583,11 +625,17 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle data-testid="text-commitments-title">Commitment Ricevuti</CardTitle>
-        <CardDescription data-testid="text-commitments-total">
-          Totale: {analytics ? formatAmount(analytics.totalAmount, currency) : "—"} ({analytics?.totalCommitments ?? 0} commitment)
-        </CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between">
+        <div>
+          <CardTitle data-testid="text-commitments-title">Commitment Ricevuti</CardTitle>
+          <CardDescription data-testid="text-commitments-total">
+            Totale: {analytics ? formatAmount(analytics.totalAmount, currency) : "—"} ({analytics?.totalCommitments ?? 0} commitment)
+          </CardDescription>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => setAddDialogOpen(true)} data-testid="button-add-commitment">
+          <Plus className="h-4 w-4 mr-1" />
+          Aggiungi
+        </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {analytics && analytics.commitmentsByStatus.length > 0 && (
@@ -653,6 +701,9 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
                         </span>
                         <span data-testid={`text-commitment-date-${c.id}`}>
                           {new Date(c.createdAt).toLocaleDateString("it-IT")}
+                        </span>
+                        <span className="italic" data-testid={`text-commitment-visibility-${c.id}`}>
+                          {c.displayPreference === "anonymous" ? "anonimo" : c.displayPreference === "founder_only" ? "solo fondatore" : "visibile"}
                         </span>
                         {broker && (
                           <>
@@ -769,12 +820,89 @@ function CommitmentsOverview({ roomId, currency }: { roomId: string; currency: s
               <Label htmlFor="edit-amount">Importo ({currency})</Label>
               <Input id="edit-amount" type="text" inputMode="decimal" value={editAmount} onChange={handleEurChange(setEditAmount)} data-testid="input-edit-amount" />
             </div>
+            <div className="space-y-2">
+              <Label>Visibilità</Label>
+              <Select value={editDisplayPref} onValueChange={setEditDisplayPref}>
+                <SelectTrigger data-testid="select-edit-display-pref">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_name">Nome visibile</SelectItem>
+                  <SelectItem value="anonymous">Anonimo</SelectItem>
+                  <SelectItem value="founder_only">Solo fondatore</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setEditDialogOpen(false); setEditingCommitment(null); }} data-testid="button-edit-cancel">Annulla</Button>
             <Button onClick={handleEditSubmit} disabled={editMutation.isPending} data-testid="button-edit-save">
               {editMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Salva
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addDialogOpen} onOpenChange={(open) => { if (!open) { setAddDialogOpen(false); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle data-testid="text-add-dialog-title">Aggiungi Commitment Manuale</DialogTitle>
+            <DialogDescription>Inserisci manualmente un nuovo commitment per questo progetto.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="add-name">Nome Investitore *</Label>
+                <Input id="add-name" value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="Nome e cognome" data-testid="input-add-name" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="add-email">Email *</Label>
+                <Input id="add-email" type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="email@esempio.com" data-testid="input-add-email" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="add-amount">Importo ({currency}) *</Label>
+                <Input id="add-amount" type="text" inputMode="decimal" value={addAmount} onChange={handleEurChange(setAddAmount)} placeholder="es. 10.000" data-testid="input-add-amount" />
+              </div>
+              <div className="space-y-2">
+                <Label>Stato</Label>
+                <Select value={addStatus} onValueChange={setAddStatus}>
+                  <SelectTrigger data-testid="select-add-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="interested">Interested</SelectItem>
+                    <SelectItem value="soft_committed">Soft Committed</SelectItem>
+                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Visibilità</Label>
+              <Select value={addDisplayPref} onValueChange={setAddDisplayPref}>
+                <SelectTrigger data-testid="select-add-display-pref">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_name">Nome visibile</SelectItem>
+                  <SelectItem value="anonymous">Anonimo</SelectItem>
+                  <SelectItem value="founder_only">Solo fondatore</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-note">Note (opzionale)</Label>
+              <Textarea id="add-note" value={addNote} onChange={(e) => setAddNote(e.target.value)} placeholder="Note aggiuntive..." rows={2} data-testid="input-add-note" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)} data-testid="button-add-cancel">Annulla</Button>
+            <Button onClick={handleAddSubmit} disabled={addMutation.isPending} data-testid="button-add-save">
+              {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Aggiungi
             </Button>
           </DialogFooter>
         </DialogContent>

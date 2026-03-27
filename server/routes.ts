@@ -4456,6 +4456,39 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/project-rooms/:roomId/commitments", isAuthenticated, async (req: any, res) => {
+    try {
+      const room = await storage.getProjectRoomById(req.params.roomId);
+      if (!room) return res.status(404).json({ error: "Project room not found" });
+      if (room.userId !== req.user.id) return res.status(403).json({ error: "Access denied" });
+
+      const { investorName, investorEmail, amount, displayPreference, note, status } = req.body;
+      if (!investorName?.trim() || !investorEmail?.trim() || !amount || amount <= 0) {
+        return res.status(400).json({ error: "Nome, email e importo sono obbligatori" });
+      }
+
+      const commitment = await storage.createCommitment({
+        projectRoomId: room.id,
+        investorName: investorName.trim(),
+        investorEmail: investorEmail.trim(),
+        amount,
+        status: status || "interested",
+        displayPreference: displayPreference || "full_name",
+        note: note || "",
+        ipAddress: "manual",
+      });
+
+      const cancellationToken = crypto.randomBytes(32).toString("hex");
+      await db.update(projectCommitments).set({ cancellationToken }).where(eq(projectCommitments.id, commitment.id));
+
+      cache.invalidate(CACHE_KEYS.publicProjects);
+      res.json(commitment);
+    } catch (error) {
+      console.error("Error creating manual commitment:", error);
+      res.status(500).json({ error: "Failed to create commitment" });
+    }
+  });
+
   app.post("/api/project-rooms/:shareId/commit", async (req, res) => {
     try {
       if (!req.user) return res.status(401).json({ error: "Devi essere autenticato per esprimere interesse" });
