@@ -46,7 +46,6 @@ import {
   Ban,
   ImagePlus,
   GripVertical,
-  Plus,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
