@@ -3944,7 +3944,7 @@ export async function registerRoutes(
             );
             return {
               id: c.id,
-              investorName: (c.displayPreference === "full_name" || isOwner) ? c.investorName : "Anonymous Investor",
+              investorName: c.displayPreference === "full_name" ? c.investorName : "Investitore Anonimo",
               amount: room.commitmentVisibility !== "hidden" ? c.amount : undefined,
               status: c.status,
               cancellationReason: isOwner ? c.cancellationReason : undefined,
