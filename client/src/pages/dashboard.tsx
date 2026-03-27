@@ -288,6 +288,10 @@ export default function DashboardPage() {
     queryKey: ["/api/project-rooms/bookmarks"],
   });
 
+  const { data: votingRooms } = useQuery<any[]>({
+    queryKey: ["/api/voting-rooms"],
+  });
+
   const { data: allTags } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
   });
@@ -1224,6 +1228,85 @@ export default function DashboardPage() {
                     >
                       <BarChart3 className="w-3 h-3 sm:mr-1" />
                       <span className="hidden sm:inline">Analytics</span>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Voting Rooms Section */}
+        {!currentFolderId && votingRooms && votingRooms.length > 0 && (
+          <div className="mb-8 rounded-2xl bg-gradient-to-br from-orange-500/5 via-orange-500/[0.02] to-transparent border border-orange-500/10 p-5 sm:p-6">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="bg-orange-500/10 rounded-lg p-1.5">
+                <Vote className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+              </div>
+              <h2 className="text-lg font-semibold tracking-tight">Le tue Voting Rooms</h2>
+              <Badge variant="secondary" className="ml-1 text-[10px] h-5 px-1.5 bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                {votingRooms.length}
+              </Badge>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {votingRooms.map((vr: any) => (
+                <div
+                  key={vr.id}
+                  className="bg-card border border-border/60 rounded-xl p-5 hover:shadow-md hover:border-orange-500/20 transition-all duration-200 cursor-pointer group"
+                  onClick={() => navigate(`/voting-rooms/${vr.id}`)}
+                  data-testid={`voting-room-${vr.id}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`rounded-lg p-2.5 ${vr.status === "active" ? "bg-orange-500/10" : "bg-muted"}`}>
+                        <Vote className={`w-5 h-5 flex-shrink-0 ${vr.status === "active" ? "text-orange-600 dark:text-orange-400" : "text-muted-foreground"}`} />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-semibold truncate block group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">{vr.title}</span>
+                      </div>
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className={`text-[10px] font-medium shrink-0 ${
+                        vr.status === "active"
+                          ? "bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/20"
+                          : "bg-muted text-muted-foreground border border-border"
+                      }`}
+                    >
+                      {vr.status === "active" ? "Attivo" : "Chiuso"}
+                    </Badge>
+                  </div>
+                  {vr.description && (
+                    <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 leading-relaxed">{vr.description}</p>
+                  )}
+                  <div className="flex items-center gap-1 mt-3.5 pt-3 border-t border-border/40 flex-wrap">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const url = `${window.location.origin}/v/${vr.shareId}`;
+                        navigator.clipboard.writeText(url);
+                        toast({ title: "Link copiato" });
+                      }}
+                      data-testid={`button-copy-voting-link-${vr.id}`}
+                    >
+                      <Share2 className="w-3 h-3 sm:mr-1" />
+                      <span className="hidden sm:inline">Copia link</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open(`/v/${vr.shareId}`, "_blank");
+                      }}
+                      data-testid={`button-view-voting-${vr.id}`}
+                    >
+                      <ExternalLink className="w-3 h-3 sm:mr-1" />
+                      <span className="hidden sm:inline">Anteprima</span>
                     </Button>
                   </div>
                 </div>
