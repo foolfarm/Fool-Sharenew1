@@ -63,7 +63,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Third-Party APIs
 - **SignatureAPI**: For electronic signatures (MNDA).
-- **SendGrid**: For sending commitment confirmation emails.
+- **SendGrid**: For sending commitment confirmation emails, commitment notifications (configurable recipient via `notificationEmail` on project rooms).
 
 ### Caching
 - **In-Memory Cache** (`server/cache.ts`): Server-side cache for public API responses. TTL-based with automatic cleanup every 60s. Cache invalidation on data mutations.

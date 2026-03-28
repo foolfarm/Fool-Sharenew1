@@ -763,23 +763,31 @@ export async function sendCommitmentNotificationToOwner(
   amount: number,
   currency: string,
   note: string | null,
-  projectEditUrl: string
+  projectEditUrl: string,
+  options?: { recipientEmail?: string; totalCommitted?: number }
 ): Promise<boolean> {
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();
 
+    const toEmail = options?.recipientEmail || ownerEmail;
     const formattedAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(amount / 100);
+    const formattedTotal = options?.totalCommitted != null
+      ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: currency || 'EUR' }).format(options.totalCommitted / 100)
+      : null;
+
+    const totalLine = formattedTotal ? `<br><strong>Totale commitment attuali:</strong> ${formattedTotal}` : '';
+    const totalLineText = formattedTotal ? `\nTotale commitment attuali: ${formattedTotal}\n` : '';
 
     const msg = {
-      to: ownerEmail,
+      to: toEmail,
       from: { email: fromEmail, name: 'FoolShare' },
       replyTo: { email: investorEmail, name: investorName },
       subject: `Nuovo soft commitment ricevuto per ${projectName} - FoolShare`,
-      text: `Gentile ${ownerName},\n\nHai ricevuto un nuovo soft commitment per il progetto "${projectName}".\n\nInvestitore: ${investorName}\nEmail: ${investorEmail}\nImporto: ${formattedAmount}\n${note ? `Nota: ${note}\n` : ''}\nAccedi al tuo progetto per gestire i commitment: ${projectEditUrl}\n\nCordiali saluti,\nFoolShare`,
+      text: `Gentile ${ownerName},\n\nHai ricevuto un nuovo soft commitment per il progetto "${projectName}".\n\nInvestitore: ${investorName}\nEmail: ${investorEmail}\nImporto: ${formattedAmount}\n${note ? `Nota: ${note}\n` : ''}${totalLineText}\nAccedi al tuo progetto per gestire i commitment: ${projectEditUrl}\n\nCordiali saluti,\nFoolShare`,
       html: buildEmailHtml({
         displayName: ownerName,
         headline: 'Nuovo Soft Commitment Ricevuto',
-        bodyText: `hai ricevuto un nuovo soft commitment per il progetto <strong>"${projectName}"</strong>.<br><br><strong>Investitore:</strong> ${investorName}<br><strong>Email:</strong> ${investorEmail}<br><strong>Importo:</strong> ${formattedAmount}${note ? `<br><strong>Nota:</strong> ${note}` : ''}`,
+        bodyText: `hai ricevuto un nuovo soft commitment per il progetto <strong>"${projectName}"</strong>.<br><br><strong>Investitore:</strong> ${investorName}<br><strong>Email:</strong> ${investorEmail}<br><strong>Importo:</strong> ${formattedAmount}${note ? `<br><strong>Nota:</strong> ${note}` : ''}${totalLine}`,
         itemTitle: `${projectName} — ${formattedAmount}`,
         itemIcon: '📈',
         buttonText: 'Gestisci Commitment',
@@ -792,7 +800,7 @@ export async function sendCommitmentNotificationToOwner(
     };
 
     await client.send(msg);
-    console.log(`Commitment notification email sent to owner ${ownerEmail}`);
+    console.log(`Commitment notification email sent to ${toEmail}`);
     return true;
   } catch (error) {
     console.error('Error sending commitment notification to owner:', error);

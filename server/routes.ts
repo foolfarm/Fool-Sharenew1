@@ -4262,7 +4262,7 @@ export async function registerRoutes(
         "problem", "solution", "businessModel", "market", "traction",
         "stage", "sector", "website", "registrationDate", "currency",
         "pitchDeckId", "youtubeUrl", "videoLinks", "galleryImages", "commitmentDeadline",
-        "showInMarketplace", "customSlug"
+        "showInMarketplace", "customSlug", "notificationEmail"
       ];
       
       const updateData: Record<string, any> = {};
@@ -4617,23 +4617,36 @@ export async function registerRoutes(
         cancellationToken
       ).catch(err => console.error("Failed to send commitment confirmation email:", err));
 
-      // Notify project owner
+      // Notify project owner (or configured notification email)
       try {
         const owner = await storage.getUserById(room.userId);
-        if (owner?.email) {
+        if (owner?.email || room.notificationEmail) {
           const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
           const projectEditUrl = `${baseUrl}/project-rooms/${room.id}/edit`;
+
+          const allCommitments = await db.select({ amount: projectCommitments.amount })
+            .from(projectCommitments)
+            .where(and(
+              eq(projectCommitments.projectRoomId, room.id),
+              sql`${projectCommitments.status} != 'cancelled'`
+            ));
+          const totalCommitted = allCommitments.reduce((sum, c) => sum + c.amount, 0);
+
           const { sendCommitmentNotificationToOwner } = await import("./sendgrid");
           sendCommitmentNotificationToOwner(
-            owner.email,
-            owner.firstName || "Utente",
+            owner?.email || room.notificationEmail!,
+            owner?.firstName || "Utente",
             room.name,
             data.investorName,
             data.investorEmail,
             data.amount,
             room.currency || "EUR",
             data.note || null,
-            projectEditUrl
+            projectEditUrl,
+            {
+              recipientEmail: room.notificationEmail || undefined,
+              totalCommitted,
+            }
           ).catch(err => console.error("Failed to send commitment notification to owner:", err));
         }
       } catch (ownerEmailError) {

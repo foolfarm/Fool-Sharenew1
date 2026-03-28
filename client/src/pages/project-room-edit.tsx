@@ -1317,6 +1317,7 @@ export default function ProjectRoomEditPage() {
   const [allowDisplayPreference, setAllowDisplayPreference] = useState(true);
   const [allowCommitmentSelfManage, setAllowCommitmentSelfManage] = useState(true);
   const [customSlug, setCustomSlug] = useState("");
+  const [notificationEmail, setNotificationEmail] = useState("");
   const [colorTheme, setColorTheme] = useState("default");
   const [commitmentVisibility, setCommitmentVisibility] = useState("amount_only");
   const [status, setStatus] = useState("draft");
@@ -1419,6 +1420,7 @@ export default function ProjectRoomEditPage() {
       setAllowDisplayPreference(room.allowDisplayPreference ?? true);
       setAllowCommitmentSelfManage(room.allowCommitmentSelfManage ?? true);
       setCustomSlug(room.customSlug || "");
+      setNotificationEmail(room.notificationEmail || "");
       setColorTheme(room.colorTheme || "default");
       setCommitmentVisibility(room.commitmentVisibility || "amount_only");
       setStatus(room.status || "draft");
@@ -1566,6 +1568,7 @@ export default function ProjectRoomEditPage() {
         equityPercentage: equityPercentage || null,
         anonymousDescription: anonymousDescription || null,
         acceptsOffers,
+        notificationEmail: notificationEmail.trim() || null,
       };
 
       let roomId = id;
@@ -3250,6 +3253,34 @@ export default function ProjectRoomEditPage() {
                   </div>
                 </CardContent>
               </Card>
+              {(projectType === "funding" || projectType === "ma") && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Notifiche Commitment</CardTitle>
+                    <CardDescription>Imposta l'indirizzo email a cui ricevere le notifiche quando un investitore effettua un commitment.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="notificationEmail">Email notifiche</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="notificationEmail"
+                          type="email"
+                          value={notificationEmail}
+                          onChange={(e) => setNotificationEmail(e.target.value)}
+                          placeholder={user?.email || "email@esempio.com"}
+                          className="pl-9"
+                          data-testid="input-notification-email"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Se lasciato vuoto, le notifiche verranno inviate all'email del tuo account ({user?.email}).
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
               <Card>
                 <CardHeader>
                   <CardTitle>Visibility & Access</CardTitle>

@@ -354,6 +354,7 @@ export const projectRooms = pgTable("project_rooms", {
   commitmentDeadline: timestamp("commitment_deadline"),
   showInMarketplace: boolean("show_in_marketplace").notNull().default(true),
   customSlug: text("custom_slug").unique(),
+  notificationEmail: text("notification_email"),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -429,6 +430,7 @@ export const insertProjectRoomSchema = createInsertSchema(projectRooms).omit({
   anonymousDescription: z.string().nullable().optional(),
   acceptsOffers: z.boolean().optional(),
   customSlug: z.string().nullable().optional(),
+  notificationEmail: z.string().email().nullable().optional(),
 });
 
 export type InsertProjectRoom = z.infer<typeof insertProjectRoomSchema>;

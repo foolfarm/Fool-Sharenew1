@@ -35,6 +35,7 @@ export async function runStartupMigrations() {
       "ALTER TABLE voting_rooms ADD COLUMN IF NOT EXISTS show_in_marketplace boolean NOT NULL DEFAULT true",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS gallery_images text",
       "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS custom_slug text UNIQUE",
+      "ALTER TABLE project_rooms ADD COLUMN IF NOT EXISTS notification_email text",
     ];
     for (const sql of migrations) {
       await client.query(sql);
