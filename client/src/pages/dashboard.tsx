@@ -98,6 +98,7 @@ import {
   Vote,
   FolderInput,
   Upload,
+  Download,
   Store,
   ChevronDown,
   Zap,
@@ -848,7 +849,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between h-14 gap-4">
             <FoolShareLogo size="sm" showTagline={false} linkTo="/" />
 
-            <div className="hidden sm:block flex-1 max-w-sm">
+            <div className="flex-1 max-w-sm hidden sm:block">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -953,8 +954,21 @@ export default function DashboardPage() {
         </div>
       )}
 
+      <div className="sm:hidden px-3 py-2 border-b">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Cerca documenti..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 h-9"
+            data-testid="input-search-mobile"
+          />
+        </div>
+      </div>
+
       <main
-        className="max-w-7xl mx-auto px-3 sm:px-6 py-8 relative"
+        className="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8 relative"
         onDragOver={handleMainDragOver}
         onDragLeave={handleMainDragLeave}
         onDrop={handleMainDrop}
@@ -1559,27 +1573,28 @@ export default function DashboardPage() {
               </div>
             )}
 
-          <Button
-            size="sm"
-            variant={favoritesOnly ? "default" : "outline"}
-            onClick={() => setFavoritesOnly(prev => !prev)}
-            data-testid="button-favorites-only"
-          >
-            <Star className={`w-3.5 h-3.5 mr-1.5 ${favoritesOnly ? "fill-current" : ""}`} />
-            Preferiti
-          </Button>
-
-          {(visibilityFilter !== "all" || favoritesOnly) && (
             <Button
               size="sm"
-              variant="ghost"
-              onClick={() => { setVisibilityFilter("all"); setFavoritesOnly(false); }}
-              className="text-xs"
-              data-testid="button-clear-all-filters"
+              variant={favoritesOnly ? "default" : "outline"}
+              onClick={() => setFavoritesOnly(prev => !prev)}
+              data-testid="button-favorites-only"
             >
-              Pulisci filtri
+              <Star className={`w-3.5 h-3.5 mr-1.5 ${favoritesOnly ? "fill-current" : ""}`} />
+              Preferiti
             </Button>
-          )}
+
+            {(visibilityFilter !== "all" || favoritesOnly) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => { setVisibilityFilter("all"); setFavoritesOnly(false); }}
+                className="text-xs"
+                data-testid="button-clear-all-filters"
+              >
+                Pulisci filtri
+              </Button>
+            )}
+          </div>
         </div>
 
         {isLoading ? (
@@ -2123,7 +2138,7 @@ export default function DashboardPage() {
                         {isPro && <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Analytics" onClick={() => setAnalyticsState({ open: true, documentId: doc.id, title: doc.title })} data-testid={`button-analytics-${doc.id}`}><BarChart2 className="h-3.5 w-3.5" /></Button>}
                         <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => handleEdit(doc)} title="Modifica" data-testid={`button-edit-${doc.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
                         <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => setReplaceDoc({ id: doc.id, title: doc.title })} title="Aggiorna" data-testid={`button-replace-${doc.id}`}><RefreshCw className="h-3.5 w-3.5" /></Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-destructive hover:text-destructive" onClick={() => setDeleteId(doc.id)} title="Elimina" data-testid={`button-delete-${doc.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-destructive hover:text-destructive" onClick={() => handleDelete(doc.id)} title="Elimina" data-testid={`button-delete-${doc.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </div>
                     </div>
                   ))}

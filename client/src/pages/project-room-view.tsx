@@ -1351,7 +1351,7 @@ export default function ProjectRoomViewPage() {
 
       <div className={`relative overflow-hidden border-b ${isThemed ? theme.borderColor : "border-border/40"} ${isThemed ? `bg-gradient-to-b ${theme.heroGradient}` : "bg-gradient-to-b from-primary/[0.04] via-background to-background"}`}>
         {!isThemed && <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/[0.08] via-transparent to-transparent pointer-events-none" />}
-        <div className="max-w-6xl mx-auto px-6 pt-12 pb-10 relative z-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-8 sm:pb-10 relative z-10">
           <div className="absolute top-4 right-4 z-20">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -1427,11 +1427,11 @@ export default function ProjectRoomViewPage() {
                 <Badge variant="outline" className="text-xs">{room.sector}</Badge>
               )}
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mb-4" data-testid="text-project-name">
+            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] mb-3 sm:mb-4" data-testid="text-project-name">
               {room.name}
             </h1>
             {room.oneLiner && (
-              <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light" data-testid="text-one-liner">
+              <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light" data-testid="text-one-liner">
                 {room.oneLiner}
               </p>
             )}
@@ -1458,14 +1458,14 @@ export default function ProjectRoomViewPage() {
 
           {isMa && room.askingPrice != null && room.askingPrice > 0 && (
             <Card className="max-w-3xl mx-auto border-violet-500/20 shadow-lg" data-testid="section-ma-hero">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col md:flex-row md:items-center gap-6">
                   <div className="flex-1 min-w-0 space-y-3">
                     <div className="flex items-center gap-2 mb-1">
                       <DollarSign className="w-4 h-4 text-violet-600 dark:text-violet-400" />
                       <span className="text-sm font-semibold text-violet-600 dark:text-violet-400">Prezzo Richiesto</span>
                     </div>
-                    <span className="text-3xl sm:text-4xl font-bold tracking-tight" data-testid="hero-asking-price">{fmt(room.askingPrice)}</span>
+                    <span className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight" data-testid="hero-asking-price">{fmt(room.askingPrice)}</span>
                     {room.saleType && (
                       <p className="text-sm text-muted-foreground" data-testid="hero-sale-type">
                         {saleTypeLabels[room.saleType] || room.saleType}
@@ -1498,7 +1498,7 @@ export default function ProjectRoomViewPage() {
 
           {isFunding && (targetRaise > 0 || (room.commitmentDeadline && timeLeft)) && (
             <Card className="max-w-3xl mx-auto border-primary/20 shadow-lg" data-testid="section-funding-hero">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col md:flex-row md:items-center gap-6">
                   {targetRaise > 0 && (
                     <div className="flex-1 min-w-0 space-y-3">
@@ -1507,7 +1507,7 @@ export default function ProjectRoomViewPage() {
                         <span className="text-sm font-semibold text-primary">Raccolta in corso</span>
                       </div>
                       <div className="flex items-end gap-3 flex-wrap">
-                        <span className="text-3xl sm:text-4xl font-bold tracking-tight" data-testid="hero-committed">{fmt(totalCommitted)}</span>
+                        <span className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight" data-testid="hero-committed">{fmt(totalCommitted)}</span>
                         <span className="text-sm text-muted-foreground mb-1.5">raccolti su <span className="font-semibold text-foreground" data-testid="hero-target">{fmt(targetRaise)}</span></span>
                       </div>
                       <div className="space-y-1.5">
@@ -1549,9 +1549,9 @@ export default function ProjectRoomViewPage() {
                               { value: timeLeft.minutes, label: "min" },
                               { value: timeLeft.seconds, label: "sec" },
                             ].map((unit) => (
-                              <div key={unit.label} className="flex flex-col items-center bg-background border border-border rounded-lg px-3 py-2 min-w-[56px] shadow-sm">
-                                <span className="text-2xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
-                                <span className="text-[10px] text-muted-foreground uppercase">{unit.label}</span>
+                              <div key={unit.label} className="flex flex-col items-center bg-background border border-border rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 min-w-[44px] sm:min-w-[56px] shadow-sm">
+                                <span className="text-lg sm:text-2xl font-bold tabular-nums text-primary">{String(unit.value).padStart(2, '0')}</span>
+                                <span className="text-[9px] sm:text-[10px] text-muted-foreground uppercase">{unit.label}</span>
                               </div>
                             ))}
                           </div>
@@ -1621,7 +1621,7 @@ export default function ProjectRoomViewPage() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
         {room.pitchDeckId && room.documents && (() => {
           const deckDoc = room.documents.find(d => d.id === room.pitchDeckId);
@@ -1667,13 +1667,13 @@ export default function ProjectRoomViewPage() {
           } catch { parsedGallery = []; }
           return parsedGallery.length > 0 ? (
             <div className="mb-6" data-testid="section-hero-gallery">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {parsedGallery.map((img, index) => (
                   <div key={index} className="rounded-lg border overflow-hidden bg-background" data-testid={`hero-gallery-image-${index}`}>
                     <img
                       src={img.url}
                       alt={img.caption || `Immagine ${index + 1}`}
-                      className="w-full h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                      className="w-full h-40 sm:h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity"
                       onClick={() => window.open(img.url, "_blank")}
                     />
                     {img.caption && (
@@ -1686,10 +1686,10 @@ export default function ProjectRoomViewPage() {
           ) : null;
         })()}
 
-        <div className="flex gap-6 items-start">
-          <div className="flex-1 min-w-0">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <div className="flex-1 min-w-0 w-full">
             <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="tabs-navigation">
-              <TabsList className="mb-4" data-testid="tabs-list">
+              <TabsList className="mb-4 w-full sm:w-auto overflow-x-auto" data-testid="tabs-list">
                 <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
                 <TabsTrigger value="details" data-testid="tab-details">Details</TabsTrigger>
                 {isFunding && <TabsTrigger value="funding" data-testid="tab-funding">Funding</TabsTrigger>}

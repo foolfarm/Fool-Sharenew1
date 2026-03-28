@@ -1670,15 +1670,15 @@ export default function ProjectRoomEditPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/50">
-        <div className="container mx-auto px-6 py-4">
+        <div className="container mx-auto px-3 sm:px-6 py-3 sm:py-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+            <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+              <Link href="/dashboard" className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors shrink-0">
                 <ArrowLeft className="h-4 w-4" />
-                <span className="text-sm">Back to Dashboard</span>
+                <span className="text-sm hidden sm:inline">Back to Dashboard</span>
               </Link>
-              <Separator orientation="vertical" className="h-4" />
-              <h1 className="text-lg font-semibold">
+              <Separator orientation="vertical" className="h-4 hidden sm:block" />
+              <h1 className="text-base sm:text-lg font-semibold truncate">
                 {isEditing 
                   ? (projectType === "ma" ? "Edit M&A Room" : "Edit Project Room")
                   : (projectType === "ma" ? "Create an M&A Room" : "Create Project Room")
@@ -1717,17 +1717,18 @@ export default function ProjectRoomEditPage() {
 
       {isEditing && room?.shareId && (
         <div className="border-b bg-muted/30">
-          <div className="container mx-auto px-6 py-3 max-w-3xl">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <div className="container mx-auto px-3 sm:px-6 py-3 max-w-3xl">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="hidden sm:flex items-center gap-2 text-sm font-medium text-muted-foreground shrink-0">
                 <LinkIcon className="h-4 w-4" />
-                <span>Link di condivisione:</span>
+                <span>Link:</span>
               </div>
-              <div className="flex-1 flex items-center gap-2">
+              <LinkIcon className="h-4 w-4 text-muted-foreground sm:hidden shrink-0" />
+              <div className="flex-1 flex items-center gap-2 min-w-0">
                 <Input
                   readOnly
                   value={`${window.location.origin}/p/${room.customSlug || room.shareId}`}
-                  className="font-mono text-sm h-8"
+                  className="font-mono text-xs sm:text-sm h-8"
                   data-testid="input-share-link-top"
                 />
                 <Button
@@ -1748,14 +1749,14 @@ export default function ProjectRoomEditPage() {
         </div>
       )}
 
-      <main className="container mx-auto px-6 py-8 max-w-3xl">
+      <main className="container mx-auto px-3 sm:px-6 py-6 sm:py-8 max-w-3xl">
         {isCollaborator && (
           <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-3 text-sm text-blue-700 dark:text-blue-300 flex items-center gap-2 mb-4" data-testid="banner-collaborator-readonly">
             <Eye className="h-4 w-4" /> Stai visualizzando questo progetto come collaboratore. Solo visualizzazione.
           </div>
         )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-4" : "grid-cols-3") : (isEditing ? "grid-cols-3" : "grid-cols-2")) : ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-6" : "grid-cols-5") : (isEditing ? "grid-cols-4" : "grid-cols-3"))}`} data-testid="tabs-project-room">
+          <TabsList className={`w-full overflow-x-auto scrollbar-hide grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-4" : "grid-cols-3") : (isEditing ? "grid-cols-3" : "grid-cols-2")) : ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-6" : "grid-cols-5") : (isEditing ? "grid-cols-4" : "grid-cols-3"))}`} data-testid="tabs-project-room">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <FileText className="h-4 w-4 mr-2" />
               Overview
@@ -3147,7 +3148,7 @@ export default function ProjectRoomEditPage() {
                     <div>
                       <h3 className="text-sm font-medium mb-3">Geography</h3>
                       {visitAnalytics.countries.length > 0 ? (
-                        <div className="border rounded-lg overflow-hidden">
+                        <div className="border rounded-lg overflow-x-auto">
                           <Table>
                             <TableHeader>
                               <TableRow>
@@ -3175,7 +3176,7 @@ export default function ProjectRoomEditPage() {
                     {visitAnalytics.ndaAcceptances && visitAnalytics.ndaAcceptances.length > 0 && (
                       <div>
                         <h3 className="text-sm font-medium mb-3">Accettazioni NDA</h3>
-                        <div className="border rounded-lg overflow-hidden">
+                        <div className="border rounded-lg overflow-x-auto">
                           <Table>
                             <TableHeader>
                               <TableRow>
