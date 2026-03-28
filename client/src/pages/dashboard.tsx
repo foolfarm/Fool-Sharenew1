@@ -979,8 +979,8 @@ export default function DashboardPage() {
             </div>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-3 mb-6">
+          <div className="flex items-center gap-2 min-w-0">
             {currentFolder && (
               <>
                 <Button
@@ -1002,37 +1002,42 @@ export default function DashboardPage() {
                     Root
                   </Button>
                 )}
-                <Folder className="w-5 h-5" style={{ color: currentFolder.color || '#6366f1' }} />
-                <h1 className="text-lg font-medium">{currentFolder.name}</h1>
+                <Folder className="w-5 h-5 shrink-0" style={{ color: currentFolder.color || '#6366f1' }} />
+                <h1 className="text-lg font-medium truncate">{currentFolder.name}</h1>
                 <VisibilityBadge visibility={currentFolder.visibility} />
               </>
             )}
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mb-1 scrollbar-hide">
             {!currentFolderId && isPro && (
               <>
-                <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
-                  <Briefcase className="w-4 h-4 mr-1" />
-                  Crea Funding Room
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/project-rooms/new")} data-testid="button-create-project-room">
+                  <Briefcase className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Crea Funding Room</span>
+                  <span className="sm:hidden">Funding</span>
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => navigate("/project-rooms/new?type=ma")} data-testid="button-create-ma-room">
-                  <Handshake className="w-4 h-4 mr-1" />
-                  Crea M&A Room
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/project-rooms/new?type=ma")} data-testid="button-create-ma-room">
+                  <Handshake className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Crea M&A Room</span>
+                  <span className="sm:hidden">M&A</span>
                 </Button>
               </>
             )}
-            <Button size="sm" variant="outline" onClick={() => navigate("/voting-rooms")} data-testid="button-voting-rooms">
-              <Vote className="w-4 h-4 mr-1" />
-              Voting Room
+            <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/voting-rooms")} data-testid="button-voting-rooms">
+              <Vote className="w-4 h-4 sm:mr-1" />
+              <span className="hidden sm:inline">Voting Room</span>
+              <span className="sm:hidden">Voting</span>
             </Button>
             {isPro && (
-              <Button size="sm" variant="outline" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
-                <FolderPlus className="w-4 h-4 mr-1" />
-                {currentFolderId ? "Crea Sottocartella" : "Crea Sharing Folder"}
+              <Button size="sm" variant="outline" className="shrink-0" onClick={() => setCreateFolderOpen(true)} data-testid="button-create-folder">
+                <FolderPlus className="w-4 h-4 sm:mr-1" />
+                <span className="hidden sm:inline">{currentFolderId ? "Crea Sottocartella" : "Crea Sharing Folder"}</span>
+                <span className="sm:hidden">Cartella</span>
               </Button>
             )}
             <Button 
-              size="sm" 
+              size="sm"
+              className="shrink-0"
               onClick={() => {
                 if (!isPro && documents && documents.length >= 1) {
                   toast({ title: "Limite raggiunto", description: "Piano Free: max 1 documento. Passa a Premium per upload illimitati.", variant: "destructive" });
@@ -1487,72 +1492,72 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 sm:flex-wrap">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Stato:</span>
-            <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
-              <SelectTrigger className="w-[140px] h-9" data-testid="select-visibility-filter">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutti</SelectItem>
-                <SelectItem value="standard">Standard</SelectItem>
-                <SelectItem value="public">Public</SelectItem>
-                <SelectItem value="link_only">Link Only</SelectItem>
-                <SelectItem value="private">Private</SelectItem>
-                <SelectItem value="limited">Limited</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Ordina documenti:</span>
-            <Select value={sortColumn} onValueChange={(v) => { setSortColumn(v); setSortDirection("desc"); }}>
-              <SelectTrigger className="w-[150px] h-9" data-testid="select-doc-sort">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="createdAt">Data caricamento</SelectItem>
-                <SelectItem value="title">Nome</SelectItem>
-                <SelectItem value="viewCount">Visite</SelectItem>
-                <SelectItem value="downloadCount">Download</SelectItem>
-                <SelectItem value="visibility">Stato</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setSortDirection(prev => prev === "asc" ? "desc" : "asc")}
-              data-testid="button-toggle-doc-sort-dir"
-            >
-              {sortDirection === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
-            </Button>
-          </div>
-
-          {!currentFolderId && (
+        <div className="flex flex-col gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Ordina cartelle:</span>
-              <Select value={folderSortColumn} onValueChange={(v) => { setFolderSortColumn(v); setFolderSortDirection("asc"); }}>
-                <SelectTrigger className="w-[150px] h-9" data-testid="select-folder-sort">
+              <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
+                <SelectTrigger className="w-[120px] sm:w-[140px] h-8 sm:h-9 text-xs sm:text-sm" data-testid="select-visibility-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="name">Nome</SelectItem>
-                  <SelectItem value="createdAt">Data creazione</SelectItem>
+                  <SelectItem value="all">Tutti</SelectItem>
+                  <SelectItem value="standard">Standard</SelectItem>
+                  <SelectItem value="public">Public</SelectItem>
+                  <SelectItem value="link_only">Link Only</SelectItem>
+                  <SelectItem value="private">Private</SelectItem>
+                  <SelectItem value="limited">Limited</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Select value={sortColumn} onValueChange={(v) => { setSortColumn(v); setSortDirection("desc"); }}>
+                <SelectTrigger className="w-[120px] sm:w-[150px] h-8 sm:h-9 text-xs sm:text-sm" data-testid="select-doc-sort">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="createdAt">Data caricamento</SelectItem>
+                  <SelectItem value="title">Nome</SelectItem>
                   <SelectItem value="viewCount">Visite</SelectItem>
+                  <SelectItem value="downloadCount">Download</SelectItem>
+                  <SelectItem value="visibility">Stato</SelectItem>
                 </SelectContent>
               </Select>
               <Button
                 size="icon"
                 variant="ghost"
-                onClick={() => setFolderSortDirection(prev => prev === "asc" ? "desc" : "asc")}
-                data-testid="button-toggle-folder-sort-dir"
+                className="h-8 w-8 sm:h-9 sm:w-9"
+                onClick={() => setSortDirection(prev => prev === "asc" ? "desc" : "asc")}
+                data-testid="button-toggle-doc-sort-dir"
               >
-                {folderSortDirection === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+                {sortDirection === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
               </Button>
             </div>
-          )}
+
+            {!currentFolderId && (
+              <div className="flex items-center gap-1">
+                <Select value={folderSortColumn} onValueChange={(v) => { setFolderSortColumn(v); setFolderSortDirection("asc"); }}>
+                  <SelectTrigger className="w-[120px] sm:w-[150px] h-8 sm:h-9 text-xs sm:text-sm" data-testid="select-folder-sort">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="name">Nome</SelectItem>
+                    <SelectItem value="createdAt">Data creazione</SelectItem>
+                    <SelectItem value="viewCount">Visite</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 sm:h-9 sm:w-9"
+                  onClick={() => setFolderSortDirection(prev => prev === "asc" ? "desc" : "asc")}
+                  data-testid="button-toggle-folder-sort-dir"
+                >
+                  {folderSortDirection === "asc" ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+                </Button>
+              </div>
+            )}
 
           <Button
             size="sm"
@@ -2049,7 +2054,82 @@ export default function DashboardPage() {
             {/* Documents Table */}
             {filteredDocuments && filteredDocuments.length > 0 ? (
               <>
-                <div className="border rounded-lg">
+                {/* Mobile card view */}
+                <div className="space-y-3 md:hidden">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={handleSelectAll}
+                      data-testid="checkbox-select-all"
+                      {...(someSelected ? { "data-state": "indeterminate" } : {})}
+                    />
+                    <span className="text-xs text-muted-foreground">Seleziona tutti</span>
+                  </div>
+                  {filteredDocuments.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="border rounded-lg p-3 bg-card"
+                      data-testid={`card-document-${doc.id}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="flex flex-col items-center gap-1.5 pt-0.5">
+                          <Checkbox
+                            checked={selectedIds.has(doc.id)}
+                            onCheckedChange={(checked) => handleSelectOne(doc.id, !!checked)}
+                            data-testid={`checkbox-document-${doc.id}`}
+                          />
+                          <button
+                            onClick={(e) => { e.stopPropagation(); favoriteMutation.mutate(doc.id); }}
+                            className="text-muted-foreground hover:text-yellow-500 transition-colors"
+                            data-testid={`button-favorite-${doc.id}`}
+                          >
+                            <Star className={`h-3.5 w-3.5 ${doc.isFavorite ? "fill-yellow-500 text-yellow-500" : ""}`} />
+                          </button>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                            <p className="font-medium text-sm truncate" data-testid={`text-document-title-${doc.id}`}>{doc.title}</p>
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate mb-1.5">{doc.originalFilename}</p>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <VisibilityBadge visibility={doc.visibility} />
+                            <span>{formatBytes(doc.fileSize)}</span>
+                            <span className="flex items-center gap-0.5"><Eye className="w-3 h-3" />{doc.viewCount}</span>
+                            <span className="flex items-center gap-0.5"><Download className="w-3 h-3" />{doc.downloadCount}</span>
+                          </div>
+                          {doc.tags && doc.tags.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1.5 flex-wrap">
+                              {doc.tags.map((tag) => (
+                                <span
+                                  key={tag.id}
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium"
+                                  style={{ backgroundColor: tag.color + '20', color: tag.color }}
+                                  data-testid={`tag-badge-${doc.id}-${tag.id}`}
+                                >
+                                  {tag.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 mt-2 pt-2 border-t border-border/40 overflow-x-auto">
+                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => window.open(`/d/${doc.shareId}?ownerPreview=true`, "_blank")} title="Visualizza" data-testid={`button-preview-${doc.id}`}><Eye className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => handleView(doc.shareId)} title="Apri" data-testid={`button-open-${doc.id}`}><ExternalLink className="h-3.5 w-3.5" /></Button>
+                        <ShareDropdown shareId={doc.shareId} documentTitle={doc.title}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Condividi" data-testid={`button-share-${doc.id}`}><Share2 className="h-3.5 w-3.5" /></Button>
+                        </ShareDropdown>
+                        {isPro && <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Analytics" onClick={() => setAnalyticsState({ open: true, documentId: doc.id, title: doc.title })} data-testid={`button-analytics-${doc.id}`}><BarChart2 className="h-3.5 w-3.5" /></Button>}
+                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => handleEdit(doc)} title="Modifica" data-testid={`button-edit-${doc.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => setReplaceDoc({ id: doc.id, title: doc.title })} title="Aggiorna" data-testid={`button-replace-${doc.id}`}><RefreshCw className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-destructive hover:text-destructive" onClick={() => setDeleteId(doc.id)} title="Elimina" data-testid={`button-delete-${doc.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {/* Desktop table view */}
+                <div className="border rounded-lg hidden md:block">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -2057,7 +2137,7 @@ export default function DashboardPage() {
                           <Checkbox
                             checked={allSelected}
                             onCheckedChange={handleSelectAll}
-                            data-testid="checkbox-select-all"
+                            data-testid="checkbox-select-all-desktop"
                             {...(someSelected ? { "data-state": "indeterminate" } : {})}
                           />
                         </TableHead>
