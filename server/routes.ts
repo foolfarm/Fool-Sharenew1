@@ -4651,9 +4651,12 @@ export async function registerRoutes(
 
   app.patch("/api/project-rooms/modify-commitment/:token", async (req, res) => {
     try {
-      const { amount } = req.body;
-      if (amount == null || typeof amount !== "number" || amount <= 0) {
-        return res.status(400).json({ error: "Valid amount is required" });
+      const { amount, status } = req.body;
+      if (amount != null && (typeof amount !== "number" || amount <= 0)) {
+        return res.status(400).json({ error: "L'importo deve essere un numero positivo" });
+      }
+      if (!amount && !status) {
+        return res.status(400).json({ error: "Specifica un importo o uno stato da aggiornare" });
       }
 
       const [commitment] = await db.select().from(projectCommitments).where(eq(projectCommitments.cancellationToken, req.params.token)).limit(1);
@@ -4664,15 +4667,22 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Cannot modify a cancelled commitment" });
       }
 
-      const room = await storage.getProjectRoom(commitment.projectRoomId);
+      const room = await storage.getProjectRoomById(commitment.projectRoomId);
       if (room && !room.allowCommitmentSelfManage) {
         return res.status(403).json({ error: "La modifica dei commitment non è consentita per questo progetto" });
       }
 
-      await db.update(projectCommitments).set({
-        amount,
-        updatedAt: new Date(),
-      }).where(eq(projectCommitments.id, commitment.id));
+      if (room?.commitmentDeadline && new Date(room.commitmentDeadline) < new Date()) {
+        return res.status(400).json({ error: "La scadenza per i commitment è passata" });
+      }
+
+      const updateData: Record<string, any> = { updatedAt: new Date() };
+      if (amount != null) updateData.amount = amount;
+      if (req.body.status && ["interested", "soft_committed", "confirmed"].includes(req.body.status)) {
+        updateData.status = req.body.status;
+      }
+
+      await db.update(projectCommitments).set(updateData).where(eq(projectCommitments.id, commitment.id));
 
       res.json({ success: true, message: "Commitment updated successfully" });
     } catch (error) {

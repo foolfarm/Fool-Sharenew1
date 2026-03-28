@@ -512,6 +512,7 @@ export default function ProjectRoomViewPage() {
   const [modifyDialogOpen, setModifyDialogOpen] = useState(false);
   const [modifyToken, setModifyToken] = useState<string | null>(null);
   const [modifyAmount, setModifyAmount] = useState("");
+  const [modifyStatus, setModifyStatus] = useState("");
   const [modifySuccess, setModifySuccess] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
@@ -666,14 +667,20 @@ export default function ProjectRoomViewPage() {
 
   const modifyCommitmentMutation = useMutation({
     mutationFn: async () => {
-      const amountCents = Math.round(parseEurToNumber(modifyAmount) * 100);
+      const body: Record<string, any> = {};
+      if (modifyAmount) {
+        body.amount = Math.round(parseEurToNumber(modifyAmount) * 100);
+      }
+      if (modifyStatus) {
+        body.status = modifyStatus;
+      }
       const csrfMatch = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
       const hdrs: Record<string, string> = { "Content-Type": "application/json" };
       if (csrfMatch) hdrs["x-csrf-token"] = csrfMatch[1];
       const res = await fetch(`/api/project-rooms/modify-commitment/${modifyToken}`, {
         method: "PATCH",
         headers: hdrs,
-        body: JSON.stringify({ amount: amountCents }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -684,7 +691,7 @@ export default function ProjectRoomViewPage() {
     onSuccess: () => {
       setModifySuccess(true);
       queryClient.invalidateQueries({ queryKey: ["/api/project-rooms/share", shareId] });
-      toast({ title: "Commitment aggiornato", description: "L'importo del tuo commitment è stato aggiornato." });
+      toast({ title: "Commitment aggiornato", description: "Il tuo commitment è stato aggiornato." });
     },
     onError: (error: any) => {
       toast({ title: "Errore", description: error.message || "Impossibile modificare il commitment", variant: "destructive" });
@@ -1266,24 +1273,37 @@ export default function ProjectRoomViewPage() {
           <DialogTitle>{modifySuccess ? "Commitment aggiornato" : "Modifica il tuo commitment"}</DialogTitle>
           <DialogDescription>
             {modifySuccess
-              ? "L'importo del tuo commitment è stato aggiornato con successo."
-              : "Inserisci il nuovo importo per il tuo commitment."}
+              ? "Il tuo commitment è stato aggiornato con successo."
+              : "Modifica l'importo e/o lo stato del tuo commitment."}
           </DialogDescription>
         </DialogHeader>
         {!modifySuccess ? (
           <>
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label htmlFor="modifyAmount">Nuovo importo (EUR) *</Label>
+                <Label htmlFor="modifyAmount">Nuovo importo ({room?.currency || "EUR"})</Label>
                 <Input
                   id="modifyAmount"
                   type="text"
                   inputMode="decimal"
                   value={modifyAmount}
                   onChange={handleEurChange(setModifyAmount)}
-                  placeholder="Es. 50.000"
+                  placeholder="Lascia vuoto per non modificare"
                   data-testid="input-modify-amount"
                 />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Stato</Label>
+                <Select value={modifyStatus} onValueChange={setModifyStatus}>
+                  <SelectTrigger data-testid="select-modify-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="interested">Interessato</SelectItem>
+                    <SelectItem value="soft_committed">Soft Commit</SelectItem>
+                    <SelectItem value="confirmed">Confermato</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <DialogFooter>
@@ -1296,8 +1316,12 @@ export default function ProjectRoomViewPage() {
               </Button>
               <Button
                 onClick={() => {
-                  if (!modifyAmount || parseEurToNumber(modifyAmount) <= 0) {
-                    toast({ title: "Campo obbligatorio", description: "Inserisci un importo valido.", variant: "destructive" });
+                  if (!modifyAmount && !modifyStatus) {
+                    toast({ title: "Nessuna modifica", description: "Modifica almeno un campo.", variant: "destructive" });
+                    return;
+                  }
+                  if (modifyAmount && parseEurToNumber(modifyAmount) <= 0) {
+                    toast({ title: "Importo non valido", description: "Inserisci un importo positivo.", variant: "destructive" });
                     return;
                   }
                   modifyCommitmentMutation.mutate();
@@ -2224,6 +2248,8 @@ export default function ProjectRoomViewPage() {
                                       variant="outline"
                                       onClick={() => {
                                         setModifyToken(c.cancellationToken!);
+                                        setModifyStatus(c.status);
+                                        setModifyAmount("");
                                         setModifyDialogOpen(true);
                                       }}
                                       data-testid={`button-modify-own-${c.id}`}
