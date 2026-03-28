@@ -808,6 +808,58 @@ export async function sendCommitmentNotificationToOwner(
   }
 }
 
+export async function sendCommitmentUpdateToInvestors(
+  investorEmails: { email: string; name: string }[],
+  projectName: string,
+  newInvestorName: string,
+  newAmount: number,
+  totalCommitted: number,
+  currency: string,
+  shareId: string
+): Promise<boolean> {
+  if (investorEmails.length === 0) return true;
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+
+    const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
+    const projectUrl = `${baseUrl}/p/${shareId}`;
+    const cur = currency || 'EUR';
+    const formattedNewAmount = new Intl.NumberFormat('it-IT', { style: 'currency', currency: cur }).format(newAmount / 100);
+    const formattedTotal = new Intl.NumberFormat('it-IT', { style: 'currency', currency: cur }).format(totalCommitted / 100);
+
+    const results = await Promise.allSettled(
+      investorEmails.map(investor => {
+        const msg = {
+          to: investor.email,
+          from: { email: fromEmail, name: 'FoolShare' },
+          subject: `Aggiornamento raccolta: ${projectName} - FoolShare`,
+          html: buildEmailHtml({
+            displayName: investor.name,
+            headline: 'Nuovo commitment sul progetto',
+            bodyText: `un nuovo investitore ha espresso interesse per il progetto <strong>"${projectName}"</strong> a cui partecipi anche tu.<br><br><strong>Nuovo commitment:</strong> ${formattedNewAmount}<br><strong>Totale raccolto attuale:</strong> ${formattedTotal}`,
+            itemTitle: `${projectName} — ${formattedTotal} raccolti`,
+            itemIcon: '📊',
+            buttonText: 'Vedi Progetto',
+            buttonUrl: projectUrl,
+            footerNote: 'Ricevi questa email perché hai espresso un soft commitment per questo progetto.',
+          }),
+          trackingSettings: {
+            clickTracking: { enable: false, enableText: false },
+          },
+        };
+        return client.send(msg);
+      })
+    );
+
+    const sent = results.filter(r => r.status === 'fulfilled').length;
+    console.log(`Commitment update emails sent: ${sent}/${investorEmails.length} for project ${projectName}`);
+    return true;
+  } catch (error) {
+    console.error('Error sending commitment update to investors:', error);
+    return false;
+  }
+}
+
 export async function sendContactForm(
   data: {
     fullName: string;

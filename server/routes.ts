@@ -4665,6 +4665,53 @@ export async function registerRoutes(
         console.error("Error notifying owner of commitment:", ownerEmailError);
       }
 
+      // Notify existing investors about the new commitment
+      try {
+        const existingCommitments = await db.select({
+          investorEmail: projectCommitments.investorEmail,
+          investorName: projectCommitments.investorName,
+        })
+          .from(projectCommitments)
+          .where(and(
+            eq(projectCommitments.projectRoomId, room.id),
+            sql`${projectCommitments.status} != 'cancelled'`,
+            sql`${projectCommitments.investorEmail} IS NOT NULL`,
+            sql`${projectCommitments.investorEmail} != ''`,
+            sql`${projectCommitments.id} != ${commitment.id}`
+          ));
+
+        const uniqueInvestors = new Map<string, string>();
+        for (const c of existingCommitments) {
+          if (c.investorEmail && c.investorEmail !== data.investorEmail) {
+            uniqueInvestors.set(c.investorEmail, c.investorName);
+          }
+        }
+
+        if (uniqueInvestors.size > 0) {
+          const investorList = Array.from(uniqueInvestors.entries()).map(([email, name]) => ({ email, name }));
+
+          const [{ total: currentTotal }] = await db.select({ total: sql<number>`COALESCE(SUM(${projectCommitments.amount}), 0)` })
+            .from(projectCommitments)
+            .where(and(
+              eq(projectCommitments.projectRoomId, room.id),
+              sql`${projectCommitments.status} != 'cancelled'`
+            ));
+
+          const { sendCommitmentUpdateToInvestors } = await import("./sendgrid");
+          sendCommitmentUpdateToInvestors(
+            investorList,
+            room.name,
+            data.investorName,
+            data.amount,
+            Number(currentTotal),
+            room.currency || "EUR",
+            room.shareId
+          ).catch(err => console.error("Failed to send commitment update to investors:", err));
+        }
+      } catch (investorNotifyError) {
+        console.error("Error notifying investors of new commitment:", investorNotifyError);
+      }
+
       cache.invalidate(CACHE_KEYS.PUBLIC_PROJECTS);
       res.status(201).json(commitment);
     } catch (error: any) {
