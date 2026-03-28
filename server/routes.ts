@@ -3814,6 +3814,55 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/project-rooms/manifest/:shareId", async (req, res) => {
+    try {
+      const room = await storage.getProjectRoomByShareId(req.params.shareId);
+      if (!room || room.status === "draft") {
+        return res.status(404).json({ error: "Not found" });
+      }
+
+      const startUrl = `/p/${room.customSlug || room.shareId}`;
+      const projectName = room.name || "FoolShare";
+
+      let icons: any[] = [
+        { src: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
+        { src: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
+        { src: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ];
+
+      if (room.galleryImages) {
+        try {
+          const gallery = JSON.parse(room.galleryImages);
+          if (Array.isArray(gallery) && gallery.length > 0 && gallery[0].url) {
+            icons = [
+              { src: gallery[0].url, sizes: "512x512", type: "image/png" },
+              { src: gallery[0].url, sizes: "192x192", type: "image/png" },
+              { src: gallery[0].url, sizes: "512x512", type: "image/png", purpose: "maskable" },
+            ];
+          }
+        } catch {}
+      }
+
+      const manifest = {
+        name: projectName,
+        short_name: projectName.length > 12 ? projectName.substring(0, 12) : projectName,
+        description: room.oneLiner || room.description?.substring(0, 200) || `${projectName} su FoolShare`,
+        start_url: startUrl,
+        scope: startUrl,
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#1a1a1a",
+        icons,
+      };
+
+      res.setHeader("Content-Type", "application/manifest+json");
+      res.json(manifest);
+    } catch (error) {
+      console.error("Error generating project manifest:", error);
+      res.status(500).json({ error: "Internal error" });
+    }
+  });
+
   // Public view of a project room (for investors) - MUST be before :id route
   app.get("/api/project-rooms/share/:shareId", async (req, res) => {
     try {

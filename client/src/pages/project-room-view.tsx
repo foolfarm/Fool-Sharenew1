@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useRoute, Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -474,7 +473,6 @@ interface PublicProjectRoom {
 }
 
 export default function ProjectRoomViewPage() {
-  usePageMeta("Project Room | FoolShare", "View project room details and investment opportunity.");
   const [match, params] = useRoute("/p/:shareId");
   const shareId = params?.shareId;
   const { toast } = useToast();
@@ -573,6 +571,33 @@ export default function ProjectRoomViewPage() {
     enabled: !!shareId,
     retry: false,
   });
+
+  useEffect(() => {
+    const projectName = room?.name;
+    if (projectName) {
+      document.title = `${projectName} | FoolShare`;
+      const appTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appTitle) appTitle.setAttribute("content", projectName);
+      const appName = document.querySelector('meta[name="application-name"]');
+      if (appName) appName.setAttribute("content", projectName);
+    }
+
+    if (shareId) {
+      const manifestLink = document.querySelector('link[rel="manifest"]');
+      if (manifestLink) {
+        manifestLink.setAttribute("href", `/api/project-rooms/manifest/${shareId}`);
+      }
+    }
+
+    return () => {
+      const manifestLink = document.querySelector('link[rel="manifest"]');
+      if (manifestLink) manifestLink.setAttribute("href", "/site.webmanifest");
+      const appTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appTitle) appTitle.setAttribute("content", "FoolShare");
+      const appName = document.querySelector('meta[name="application-name"]');
+      if (appName) appName.setAttribute("content", "FoolShare");
+    };
+  }, [room?.name, shareId]);
 
   useEffect(() => {
     if (authUser && room && !room.isOwner) {
