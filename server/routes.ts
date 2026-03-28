@@ -4272,6 +4272,18 @@ export async function registerRoutes(
         }
       }
       
+      if ("notificationEmail" in updateData) {
+        if (updateData.notificationEmail) {
+          const emailStr = String(updateData.notificationEmail).trim();
+          if (emailStr && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr)) {
+            return res.status(400).json({ error: "Invalid notification email format" });
+          }
+          updateData.notificationEmail = emailStr || null;
+        } else {
+          updateData.notificationEmail = null;
+        }
+      }
+
       const validThemes = ["default", "midnight", "ocean", "forest", "sunset", "lavender", "rose", "slate", "gold", "teal"];
       if (updateData.colorTheme && !validThemes.includes(updateData.colorTheme)) {
         updateData.colorTheme = "default";
@@ -4624,13 +4636,13 @@ export async function registerRoutes(
           const baseUrl = process.env.NODE_ENV === 'production' ? 'https://foolshare.xyz' : (process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'https://foolshare.xyz');
           const projectEditUrl = `${baseUrl}/project-rooms/${room.id}/edit`;
 
-          const allCommitments = await db.select({ amount: projectCommitments.amount })
+          const [{ total }] = await db.select({ total: sql<number>`COALESCE(SUM(${projectCommitments.amount}), 0)` })
             .from(projectCommitments)
             .where(and(
               eq(projectCommitments.projectRoomId, room.id),
               sql`${projectCommitments.status} != 'cancelled'`
             ));
-          const totalCommitted = allCommitments.reduce((sum, c) => sum + c.amount, 0);
+          const totalCommitted = Number(total);
 
           const { sendCommitmentNotificationToOwner } = await import("./sendgrid");
           sendCommitmentNotificationToOwner(
