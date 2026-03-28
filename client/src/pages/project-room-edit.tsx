@@ -1759,42 +1759,45 @@ export default function ProjectRoomEditPage() {
           </div>
         )}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className={`w-full overflow-x-auto scrollbar-hide grid ${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-4" : "grid-cols-3") : (isEditing ? "grid-cols-3" : "grid-cols-2")) : ((projectType === "funding" || projectType === "ma") ? (isEditing ? "grid-cols-6" : "grid-cols-5") : (isEditing ? "grid-cols-4" : "grid-cols-3"))}`} data-testid="tabs-project-room">
-            <TabsTrigger value="overview" data-testid="tab-overview">
-              <FileText className="h-4 w-4 mr-2" />
-              Overview
+          <TabsList className="w-full overflow-x-auto scrollbar-hide flex md:grid md:grid-cols-none" style={{ gridTemplateColumns: `repeat(${isCollaborator ? ((projectType === "funding" || projectType === "ma") ? (isEditing ? 4 : 3) : (isEditing ? 3 : 2)) : ((projectType === "funding" || projectType === "ma") ? (isEditing ? 6 : 5) : (isEditing ? 4 : 3))}, minmax(0, 1fr))` }} data-testid="tabs-project-room">
+            <TabsTrigger value="overview" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-overview">
+              <FileText className="h-4 w-4 mr-1 md:mr-2" />
+              <span className="hidden sm:inline">Overview</span>
+              <span className="sm:hidden">Info</span>
             </TabsTrigger>
             {projectType === "funding" && (
-              <TabsTrigger value="funding" data-testid="tab-funding">
-                <DollarSign className="h-4 w-4 mr-2" />
+              <TabsTrigger value="funding" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-funding">
+                <DollarSign className="h-4 w-4 mr-1 md:mr-2" />
                 Funding
               </TabsTrigger>
             )}
             {projectType === "ma" && (
-              <TabsTrigger value="ma_details" data-testid="tab-ma-details">
-                <Handshake className="h-4 w-4 mr-2" />
+              <TabsTrigger value="ma_details" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-ma-details">
+                <Handshake className="h-4 w-4 mr-1 md:mr-2" />
                 Vendita
               </TabsTrigger>
             )}
-            <TabsTrigger value="documents" data-testid="tab-documents">
-              <FolderOpen className="h-4 w-4 mr-2" />
-              Documents
+            <TabsTrigger value="documents" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-documents">
+              <FolderOpen className="h-4 w-4 mr-1 md:mr-2" />
+              <span className="hidden sm:inline">Documents</span>
+              <span className="sm:hidden">Docs</span>
             </TabsTrigger>
             {isEditing && (
-              <TabsTrigger value="analytics" data-testid="tab-analytics">
-                <BarChart3 className="h-4 w-4 mr-2" />
+              <TabsTrigger value="analytics" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-analytics">
+                <BarChart3 className="h-4 w-4 mr-1 md:mr-2" />
                 Analytics
               </TabsTrigger>
             )}
             {(projectType === "funding" || projectType === "ma") && !isCollaborator && (
-              <TabsTrigger value="brokers" data-testid="tab-brokers">
-                <Handshake className="h-4 w-4 mr-2" />
-                Procacciatori
+              <TabsTrigger value="brokers" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-brokers">
+                <Handshake className="h-4 w-4 mr-1 md:mr-2" />
+                <span className="hidden sm:inline">Procacciatori</span>
+                <span className="sm:hidden">Broker</span>
               </TabsTrigger>
             )}
             {!isCollaborator && (
-              <TabsTrigger value="settings" data-testid="tab-settings">
-                <Settings className="h-4 w-4 mr-2" />
+              <TabsTrigger value="settings" className="flex-shrink-0 px-3 text-xs md:text-sm" data-testid="tab-settings">
+                <Settings className="h-4 w-4 mr-1 md:mr-2" />
                 Settings
               </TabsTrigger>
             )}
