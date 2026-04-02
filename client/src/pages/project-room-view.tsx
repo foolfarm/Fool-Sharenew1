@@ -478,6 +478,7 @@ export default function ProjectRoomViewPage() {
   const { toast } = useToast();
   const [commitDialogOpen, setCommitDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+  const tabsSectionRef = useRef<HTMLDivElement>(null);
   const { user: authUser } = useAuth();
   const [amount, setAmount] = useState("");
   const [displayPreference, setDisplayPreference] = useState("full_name");
@@ -1634,7 +1635,12 @@ export default function ProjectRoomViewPage() {
                     variant="ghost"
                     size="sm"
                     className="w-full mt-3 text-primary"
-                    onClick={() => setActiveTab("funding")}
+                    onClick={() => {
+                      setActiveTab("funding");
+                      setTimeout(() => {
+                        tabsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }, 100);
+                    }}
                     data-testid="button-view-all-commitments"
                   >
                     Vedi tutti i {room.commitments.length} interessi →
@@ -1713,6 +1719,7 @@ export default function ProjectRoomViewPage() {
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
           <div className="flex-1 min-w-0 w-full">
+            <div ref={tabsSectionRef} />
             <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="tabs-navigation">
               <TabsList className="mb-4 w-full sm:w-auto overflow-x-auto" data-testid="tabs-list">
                 <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
