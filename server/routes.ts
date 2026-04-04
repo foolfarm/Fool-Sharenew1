@@ -3720,7 +3720,35 @@ export async function registerRoutes(
   app.get("/api/project-rooms", isAuthenticated, async (req: any, res) => {
     try {
       const rooms = await storage.getProjectRoomsByUserId(req.user.id);
-      res.json(rooms.map(r => stripAccessPassword(r)));
+      const enriched = await Promise.all(rooms.map(async (r) => {
+        const stats = await db.select({
+          totalCommitted: sql<number>`COALESCE(SUM(${projectCommitments.amount}), 0)`,
+          totalCommitments: sql<number>`COUNT(*)`,
+        }).from(projectCommitments).where(and(
+          eq(projectCommitments.projectRoomId, r.id),
+          sql`${projectCommitments.status} != 'cancelled'`
+        ));
+        const recentCommitments = await db.select({
+          investorName: projectCommitments.investorName,
+          amount: projectCommitments.amount,
+          createdAt: projectCommitments.createdAt,
+          displayPreference: projectCommitments.displayPreference,
+        }).from(projectCommitments).where(and(
+          eq(projectCommitments.projectRoomId, r.id),
+          sql`${projectCommitments.status} != 'cancelled'`
+        )).orderBy(sql`${projectCommitments.createdAt} DESC`).limit(3);
+        return {
+          ...stripAccessPassword(r),
+          totalCommitted: Number(stats[0]?.totalCommitted || 0),
+          totalCommitments: Number(stats[0]?.totalCommitments || 0),
+          recentCommitments: recentCommitments.map(c => ({
+            investorName: c.displayPreference === "anonymous" ? "Investitore Anonimo" : c.investorName,
+            amount: c.amount,
+            createdAt: c.createdAt,
+          })),
+        };
+      }));
+      res.json(enriched);
     } catch (error) {
       console.error("Error fetching project rooms:", error);
       res.status(500).json({ error: "Failed to fetch project rooms" });

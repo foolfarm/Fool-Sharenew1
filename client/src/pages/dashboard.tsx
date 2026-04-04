@@ -1155,9 +1155,43 @@ export default function DashboardPage() {
                     <p className="text-xs text-muted-foreground mt-2.5 line-clamp-2 leading-relaxed">{room.oneLiner}</p>
                   )}
                   {room.targetRaise && (
+                    <div className="mt-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <Target className="w-3.5 h-3.5 text-primary/60" />
+                          <span className="text-xs font-medium text-foreground/80">{new Intl.NumberFormat("it-IT", { style: "currency", currency: room.currency || "EUR" }).format(room.targetRaise / 100)}</span>
+                        </div>
+                        {(room as any).totalCommitments > 0 && (
+                          <span className="text-[10px] text-muted-foreground">{(room as any).totalCommitments} investitor{(room as any).totalCommitments === 1 ? "e" : "i"}</span>
+                        )}
+                      </div>
+                      {(room as any).totalCommitted > 0 && (
+                        <>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-teal-600 dark:text-teal-400">
+                              {new Intl.NumberFormat("it-IT", { style: "currency", currency: room.currency || "EUR", notation: "compact", maximumFractionDigits: 1 }).format((room as any).totalCommitted / 100)} raccolti
+                            </span>
+                            <span className="text-[10px] font-semibold text-teal-600 dark:text-teal-400">
+                              {Math.round(((room as any).totalCommitted / room.targetRaise) * 100)}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-1.5">
+                            <div
+                              className="bg-teal-500 h-1.5 rounded-full transition-all"
+                              style={{ width: `${Math.min(100, Math.round(((room as any).totalCommitted / room.targetRaise) * 100))}%` }}
+                            />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {!room.targetRaise && (room as any).totalCommitted > 0 && (
                     <div className="flex items-center gap-1.5 mt-2.5">
-                      <Target className="w-3.5 h-3.5 text-primary/60" />
-                      <span className="text-xs font-medium text-foreground/80">{new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(room.targetRaise / 100)}</span>
+                      <TrendingUp className="w-3.5 h-3.5 text-teal-500" />
+                      <span className="text-xs font-semibold text-teal-600 dark:text-teal-400">
+                        {new Intl.NumberFormat("it-IT", { style: "currency", currency: room.currency || "EUR", notation: "compact", maximumFractionDigits: 1 }).format((room as any).totalCommitted / 100)} raccolti
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">({(room as any).totalCommitments} investitor{(room as any).totalCommitments === 1 ? "e" : "i"})</span>
                     </div>
                   )}
                   {(room.visibility !== "standard" || room.requiresNda || room.requiresSignature) && (
@@ -1191,6 +1225,21 @@ export default function DashboardPage() {
                           Firma richiesta
                         </span>
                       )}
+                    </div>
+                  )}
+                  {(room as any).recentCommitments?.length > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-border/30">
+                      <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-1.5">Ultimi commitment</p>
+                      <div className="space-y-1">
+                        {(room as any).recentCommitments.map((c: any, i: number) => (
+                          <div key={i} className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="text-muted-foreground truncate">{c.investorName}</span>
+                            <span className="font-medium text-foreground/80 shrink-0">
+                              {new Intl.NumberFormat("it-IT", { style: "currency", currency: room.currency || "EUR", notation: "compact", maximumFractionDigits: 1 }).format(c.amount / 100)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                   <div className="flex items-center gap-1 mt-3.5 pt-3 border-t border-border/40 flex-wrap">
